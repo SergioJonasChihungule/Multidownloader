@@ -153,6 +153,26 @@ app/build/outputs/apk/debug/app-debug.apk
 - `applicationId`: `com.sergio.multidownload`
 - `minSdk`: 33 · `targetSdk`/`compileSdk`: 36
 - Versão: 1.0.60 (versionCode 224)
+- LiveClip do Facebook continuava igual no
+  «A preparar», corrigido na mesma versao (ajuste,
+  tema intacto). Problema detalhado, provado no
+  codigo: o dialogo sabia que era live e tinha a
+  duracao da linha do tempo, mas a confirmacao so
+  passava inicio/fim; o servico tentava redescobrir
+  live/decorrido em caches que, no Facebook sem
+  inicio/duration, podiam vir vazios, e um
+  cachedDuration a zero ainda apagava a duracao do
+  intent. Sem esse sinal, nao marcava
+  facebookLiveClip, nao adiava metadados e a via
+  directa nem era elegivel -- a fase nova nem
+  aparecia e a demora ficava igual. Solucao: a
+  confirmacao passa live + duracao da timeline pelo
+  DownloadOptionsDialog/DownloadStarter (extra
+  live_clip, known_duration pelo maior valor), a
+  fonte fixa de pre-visualizacao tambem prova live,
+  o servico usa esse sinal para fase/metadados
+  adiados e o motor para a via directa, sem apagar
+  duracao conhecida com zero.
 - LiveClip do Facebook: o «A preparar» passa a dizer
   a fase, corrigido na mesma versao (ajuste, tema
   intacto). Problema detalhado: o estado generico

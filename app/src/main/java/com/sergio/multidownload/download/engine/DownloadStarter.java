@@ -90,6 +90,16 @@ public final class DownloadStarter {
                                  int maxHeight, long clipStartMs,
                                  long clipEndMs,
                                  long knownDuration) {
+        startClip(context, url, cookies, audioMp3, maxHeight,
+                clipStartMs, clipEndMs, knownDuration, false);
+    }
+
+    public static void startClip(Context context, String url,
+                                 String cookies, boolean audioMp3,
+                                 int maxHeight, long clipStartMs,
+                                 long clipEndMs,
+                                 long knownDuration,
+                                 boolean liveClip) {
         if (cookies == null || cookies.trim().isEmpty()) {
             cookies = CookieHelper.sessionCookies(url);
         }
@@ -102,6 +112,7 @@ public final class DownloadStarter {
         intent.putExtra("clip_start", clipStartMs);
         intent.putExtra("clip_end", clipEndMs);
         intent.putExtra("known_duration", knownDuration);
+        intent.putExtra("live_clip", liveClip);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             context.startForegroundService(intent);
         } else {

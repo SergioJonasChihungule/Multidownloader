@@ -40,7 +40,8 @@ public final class ClipController {
     /** Confirmação do trecho escolhido. */
     public interface Confirm {
         void onConfirm(boolean audioMp3, int quality,
-                       long startMs, long endMs);
+                       long startMs, long endMs,
+                       boolean live, long durationMs);
     }
 
     private final Activity activity;
@@ -373,7 +374,8 @@ public final class ClipController {
             confirmed = true;
             dialog.dismiss();
             confirm.onConfirm(audioMp3, selectedQuality,
-                    startMs, endMs);
+                    startMs, endMs, live,
+                    timeline.getDurationMs());
         });
         surfaceView.getHolder().addCallback(new SurfaceHolder.Callback() {
             @Override
@@ -679,6 +681,11 @@ public final class ClipController {
         streamHeaders = headers;
         if (previewOffsetMs != Long.MIN_VALUE
                 && stream != null && !stream.isEmpty()) {
+            // Fonte fixa so e construida para live: prova
+            // suficiente mesmo sem inicio/decorrido no
+            // LiveInfo (Facebook), para o download nao
+            // voltar a adivinhar e cair na reserva lenta.
+            live = true;
             staticPreviewUrl = stream;
             staticPreviewOffsetMs = previewOffsetMs;
         }

@@ -234,15 +234,18 @@ public final class DownloadOptionsDialog {
                     choice.maxQuality > 0 ? choice.maxQuality
                             : choice.selectedQuality,
                     clipParams,
-                    (audioMp3, quality, startMs, endMs) -> {
+                    (audioMp3, quality, startMs, endMs,
+                                    liveClip, timelineMs) -> {
                         host.ensureStorageAccess(() -> {
                             DownloadStarter.startClip(activity, url,
                                     cookies, audioMp3, quality,
                                     startMs, endMs,
-                                    com.sergio.multidownload
-                                            .download.fetch
-                                            .SizeFetcher
-                                            .durationSecondsFor(url));
+                                    Math.max(timelineMs / 1000,
+                                            com.sergio.multidownload
+                                                    .download.fetch
+                                                    .SizeFetcher
+                                                    .durationSecondsFor(url)),
+                                    liveClip);
                             host.toast(activity.getString(
                                     R.string.download_starting));
                         });

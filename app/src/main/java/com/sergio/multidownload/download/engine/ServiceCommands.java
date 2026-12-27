@@ -353,7 +353,9 @@ public final class ServiceCommands {
                 && SizeFetcher.cachedTitle != null
                 && !SizeFetcher.cachedTitle.isEmpty()) {
             knownTitle = SizeFetcher.cachedTitle;
-            knownDuration = SizeFetcher.cachedDuration;
+            if (SizeFetcher.cachedDuration > 0) {
+                knownDuration = SizeFetcher.cachedDuration;
+            }
         }
         if (knownDuration <= 0 && clipEndMs > clipStartMs) {
             // Trecho sem duracao no intent (Repetir antigo):
@@ -484,8 +486,10 @@ public final class ServiceCommands {
         // dialogo/cache. Se so a extraccao da reserva a
         // confirmar, DashManifestClipDownloader marca-o.
         job.facebookLiveClip = isClip
-                && UrlUtils.facebookVideoId(url) != null
-                && (LiveInfo.isLive(url)
+                && com.sergio.multidownload.download.facebook
+                        .FacebookFallback.isFacebookUrl(url)
+                && (intent.getBooleanExtra("live_clip", false)
+                        || LiveInfo.isLive(url)
                         || com.sergio.multidownload
                                 .download.clip.LiveStreamCache
                                 .hasFresh(url));
@@ -676,7 +680,8 @@ public final class ServiceCommands {
             // primeiro byte (ou se a via directa falhar e
             // a reserva precisar da extraccao).
             boolean liveClip = job.isClip()
-                    && (LiveInfo.isLive(url)
+                    && (intent.getBooleanExtra("live_clip", false)
+                            || LiveInfo.isLive(url)
                             || com.sergio.multidownload
                                     .download.clip.LiveStreamCache
                                     .hasFresh(url));

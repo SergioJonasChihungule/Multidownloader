@@ -163,7 +163,8 @@ public final class DownloadEngine {
             // e URLs assinados).
             boolean directLiveEligible = job.isClip()
                     && !job.restored
-                    && (LiveInfo.isLive(url)
+                    && (job.facebookLiveClip
+                            || LiveInfo.isLive(url)
                             || com.sergio.multidownload
                                     .download.clip.LiveStreamCache
                                     .hasFresh(url));
