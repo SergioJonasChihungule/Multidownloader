@@ -183,6 +183,26 @@ public final class RequestBuilder {
         return request;
     }
 
+    /** Selector de reserva do liveClip do Facebook, quando
+     *  os format_ids exactos do dialogo ja nao existem na
+     *  extraccao da reserva («Requested format is not
+     *  available»): escolhe por qualidade, sem exigir
+     *  ext/codec (os formatos DASH da live nem sempre sao
+     *  mp4/m4a) e sem passar da altura escolhida. hd/sd
+     *  progressivos sem resolucao so entram dentro do
+     *  nominal deles (sd=360p, hd so a 1080p). */
+    public static String liveClipFallbackSelector(
+            DownloadJob job) {
+        if (job.audioOnly) return "ba[ext=m4a]/ba/b";
+        int h = Math.max(144, job.maxHeight);
+        String selector = "bv[height<=" + h + "]+ba"
+                + "/b[height<=" + h + "]"
+                + "/bv*[height<=" + h + "]+ba";
+        if (h >= 1080) selector += "/hd/sd";
+        else if (h >= 360) selector += "/sd";
+        return selector;
+    }
+
     // Trecho: reserva yt-dlp/ffmpeg quando o trecho rapido
     // paralelo (ClipParallelDownloader) nao se aplica. Em video SEM --force-keyframes-at-cuts:
     // recodificar 90 s a 1080p no telemovel levava minutos sem

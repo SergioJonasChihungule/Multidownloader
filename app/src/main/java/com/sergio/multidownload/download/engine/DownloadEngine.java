@@ -74,7 +74,11 @@ public final class DownloadEngine {
                 YoutubeDLRequest request = s.requestBuilder.applyClip(
                         s.requestBuilder.buildRequest(attempt, dir,
                                 job.audioOnly, job.maxHeight, null,
-                                false, job.mp3, null,
+                                false, job.mp3,
+                                job.facebookLiveClip
+                                        ? RequestBuilder
+                                                .liveClipFallbackSelector(job)
+                                        : null,
                                 job.downloadId, true), job);
                 request.addOption("--force-ipv4");
                 if (cookieFile != null) {
@@ -98,7 +102,11 @@ public final class DownloadEngine {
             YoutubeDLRequest request = s.requestBuilder.applyClip(
                     s.requestBuilder.buildRequest(media, dir,
                             job.audioOnly, job.maxHeight, null,
-                            false, job.mp3, null,
+                            false, job.mp3,
+                            job.facebookLiveClip
+                                    ? RequestBuilder
+                                            .liveClipFallbackSelector(job)
+                                    : null,
                             job.downloadId, true), job);
             request.addOption("--force-ipv4");
             s.ytExecutor.execute(request, job, startLyrics);
@@ -516,12 +524,97 @@ public final class DownloadEngine {
                     try {
                         s.ytExecutor.execute(request, job, startLyrics);
                     } catch (Exception ytFail) {
-                        if (YtDlpService.cancelledTokens.contains(jobToken)
-                                || !DownloadErrors.isForbiddenError(ytFail)
+                        if (YtDlpService.cancelledTokens
+                                .contains(jobToken)) {
+                            throw new DownloadCancelledException();
+                        }
+                        // LiveClip do Facebook com selector
+                        // morto («Requested format is not
+                        // available»): os ids exactos do
+                        // dialogo nao existem nesta extraccao.
+                        // Repetir os mesmos ids (era a cadeia
+                        // de retries) falhava igual ate ao
+                        // Falhou da captura. Largar os ids e
+                        // escolher por qualidade na mesma info;
+                        // se nem assim houver formatos, extrair
+                        // fresco com a sessao e o mesmo
+                        // selector de qualidade. O selector
+                        // fica no job: retries seguintes ja
+                        // nao voltam aos ids mortos.
+                        if (job.facebookLiveClip
+                                && DownloadErrors
+                                        .isFormatUnavailableError(
+                                                ytFail)) {
+                            String fallbackSelector = RequestBuilder
+                                    .liveClipFallbackSelector(job);
+                            job.formatSelector = fallbackSelector;
+                            s.notifications.notifyPreparingPhase(
+                                    job, "a tentar outra rota");
+                            try {
+                                YoutubeDLRequest byQuality =
+                                        s.requestBuilder.applyClip(
+                                                s.requestBuilder
+                                                        .buildRequest(url,
+                                                                dir,
+                                                                audioOnly,
+                                                                maxHeight,
+                                                                infoFile,
+                                                                true,
+                                                                job.mp3,
+                                                                fallbackSelector,
+                                                                downloadId),
+                                                job);
+                                if (cookieFile != null) {
+                                    byQuality.addOption("--cookies",
+                                            cookieFile
+                                                    .getAbsolutePath());
+                                }
+                                s.ytExecutor.execute(byQuality, job,
+                                        startLyrics);
+                            } catch (Exception byQualityFail) {
+                                if (YtDlpService.cancelledTokens
+                                        .contains(jobToken)) {
+                                    throw new DownloadCancelledException();
+                                }
+                                if (!DownloadErrors
+                                        .isFormatUnavailableError(
+                                                byQualityFail)) {
+                                    throw byQualityFail;
+                                }
+                                // Info sem formatos nenhuns:
+                                // extraccao fresca com sessao.
+                                s.notifications
+                                        .notifyPreparingPhase(job,
+                                                "a atualizar dados");
+                                YoutubeDLRequest freshByQuality =
+                                        s.requestBuilder.applyClip(
+                                                s.requestBuilder
+                                                        .buildRequest(url,
+                                                                dir,
+                                                                audioOnly,
+                                                                maxHeight,
+                                                                null,
+                                                                false,
+                                                                job.mp3,
+                                                                fallbackSelector,
+                                                                downloadId),
+                                                job);
+                                if (cookieFile != null) {
+                                    freshByQuality.addOption(
+                                            "--cookies",
+                                            cookieFile
+                                                    .getAbsolutePath());
+                                }
+                                s.ytExecutor.execute(
+                                        freshByQuality, job,
+                                        startLyrics);
+                            }
+                        } else if (!DownloadErrors
+                                        .isForbiddenError(ytFail)
                                 || infoFile == null
                                 || restoredRefreshed) {
                             throw ytFail;
-                        }
+                        } else {
                         // 403 com info reutilizada: URLs mortos.
                         // Re-extrair fresco e repetir UMA vez com
                         // URLs novos (nativo se der, senao yt-dlp
@@ -561,6 +654,7 @@ public final class DownloadEngine {
                             }
                             s.ytExecutor.execute(freshRequest, job, startLyrics);
                         }
+                        }
                     }
                 }
             } catch (Exception first) {
@@ -589,6 +683,20 @@ public final class DownloadEngine {
                 // actualizar o yt-dlp, sem nada.
                 boolean forbiddenFirst =
                         DownloadErrors.isForbiddenError(first);
+                // LiveClip do Facebook sem formato: ids
+                // exactos mortos nao se repetem na cadeia;
+                // o selector passa a ser por qualidade e o
+                // retry entra sempre, com a sessao se houver.
+                boolean formatUnavailableFirst = job.facebookLiveClip
+                        && DownloadErrors
+                                .isFormatUnavailableError(first);
+                String genericSelector = job.facebookLiveClip
+                        ? RequestBuilder.liveClipFallbackSelector(job)
+                        : null;
+                if (formatUnavailableFirst) {
+                    job.formatSelector = genericSelector;
+                    needDefault = true;
+                }
                 boolean safeRetry = DownloadErrors.isClosedFileError(first)
                         || DownloadErrors.isRangeError(first)
                         || forbiddenFirst;
@@ -654,7 +762,7 @@ public final class DownloadEngine {
                         try {
                             YoutubeDLRequest generic = s.requestBuilder.applyClip(s.requestBuilder.buildRequest(
                                     url, dir, audioOnly, maxHeight,
-                                    null, false, job.mp3, null,
+                                    null, false, job.mp3, genericSelector,
                                     downloadId,
                                     safeRetry || DownloadErrors.isClosedFileError(second)
                                             || DownloadErrors.isRangeError(second)),
@@ -692,7 +800,8 @@ public final class DownloadEngine {
                                                     audioOnly,
                                                     maxHeight, null,
                                                     false, job.mp3,
-                                                    null, downloadId,
+                                                    genericSelector,
+                                                    downloadId,
                                                     true), job);
                                     // Sem sessao tambem actualiza:
                                     // 403 anonimo era onde o
@@ -729,7 +838,7 @@ public final class DownloadEngine {
                                     0, true);
                             s.ytExecutor.execute(s.requestBuilder.applyClip(s.requestBuilder.buildRequest(url, dir,
                                     audioOnly, maxHeight, null,
-                                    false, job.mp3, null, downloadId,
+                                    false, job.mp3, genericSelector, downloadId,
                                     true), job),
                                     job, startLyrics);
                             }
@@ -749,7 +858,8 @@ public final class DownloadEngine {
                                         s.requestBuilder.applyClip(s.requestBuilder.buildRequest(url, dir,
                                                 audioOnly, maxHeight,
                                                 null, false, job.mp3,
-                                                null, downloadId, true),
+                                                genericSelector,
+                                                downloadId, true),
                                         job);
                                 if (cookieFile != null) {
                                     updated.addOption("--cookies",
@@ -773,7 +883,7 @@ public final class DownloadEngine {
                                     "A tentar sem cookies...", 0, true);
                             s.ytExecutor.execute(s.requestBuilder.applyClip(s.requestBuilder.buildRequest(url, dir, audioOnly,
                                     maxHeight, null, false, job.mp3,
-                                    null, downloadId,
+                                    genericSelector, downloadId,
                                     safeRetry
                                             || DownloadErrors.isClosedFileError(second)
                                             || DownloadErrors.isRangeError(second)),

@@ -97,6 +97,34 @@ public final class MetadataFetcher {
     // Título/capa/duração/tamanho nos Recentes desde o início, em
     // paralelo: bloquear o download à espera disto era o atraso nos
     // 0% de que o Sérgio se queixou.
+    private static boolean hasFormats(
+            org.json.JSONObject info) {
+        org.json.JSONArray formats = info == null ? null
+                : info.optJSONArray("formats");
+        return formats != null && formats.length() > 0;
+    }
+
+    private static boolean selectorPresent(
+            org.json.JSONObject info, String selector) {
+        if (selector == null || selector.isEmpty()) return true;
+        org.json.JSONArray formats = info == null ? null
+                : info.optJSONArray("formats");
+        if (formats == null) return false;
+        for (String id : selector.split("\\+")) {
+            boolean found = false;
+            for (int i = 0; i < formats.length(); i++) {
+                org.json.JSONObject f = formats.optJSONObject(i);
+                if (f != null && id.equals(
+                        SizeProbe.formatId(f))) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) return false;
+        }
+        return true;
+    }
+
     public void fetchMetadata(DownloadJob job) {
         fetchMetadata(job, false);
     }
@@ -207,6 +235,46 @@ public final class MetadataFetcher {
                     }
                 }
                 if (out == null) return;
+            }
+            // LiveClip do Facebook: os metadados adiados
+            // extraem em paralelo com a reserva e escreviam
+            // por cima da extraccao do dialogo mesmo quando
+            // a nova vinha sem formatos ou sem os ids
+            // exactos escolhidos -- a reserva carregava essa
+            // info com o selector do dialogo e o yt-dlp
+            // respondia «Requested format is not available»
+            // em todos os retries (o generico tambem, sem
+            // formatos nenhuns). Extraccao nova pior que a
+            // do dialogo nao a substitui; so a forcada
+            // (403/URLs mortos) manda sempre.
+            if (!forceExtract && job.isClip()
+                    && UrlUtils.facebookVideoId(url) != null
+                    && job.infoFile != null
+                    && job.infoFile.isFile()) {
+                try {
+                    org.json.JSONObject fresh =
+                            new org.json.JSONObject(out);
+                    String existingText = new String(
+                            java.nio.file.Files.readAllBytes(
+                                    job.infoFile.toPath()),
+                            java.nio.charset.StandardCharsets.UTF_8);
+                    org.json.JSONObject existing =
+                            new org.json.JSONObject(existingText);
+                    if (hasFormats(existing)
+                            && (!hasFormats(fresh)
+                                    || (selectorPresent(existing,
+                                                    job.formatSelector)
+                                            && !selectorPresent(fresh,
+                                                    job.formatSelector)))) {
+                        android.util.Log.i("MultiDownloader",
+                                "metadados sem formatos/ids da "
+                                        + "live, mantida extraccao "
+                                        + "do dialogo");
+                        out = existingText;
+                        infoSourceAt = job.infoAt;
+                    }
+                } catch (Exception ignored) {
+                }
             }
             // Guardar a extraccao para o download a reutilizar.
             try {

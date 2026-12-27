@@ -153,6 +153,27 @@ app/build/outputs/apk/debug/app-debug.apk
 - `applicationId`: `com.sergio.multidownload`
 - `minSdk`: 33 · `targetSdk`/`compileSdk`: 36
 - Versão: 1.0.60 (versionCode 224)
+- LiveClip do Facebook falhava com «Requested format
+  is not available», corrigido na mesma versao
+  (ajuste, tema intacto). Problema detalhado: os
+  metadados adiados extraem em paralelo com a reserva
+  e escreviam por cima da extraccao do dialogo mesmo
+  quando a nova vinha sem formatos ou sem os
+  format_ids exactos escolhidos; a reserva carregava
+  essa info com o selector do dialogo e o yt-dlp
+  recusava, e a cadeia de retries repetia os mesmos
+  ids mortos (depois o generico restrito mp4/m4a, que
+  os formatos DASH da live nem sempre satisfazem, e
+  o anonimo sem formatos) ate ao Falhou. Solucao:
+  extraccao de metadados pior que a do dialogo (sem
+  formatos/ids) ja nao a substitui neste caso; o erro
+  passa a ser classificado e a reserva larga os ids,
+  escolhendo por qualidade ate a altura escolhida sem
+  exigir ext/codec (hd/sd so dentro do nominal), na
+  mesma info e, se ela nao tiver formatos, em
+  extraccao fresca com a sessao; o selector de
+  qualidade fica no job e nos retries seguintes, sem
+  voltar aos ids mortos.
 - LiveClip do Facebook continuava igual no
   «A preparar», corrigido na mesma versao (ajuste,
   tema intacto). Problema detalhado, provado no

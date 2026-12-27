@@ -43,6 +43,27 @@ public final class DownloadErrors {
                 || m.contains("range not satisfiable");
     }
 
+    /** Selector sem correspondencia na extraccao usada:
+     *  ids exactos de outra extraccao (live do Facebook:
+     *  os ids do dialogo podem nao existir na extraccao
+     *  dos metadados/reserva, ou esta vir sem formatos) ou
+     *  selector generico restrito demais para os formatos
+     *  DASH da live. Repetir o mesmo selector nao resolve:
+     *  e largar os ids e escolher por qualidade. */
+    public static boolean isFormatUnavailableError(Exception e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            String message = t.getMessage();
+            if (message == null) continue;
+            String m = message.toLowerCase(java.util.Locale.ROOT);
+            if (m.contains("requested format is not available")
+                    || m.contains("requested format not available")
+                    || m.contains("no video formats found")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static boolean isClosedFileError(Exception e) {
         String message = e == null ? null : e.getMessage();
         return message != null && message.toLowerCase(
