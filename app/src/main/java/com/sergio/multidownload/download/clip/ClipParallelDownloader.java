@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.clip;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.direct.SegmentedDownloader;
 
 import com.sergio.multidownload.download.fetch.SizeProbe;
@@ -106,7 +107,9 @@ public final class ClipParallelDownloader {
                     if (probed[i] > 0) {
                         try {
                             need.get(i).put("filesize", probed[i]);
-                        } catch (Exception ignored) { }
+                        } catch (Exception ignored) {
+                            Quiet.note(ignored);
+                        }
                     }
                 }
             }

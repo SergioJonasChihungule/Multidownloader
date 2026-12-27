@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.engine;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.utils.FileUtils;
 
 import com.sergio.multidownload.utils.FormatUtils;
@@ -101,6 +102,7 @@ public class DownloadReceiver extends BroadcastReceiver {
                     new File(tmpDir, fileName)));
             privateDest = true;
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
         if (!privateDest) {
             request.setDestinationInExternalPublicDir(
@@ -117,6 +119,7 @@ public class DownloadReceiver extends BroadcastReceiver {
             }
         } catch (Exception ignored) {
             // segue sem cookies
+            Quiet.note(ignored);
         }
         DownloadManager manager = (DownloadManager)
                 context.getSystemService(Context.DOWNLOAD_SERVICE);
@@ -207,6 +210,7 @@ public class DownloadReceiver extends BroadcastReceiver {
                                 .delete();
                     }
                 } catch (Exception ignored) {
+                    Quiet.note(ignored);
                 }
                 manager.remove(finishedId);
                 notify(context, "Não consegui guardar o vídeo",
@@ -238,6 +242,7 @@ public class DownloadReceiver extends BroadcastReceiver {
                         new File(Uri.parse(localUri).getPath())
                                 .delete();
                     } catch (Exception ignored) {
+                        Quiet.note(ignored);
                     }
                 }
                 prefs.edit()
@@ -254,6 +259,7 @@ public class DownloadReceiver extends BroadcastReceiver {
                     if (file.exists()) file.delete();
                 } catch (Exception ignored) {
                     // o gestor já removeu
+                    Quiet.note(ignored);
                 }
             }
             int next = prefs.getInt("queue_index", 0) + 1;
@@ -283,6 +289,7 @@ public class DownloadReceiver extends BroadcastReceiver {
                 retriever.release();
             } catch (Exception ignored) {
                 // nada a fazer
+                Quiet.note(ignored);
             }
         }
     }

@@ -22,7 +22,9 @@ public final class UrlUtils {
             if (fb != null && !fb.isEmpty()) {
                 return "fb:" + fb;
             }
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) {
+            Quiet.note(ignored);
+        }
         return url;
     }
 

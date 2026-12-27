@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.clip;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.engine.DownloadCancelledException;
 
 import com.sergio.multidownload.download.engine.YtDlpService;
@@ -218,6 +219,7 @@ public final class ClipCutter {
                     }
                 }
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             }
         });
         reader.setDaemon(true);

@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.direct;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.fetch.SizeProbe;
 
 import com.sergio.multidownload.download.engine.StoragePaths;
@@ -250,7 +251,9 @@ public final class NativeDownloader {
                     if (probed[i] > 0) {
                         try {
                             need.get(i).put("filesize", probed[i]);
-                        } catch (Exception ignored) { }
+                        } catch (Exception ignored) {
+                            Quiet.note(ignored);
+                        }
                     }
                 }
             }

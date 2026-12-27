@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.engine;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.clip.ClipParallelDownloader;
 
 import com.sergio.multidownload.download.direct.NativeDownloader;
@@ -95,6 +96,7 @@ public class YtDlpService extends Service {
                     YtDlpRuntime.updateIfDue(app);
                 }
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             } finally {
                 UPDATING.set(false);
             }
@@ -210,6 +212,22 @@ public class YtDlpService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         return commands.handle(intent, flags, startId);
+    }
+
+    /** Android 15+: 6 h de dataSync por dia com a app em
+     *  segundo plano. Sem stopSelf() em poucos segundos o
+     *  sistema fecha a app com excepcao fatal; aqui os
+     *  downloads ficam Pausados, com os parciais guardados. */
+    @Override
+    public void onTimeout(int startId, int fgsType) {
+        android.util.Log.w("MultiDownloader",
+                "limite diario do servico atingido: a pausar");
+        try {
+            queue.suspendAllForTimeout();
+        } finally {
+            notifications.stopForegroundAndClearSummary();
+            stopSelf();
+        }
     }
 
     @Override

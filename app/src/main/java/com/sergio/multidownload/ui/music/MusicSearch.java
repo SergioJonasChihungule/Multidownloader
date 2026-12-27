@@ -1,5 +1,6 @@
 package com.sergio.multidownload.ui.music;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.services.YtDlpRuntime;
 
 import android.app.Activity;
@@ -85,6 +86,7 @@ public final class MusicSearch {
                         activity.getCurrentFocus().getWindowToken(), 0);
             }
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
         String query = input.getText().toString().trim();
         if (query.isEmpty()) {
@@ -99,6 +101,7 @@ public final class MusicSearch {
             com.yausername.youtubedl_android.YoutubeDL.getInstance()
                     .destroyProcessById("vd-search-" + searchGen);
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
         this.query = query;
         count = 0;

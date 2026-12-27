@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.engine;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.engine.StoragePaths;
 
 import com.sergio.multidownload.download.engine.YtDlpService;
@@ -43,7 +44,9 @@ public final class AudioCoverHelper {
             if (dest.isFile() && dest.length() > 0) {
                 DownloadStore.setThumb(s, downloadId, dest.getAbsolutePath());
             }
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) {
+            Quiet.note(ignored);
+        }
     }
 
     /**
@@ -119,7 +122,9 @@ public final class AudioCoverHelper {
                         uploader = FormatUtils.cleanMeta(
                                 info.optString("channel", ""));
                     }
-                } catch (Exception ignored) { }
+                } catch (Exception ignored) {
+                    Quiet.note(ignored);
+                }
             }
             String fileTitle = audio.getName()
                     .replaceAll("\\.[^.]+$", "");

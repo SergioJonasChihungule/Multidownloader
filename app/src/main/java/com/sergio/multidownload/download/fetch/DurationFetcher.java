@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.fetch;
 
+import com.sergio.multidownload.utils.Quiet;
 
 import com.sergio.multidownload.services.CookieHelper;
 import com.sergio.multidownload.services.YtDlpRuntime;
@@ -237,6 +238,7 @@ public final class DurationFetcher {
                 long seconds = call.run();
                 if (seconds > 0) deliver(seconds);
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             } finally {
                 synchronized (lock) {
                     lightRemaining--;
@@ -252,6 +254,7 @@ public final class DurationFetcher {
                 long seconds = ytDlpDuration(context, url, cookies);
                 if (seconds > 0) deliver(seconds);
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             } finally {
                 sourceFinished();
             }
@@ -285,6 +288,7 @@ public final class DurationFetcher {
                 try {
                     conn.disconnect();
                 } catch (Exception ignored) {
+                    Quiet.note(ignored);
                 }
             }
             String pid = ytDlpPid;
@@ -292,6 +296,7 @@ public final class DurationFetcher {
                 try {
                     YoutubeDL.getInstance().destroyProcessById(pid);
                 } catch (Exception ignored) {
+                    Quiet.note(ignored);
                 }
             }
             synchronized (lock) {
@@ -306,6 +311,7 @@ public final class DurationFetcher {
                 try {
                     target.onDuration(seconds);
                 } catch (Exception ignored) {
+                    Quiet.note(ignored);
                 }
             }
         }

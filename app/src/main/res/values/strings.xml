@@ -222,4 +222,5 @@
     <string name="vault_restore_failed_count">Não consegui restaurar %1$d item(ns). Continuam no Cofre.</string>
     <string name="vault_player_brightness">Brilho %1$d%%</string>
     <string name="vault_player_volume">Volume %1$d%%</string>
+    <string name="paused_open_app_suffix">\u0020· limite diário do Android; abre a app para retomar</string>
 </resources>

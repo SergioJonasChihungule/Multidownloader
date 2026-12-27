@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.clip;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.utils.LiveInfo;
 import com.sergio.multidownload.utils.UrlUtils;
 import java.util.ArrayList;
@@ -118,7 +119,9 @@ public final class LiveStreamCache {
                         : start0 > 0
                                 ? Math.max(0, now / 1000 - start0)
                                 : 0;
-            } catch (Exception ignored) { }
+            } catch (Exception ignored) {
+                Quiet.note(ignored);
+            }
             String title = info.optString("title", "");
             if (!title.isEmpty()) entry.title = title;
             long start = LiveInfo.startEpochSec(info);

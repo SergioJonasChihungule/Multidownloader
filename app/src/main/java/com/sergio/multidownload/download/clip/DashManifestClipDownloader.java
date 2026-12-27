@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.clip;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.engine.DownloadCancelledException;
 import com.sergio.multidownload.download.engine.StoragePaths;
 import com.sergio.multidownload.download.engine.YtDlpService;
@@ -801,6 +802,7 @@ final class DashManifestClipDownloader {
             try {
                 retriever.release();
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             }
         }
     }
@@ -902,6 +904,7 @@ final class DashManifestClipDownloader {
                         "facebookexternalhit/1.1");
             }
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
     }
 
@@ -1249,6 +1252,7 @@ final class DashManifestClipDownloader {
                     }
                 }
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             }
         });
         reader.setDaemon(true);

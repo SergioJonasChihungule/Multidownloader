@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.engine;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.engine.DownloadNotifications;
 
 import com.sergio.multidownload.download.engine.YtDlpService;
@@ -113,6 +114,7 @@ public final class StaleStateCleaner {
                 if (stuck) manager.cancel(id);
             }
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
     }
 }

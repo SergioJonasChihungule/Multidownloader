@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.clip;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.engine.DownloadCancelledException;
 import com.sergio.multidownload.download.engine.StoragePaths;
 import com.sergio.multidownload.download.engine.YtDlpService;
@@ -651,6 +652,7 @@ final class LiveDashClipDownloader {
                 off += size;
             }
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
         return 0;
     }
@@ -1037,6 +1039,7 @@ final class LiveDashClipDownloader {
                     }
                 }
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             }
         });
         reader.setDaemon(true);

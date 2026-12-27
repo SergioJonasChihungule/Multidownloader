@@ -1,5 +1,6 @@
 package com.sergio.multidownload.ui.recents;
 
+import com.sergio.multidownload.utils.Quiet;
 import android.app.Activity;
 import android.provider.MediaStore;
 
@@ -65,6 +66,7 @@ public final class RecentsProbe {
                 bytes = cursor.getLong(0);
             }
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
         if (bytes <= 0) {
             try (android.content.res.AssetFileDescriptor descriptor =
@@ -72,6 +74,7 @@ public final class RecentsProbe {
                             .openAssetFileDescriptor(uri, "r")) {
                 if (descriptor != null) bytes = descriptor.getLength();
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             }
         }
         if (bytes > 0) {
@@ -111,6 +114,7 @@ public final class RecentsProbe {
                         collection, cursor.getLong(0));
             }
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
         return null;
     }

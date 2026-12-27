@@ -57,6 +57,10 @@ public final class DownloadJob {
     // thread viva. Retomar arranca uma thread nova sobre a
     // mesma pasta; cancelar limpa a pasta directamente.
     public volatile boolean dormantPaused;
+    // Android 15+: limite diario do servico dataSync atingido.
+    // A thread sai como num cancelamento, mas os parciais e o
+    // registo Pausado ficam para o Retomar.
+    public volatile boolean suspended;
     public volatile boolean restored;
     public volatile int restoredPercent;
     // So se pode pausar a descarregar (primeiro byte ate a
