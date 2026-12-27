@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icone de plataforma desenhado em vector XML proprio. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group android:translateX="-0.75" android:translateY="0.55">
+    <path
+        android:fillColor="#25F4EE"
+        android:pathData="M15.1,3c0.36,2.02 1.66,3.42 3.75,3.72v2.85c-1.35,0.02 -2.63,-0.38 -3.75,-1.12v6.02c0,3.02 -2.12,5.03 -5.02,5.03 -2.8,0 -5.02,-2.1 -5.02,-4.88 0,-2.9 2.42,-5.13 5.42,-4.82v2.98c-1.27,-0.42 -2.53,0.5 -2.53,1.82 0,1.1 0.88,1.92 2.02,1.92 1.23,0 2.02,-0.9 2.02,-2.24V3z"/>
+    </group>
+    <group android:translateX="0.75" android:translateY="-0.55">
+    <path
+        android:fillColor="#FE2C55"
+        android:pathData="M15.1,3c0.36,2.02 1.66,3.42 3.75,3.72v2.85c-1.35,0.02 -2.63,-0.38 -3.75,-1.12v6.02c0,3.02 -2.12,5.03 -5.02,5.03 -2.8,0 -5.02,-2.1 -5.02,-4.88 0,-2.9 2.42,-5.13 5.42,-4.82v2.98c-1.27,-0.42 -2.53,0.5 -2.53,1.82 0,1.1 0.88,1.92 2.02,1.92 1.23,0 2.02,-0.9 2.02,-2.24V3z"/>
+    </group>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M15.1,3c0.36,2.02 1.66,3.42 3.75,3.72v2.85c-1.35,0.02 -2.63,-0.38 -3.75,-1.12v6.02c0,3.02 -2.12,5.03 -5.02,5.03 -2.8,0 -5.02,-2.1 -5.02,-4.88 0,-2.9 2.42,-5.13 5.42,-4.82v2.98c-1.27,-0.42 -2.53,0.5 -2.53,1.82 0,1.1 0.88,1.92 2.02,1.92 1.23,0 2.02,-0.9 2.02,-2.24V3z"/>
+</vector>

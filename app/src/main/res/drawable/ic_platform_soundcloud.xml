@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icone de plataforma desenhado em vector XML proprio. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M1.6,12.8h1.25v5.6H1.6z"/>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M3.7,11.3h1.25v7.1H3.7z"/>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M5.8,10.0h1.25v8.4H5.8z"/>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M7.9,11.6h1.25v6.8H7.9z"/>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M10.6,11.7a4.9,4.9 0,1 0,9.8 0a4.9,4.9 0,1 0,-9.8 0z"/>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M9.7,12.4h9.6a3.15,3.15 0,0 1,0 6.3H9.7z"/>
+</vector>

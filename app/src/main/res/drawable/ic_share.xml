@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icone outline com pontos preenchidos, estilo Material. Branco para tingir. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M8.6,10.8l6.8,-3.9"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M8.6,13.2l6.8,3.9"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M15.2,6.5a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M4.2,12a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M15.2,17.5a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0z"/>
+</vector>

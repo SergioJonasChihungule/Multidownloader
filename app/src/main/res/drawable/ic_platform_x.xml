@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icone de plataforma desenhado em vector XML proprio. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M17.53,3h3.02l-6.6,7.55L21.7,21h-6.08l-4.76,-6.23L5.4,21H2.37l7.06,-8.07L2.3,3h6.24l4.3,5.69zM16.47,19.1h1.67L7.35,4.82H5.55z"/>
+</vector>

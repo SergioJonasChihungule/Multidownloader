@@ -1,0 +1,33 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'com.sergio.multidownload'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.sergio.multidownload'
+        minSdk 33
+        targetSdk 36
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+        versionCode 224
+        versionName '1.0.60'
+    }
+    buildTypes { release { minifyEnabled false } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'io.github.junkfood02.youtubedl-android:library:0.18.1'
+    implementation 'io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1'
+    // ExoPlayer/Media3: pre-visualizacao do trecho (HLS de
+    // live incluido), como no prototipo TrechoLive. Sem
+    // media3-ui nem Material: desenha na SurfaceView e na
+    // linha do tempo que ja existem -- tema intacto.
+    implementation 'androidx.media3:media3-exoplayer:1.8.0'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.8.0'
+    implementation 'androidx.media3:media3-exoplayer-dash:1.8.0'
+}

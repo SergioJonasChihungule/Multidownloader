@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fundo do spinner com o triangulo visivel: o bg_input
+     simples substituia a seta do sistema e nao se via que
+     era um spinner. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/surface_dark" />
+            <corners android:radius="12dp" />
+        </shape>
+    </item>
+    <item
+        android:width="18dp"
+        android:height="18dp"
+        android:gravity="end|center_vertical"
+        android:end="10dp"
+        android:drawable="@drawable/ic_spinner_triangle" />
+</layer-list>

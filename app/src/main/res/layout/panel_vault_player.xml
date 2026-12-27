@@ -1,0 +1,372 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Leitor interno do Cofre (video e imagens): overlay
+     fullscreen preto estilo Samsung, por cima da lista e da
+     barra inferior. FLAG_SECURE posto por codigo. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/vault_player_panel"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000"
+    android:clickable="true"
+    android:elevation="60dp"
+    android:focusable="true"
+    android:visibility="gone">
+
+    <SurfaceView
+        android:id="@+id/vault_player_surface"
+        android:visibility="gone"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center" />
+
+    <!-- Cortina preta sobre a surface: a SurfaceView e
+         reutilizada e guarda o ultimo frame do video
+         anterior no buffer; sem isto, ao abrir outro video
+         esse frame aparecia por milissegundos ate o novo
+         desenhar o primeiro. O VideoEngine poe a cortina ao
+         libertar/abrir e tira-a so no primeiro frame
+         renderizado do video novo. Fica por baixo da capa
+         de audio/imagens e dos controlos. -->
+    <View
+        android:id="@+id/vault_player_curtain"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#000000" />
+
+    <!-- Imagem anterior durante o crossfade para a seguinte:
+         fica opaca por baixo, sem flash preto/branco. -->
+    <ImageView
+        android:id="@+id/vault_player_image_behind"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="matrix"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/vault_player_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/vault_player_image_desc"
+        android:scaleType="matrix"
+        android:visibility="gone" />
+
+    <!-- Gestos do video: toque, duplo toque +-10s, arrastar
+         vertical brilho (esquerda) / volume (direita). -->
+    <View
+        android:id="@+id/vault_player_gestures"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Feedback central dos gestos/acoes. -->
+    <LinearLayout
+        android:id="@+id/vault_player_feedback"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_player_chip"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingStart="18dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="18dp"
+        android:paddingBottom="12dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/vault_player_feedback_icon"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:contentDescription="@null"
+            android:tint="#FFFFFF" />
+
+        <TextView
+            android:id="@+id/vault_player_feedback_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/vault_player_loading"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <ProgressBar
+            style="?android:attr/progressBarStyleLarge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:indeterminate="true"
+            android:indeterminateTint="@color/primary" />
+
+        <TextView
+            android:id="@+id/vault_player_loading_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/vault_decrypting"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp" />
+    </LinearLayout>
+
+    <!-- Barra superior: voltar, titulo, contador, velocidade,
+         bloquear controlos. -->
+    <LinearLayout
+        android:id="@+id/vault_player_top"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:background="@drawable/bg_player_top"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingTop="28dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="28dp">
+
+        <ImageButton
+            android:id="@+id/vault_player_back"
+            android:layout_width="31dp"
+            android:layout_height="31dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/vault_player_back"
+            android:padding="8dp"
+            android:src="@drawable/ic_player_back"
+            android:tint="#FFFFFF" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/vault_player_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="marquee"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:marqueeRepeatLimit="marquee_forever"
+                android:scrollHorizontally="true"
+                android:singleLine="true"
+                android:textColor="#FFFFFF"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/vault_player_counter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#CCFFFFFF"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/vault_player_speed"
+            android:layout_width="wrap_content"
+            android:layout_height="31dp"
+            android:background="@drawable/bg_player_chip"
+            android:contentDescription="@string/vault_player_speed"
+            android:gravity="center"
+            android:minWidth="41dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/vault_player_lock"
+            android:layout_width="31dp"
+            android:layout_height="31dp"
+            android:layout_marginStart="12dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/vault_player_lock_controls"
+            android:padding="8dp"
+            android:src="@drawable/ic_player_unlock"
+            android:tint="#FFFFFF" />
+    </LinearLayout>
+
+    <!-- Controlos centrais do video. -->
+    <LinearLayout
+        android:id="@+id/vault_player_center"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/vault_player_prev"
+            android:layout_width="33dp"
+            android:layout_height="33dp"
+            android:background="@drawable/bg_player_circle"
+            android:contentDescription="@string/vault_player_previous"
+            android:padding="9dp"
+            android:src="@drawable/ic_player_prev"
+            android:tint="#FFFFFF" />
+
+        <ImageButton
+            android:id="@+id/vault_player_play_pause"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
+            android:background="@drawable/bg_player_play"
+            android:contentDescription="@string/menu_pause"
+            android:elevation="8dp"
+            android:padding="13dp"
+            android:src="@drawable/ic_pause"
+            android:tint="#FFFFFF" />
+
+        <ImageButton
+            android:id="@+id/vault_player_next"
+            android:layout_width="33dp"
+            android:layout_height="33dp"
+            android:background="@drawable/bg_player_circle"
+            android:contentDescription="@string/vault_player_next"
+            android:padding="9dp"
+            android:src="@drawable/ic_player_next"
+            android:tint="#FFFFFF" />
+    </LinearLayout>
+
+    <!-- Anterior/seguinte das imagens (laterais). -->
+    <ImageButton
+        android:id="@+id/vault_player_image_prev"
+        android:layout_width="33dp"
+        android:layout_height="33dp"
+        android:layout_gravity="center_vertical|start"
+        android:layout_marginStart="10dp"
+        android:background="@drawable/bg_player_circle"
+        android:contentDescription="@string/vault_player_previous"
+        android:padding="8dp"
+        android:src="@drawable/ic_player_prev"
+        android:tint="#FFFFFF"
+        android:visibility="gone" />
+
+    <ImageButton
+        android:id="@+id/vault_player_image_next"
+        android:layout_width="33dp"
+        android:layout_height="33dp"
+        android:layout_gravity="center_vertical|end"
+        android:layout_marginEnd="10dp"
+        android:background="@drawable/bg_player_circle"
+        android:contentDescription="@string/vault_player_next"
+        android:padding="8dp"
+        android:src="@drawable/ic_player_next"
+        android:tint="#FFFFFF"
+        android:visibility="gone" />
+
+    <!-- Barra inferior: tempos, seek, repetir, ecra inteiro. -->
+    <LinearLayout
+        android:id="@+id/vault_player_bottom"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@drawable/bg_player_bottom"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingTop="30dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="18dp">
+
+        <LinearLayout
+            android:id="@+id/vault_player_seek_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/vault_player_time_current"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="52dp"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp" />
+
+            <SeekBar
+                android:id="@+id/vault_player_seek"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:max="1000"
+                android:maxHeight="4dp"
+                android:minHeight="4dp"
+                android:progressDrawable="@drawable/player_seek_progress"
+                android:thumb="@drawable/player_seek_thumb" />
+
+            <TextView
+                android:id="@+id/vault_player_time_total"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:minWidth="52dp"
+                android:textColor="#CCFFFFFF"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/vault_player_actions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/vault_player_repeat"
+                android:layout_width="31dp"
+                android:layout_height="31dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/vault_player_repeat"
+                android:padding="8dp"
+                android:src="@drawable/ic_player_repeat"
+                android:tint="#99FFFFFF" />
+
+            <TextView
+                android:id="@+id/vault_player_repeat_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#CCFFFFFF"
+                android:textSize="13sp" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/vault_player_fullscreen"
+                android:layout_width="31dp"
+                android:layout_height="31dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/vault_player_fullscreen"
+                android:padding="8dp"
+                android:src="@drawable/ic_player_fullscreen"
+                android:tint="#FFFFFF" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Controlos bloqueados: so o cadeado, toque mostra-o. -->
+    <ImageButton
+        android:id="@+id/vault_player_unlock"
+        android:layout_width="39dp"
+        android:layout_height="39dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="36dp"
+        android:background="@drawable/bg_player_circle"
+        android:contentDescription="@string/vault_player_unlock_controls"
+        android:elevation="8dp"
+        android:padding="11dp"
+        android:src="@drawable/ic_player_lock"
+        android:tint="@color/primary"
+        android:visibility="gone" />
+</FrameLayout>

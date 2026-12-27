@@ -1,0 +1,546 @@
+package com.sergio.multidownload.ui;
+
+import com.sergio.multidownload.ui.status.StatusController;
+
+import com.sergio.multidownload.ui.music.MusicController;
+
+import com.sergio.multidownload.ui.recents.RecentsController;
+
+import com.sergio.multidownload.ui.vault.VaultController;
+
+import com.sergio.multidownload.download.engine.PausedJobs;
+
+import com.sergio.multidownload.download.engine.StaleStateCleaner;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+import android.webkit.CookieManager;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import com.sergio.multidownload.R;
+import com.sergio.multidownload.download.engine.YtDlpService;
+import com.sergio.multidownload.ui.browser.BrowserController;
+import com.sergio.multidownload.ui.browser.MediaRanker;
+import com.sergio.multidownload.ui.browser.PlatformShortcuts;
+import com.sergio.multidownload.ui.download.DownloadOptionsDialog;
+import com.sergio.multidownload.ui.download.StorageAccessGate;
+import com.sergio.multidownload.ui.home.HomeController;
+import com.sergio.multidownload.ui.nav.BottomNavController;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * MultiDownloader (protótipo versátil).
+ *
+ * Aceita links colados ou partilhados a partir de outras apps. Resolve links
+ * diretos para ficheiros de vídeo e páginas públicas que expõem o vídeo em
+ * metadados Open Graph / Twitter Card / JSON-LD ou em elementos <video>.
+ * Não contorna login, privacidade ou DRM: quando a plataforma não expõe um
+ * ficheiro acessível, a app explica isso ao utilizador.
+ *
+ * Orquestra os ecras: Inicio (ui.home.HomeController), Mais/
+ * navegador (ui.browser.BrowserController), Musica
+ * (MusicController), Recentes (RecentsController), Estados
+ * (StatusController) e Cofre (VaultController), com a barra
+ * inferior em ui.nav.BottomNavController e o dialogo de
+ * download em ui.download. Comportamento inalterado.
+ */
+public class MainActivity extends Activity {
+    private final ExecutorService executor =
+            Executors.newSingleThreadExecutor();
+    public final Handler uiHandler = new Handler(Looper.getMainLooper());
+    private SharedPreferences preferences;
+    private FrameLayout frame;
+    private ScrollView homeScroll;
+    public android.widget.ImageButton fab;
+    public LinearLayout bottomNav;
+
+    public final MusicController music = new MusicController(this);
+    public final RecentsController recents = new RecentsController(this);
+    public final StatusController estados = new StatusController(this);
+    public final VaultController cofre = new VaultController(this);
+
+    private final BottomNavController nav =
+            new BottomNavController(this, this::onNavClicked);
+    private final HomeController home = new HomeController(
+            this, uiHandler, executor, new HomeController.Host() {
+                @Override public boolean ensureStorageAccess(
+                        Runnable proceed) {
+                    return MainActivity.this
+                            .ensureStorageAccess(proceed);
+                }
+                @Override public void showDownloadOptions(
+                        String url, String cookies,
+                        Runnable afterStart) {
+                    MainActivity.this.showDownloadOptions(
+                            url, cookies, afterStart);
+                }
+                @Override public void openBrowser(String url) {
+                    browser.open(url);
+                }
+                @Override public void toast(String text) {
+                    MainActivity.this.toast(text);
+                }
+                @Override public void onOpenRecents() {
+                    browser.close();
+                    recents.showRecents();
+                }
+            });
+    private final BrowserController browser =
+            new BrowserController(this, uiHandler, executor,
+                    new BrowserController.Host() {
+                        @Override public void selectNav(int index) {
+                            MainActivity.this.selectNav(index);
+                        }
+                        @Override public void showDownloadOptions(
+                                String url, String cookies,
+                                Runnable afterStart) {
+                            MainActivity.this.showDownloadOptions(
+                                    url, cookies, afterStart);
+                        }
+                        @Override public boolean ensureStorageAccess(
+                                Runnable proceed) {
+                            return MainActivity.this
+                                    .ensureStorageAccess(proceed);
+                        }
+                        @Override public boolean isBusy() {
+                            return home.isBusy();
+                        }
+                        @Override public void setStatus(String text) {
+                            home.setStatus(text);
+                        }
+                        @Override public void toast(String text) {
+                            MainActivity.this.toast(text);
+                        }
+                        @Override public String linkInputText() {
+                            return home.linkText();
+                        }
+                        @Override public void allowScreenshots() {
+                            if (!cofre.isVisible()) {
+                                applyScreenshotPolicy(false);
+                            }
+                        }
+                    },
+                    new MediaRanker(this, new MediaRanker.Host() {
+                        @Override public void setStatus(String text) {
+                            home.setStatus(text);
+                        }
+                        @Override public void onProgress(int percent) {
+                            home.onProgress(percent);
+                        }
+                    }));
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // Arranque fora do Cofre: captura permitida desde o
+        // primeiro frame (nunca herdar FLAG_SECURE).
+        applyScreenshotPolicy(false);
+        // Sem veu do sistema sobre a barra inferior (era parte
+        // do aspecto deslavado na captura em modo claro).
+        getWindow().setNavigationBarContrastEnforced(false);
+        // Pre-aquecer yt-dlp + FFmpeg e a actualizacao diaria em
+        // fundo: o primeiro download ja nao paga isso no
+        // «A preparar» (uma vez por processo, com cadeado).
+        YtDlpService.prewarm(this);
+        preferences = getSharedPreferences("multidownload", MODE_PRIVATE);
+        StaleStateCleaner.reconcileGhosts(this);
+        // Pausados de antes de um reinicio/morte do processo:
+        // restaurar como Pausado com \u25b6 pronto mesmo que o
+        // BootReceiver nao tenha corrido.
+        PausedJobs.restorePausedOnBootOrOpen(this);
+        buildUi();
+        // Notificacoes pedidas logo na entrada da app.
+        boolean notificationsGranted = Build.VERSION.SDK_INT < 33
+                || checkSelfPermission(
+                        "android.permission.POST_NOTIFICATIONS")
+                        == android.content.pm.PackageManager
+                                .PERMISSION_GRANTED;
+        if (!notificationsGranted) {
+            requestPermissions(new String[]{
+                    "android.permission.POST_NOTIFICATIONS"}, 7);
+        }
+        if (notificationsGranted
+                && !android.os.Environment.isExternalStorageManager()
+                && !preferences.getBoolean("all_files_asked", false)) {
+            preferences.edit().putBoolean("all_files_asked", true).apply();
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("Acesso ao armazenamento")
+                    .setMessage("Para guardar em MultiDownloader/audio, "
+                            + "MultiDownloader/vídeo, MultiDownloader/status e "
+                            + "o Cofre em MultiDownloader/.private na raiz "
+                            + "do armazenamento, autoriza o acesso "
+                            + "a todo o armazenamento interno.")
+                    .setPositiveButton("Autorizar", (d, w) -> {
+                        Intent intent = new Intent(
+                                android.provider.Settings
+                                        .ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                android.net.Uri.parse("package:"
+                                        + getPackageName()));
+                        startActivity(intent);
+                    })
+                    .setNegativeButton("Agora não", null)
+                    .show();
+        }
+        home.startProgressLoop();
+        if (!handleCompletedNotification(getIntent())) {
+            home.handleIntent(getIntent());
+        }
+        home.refreshHistory();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (!handleCompletedNotification(intent)) {
+            home.handleIntent(intent);
+        }
+    }
+
+    /** Clique na notificacao de download concluido: abre
+     *  o ficheiro no leitor interno (Recentes por baixo,
+     *  voltar fecha para a lista). Consome o extra para
+     *  uma recriacao da Activity nao reabrir o leitor. */
+    private boolean handleCompletedNotification(Intent intent) {
+        if (intent == null
+                || !intent.hasExtra("open_download_id")) {
+            return false;
+        }
+        long downloadId =
+                intent.getLongExtra("open_download_id", -1);
+        intent.removeExtra("open_download_id");
+        intent.removeExtra("open_recents");
+        if (downloadId < 0) return false;
+        applyScreenshotPolicy(false);
+        browser.close();
+        music.hidePanel();
+        estados.hidePanel();
+        cofre.hidePanel();
+        recents.openCompleted(downloadId);
+        return true;
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (!cofre.isVisible()) applyScreenshotPolicy(false);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // Samsung/A26: a camada segura pode sobreviver ao
+        // clearFlags feito na mesma frame em que o painel do
+        // Cofre saiu; ao recuperar foco fora do Cofre, limpa
+        // outra vez ja com a janela relayoutada.
+        if (hasFocus && !cofre.isVisible()) {
+            applyScreenshotPolicy(false);
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        // Watcher do FAB (16x/s) nao corre com a app em segundo plano.
+        browser.stopWatcher();
+        // Sair da app tambem para video/carregamento do site.
+        if (browser.isSiteOpen()) browser.pauseMedia(true);
+        CookieManager.getInstance().flush();
+        cofre.onActivityPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (browser.isPanelVisible()) {
+            // Retoma a pagina guardada sem recarregar, mas nao
+            // por tras dos Estados/Cofre (dentro do Mais).
+            if (browser.isSiteOpen()
+                    && !browser.isShortcutsVisible()
+                    && !estados.isVisible() && !cofre.isVisible()) {
+                browser.resumeMedia(true);
+            }
+            browser.restartWatcher();
+        }
+        if (estados.isVisible()) estados.refresh(false);
+        // Fora do Cofre a captura volta a ser permitida, mesmo
+        // que a saida anterior nao tenha passado por hidePanel.
+        if (!cofre.isVisible()) applyScreenshotPolicy(false);
+        cofre.onActivityResume();
+        // Autorizacao concedida nas Definicoes: limpeza de
+        // orfaos que ficou por fazer sem acesso corre agora.
+        YtDlpService.cleanupOrphansAsync(this);
+        // Progresso animado preso de download ja concluido
+        // nao sobrevive a voltar a app.
+        StaleStateCleaner.cleanupStaleNotifications(this);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode,
+                                    Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    protected void onDestroy() {
+        cofre.lock();
+        // O lock nao fecha o leitor dos Recentes (sair/
+        // voltar); destruida a Activity, tem de libertar
+        // o MediaPlayer ou o som fica sem UI.
+        cofre.onActivityDestroy();
+        uiHandler.removeCallbacksAndMessages(null);
+        music.stopMusic();
+        executor.shutdownNow();
+        browser.destroy();
+        super.onDestroy();
+    }
+
+    // ------------------------------------------------------------------ UI
+
+    public int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    public void selectNav(int index) {
+        nav.select(index);
+    }
+
+    /** Barra inferior em modo selecao dos Recentes. */
+    public void showSelectionNav(Runnable onDelete, Runnable onRemove,
+                          Runnable onShare, Runnable onLock,
+                          boolean onlyRemove) {
+        nav.showSelectionNav(onDelete, onRemove, onShare, onLock,
+                onlyRemove);
+    }
+
+    /** Barra inferior em modo selecao do Cofre. */
+    public void showVaultSelectionNav(Runnable onDelete,
+                               Runnable onRestore) {
+        nav.showVaultSelectionNav(onDelete, onRestore);
+    }
+
+    public void restoreBottomNav() {
+        nav.restoreBottomNav();
+    }
+
+    public void restoreVaultSelectionNav() {
+        nav.restoreVaultSelectionNav();
+    }
+
+    public boolean ensureStorageAccess(Runnable proceed) {
+        return StorageAccessGate.ensure(this, proceed, this::toast);
+    }
+
+    private void showDownloadOptions(String url, String cookies,
+                                     Runnable afterStart) {
+        DownloadOptionsDialog.show(this, url, cookies, afterStart,
+                new DownloadOptionsDialog.Host() {
+                    @Override public boolean ensureStorageAccess(
+                            Runnable proceed) {
+                        return MainActivity.this
+                                .ensureStorageAccess(proceed);
+                    }
+                    @Override public void toast(String text) {
+                        MainActivity.this.toast(text);
+                    }
+                });
+    }
+
+
+    public void toast(String text) {
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show();
+    }
+
+    /** Liga a interface definida em XML (res/layout) à lógica. */
+    private void buildUi() {
+        setContentView(R.layout.activity_main);
+        frame = findViewById(R.id.root_frame);
+        homeScroll = findViewById(R.id.home_scroll);
+        home.bind(findViewById(R.id.link_input),
+                findViewById(R.id.download_button),
+                findViewById(R.id.progress_bar),
+                findViewById(R.id.status_text),
+                findViewById(R.id.history_text), preferences);
+        LinearLayout browserPanel = findViewById(R.id.browser_panel);
+        TextView browserStatus = findViewById(R.id.browser_status);
+        View shortcutsPanel = findViewById(R.id.shortcuts_panel);
+        android.webkit.WebView webView = findViewById(R.id.web_view);
+        android.widget.EditText addressInput =
+                findViewById(R.id.address_input);
+        android.widget.Button addressGoButton =
+                findViewById(R.id.address_go_button);
+        bottomNav = findViewById(R.id.bottom_nav);
+        fab = findViewById(R.id.fab);
+        browser.bind(browserPanel, browserStatus, shortcutsPanel,
+                webView, addressInput, addressGoButton, fab,
+                bottomNav);
+        browser.bindAddress();
+        music.bind();
+        recents.bind();
+        estados.bind();
+        cofre.bind();
+        // Edge-to-edge (targetSdk 36): sem insets a barra ficava
+        // sob a navegacao do sistema, deslavada e sobreposta.
+        // O padding inferior da nav (e a margem do FAB) passa a
+        // incluir o inset inferior do sistema.
+        frame.setOnApplyWindowInsetsListener((v, insets) -> {
+            int bottom = insets.getInsets(
+                    android.view.WindowInsets.Type.systemBars()).bottom;
+            bottomNav.setPadding(0, dp(6), 0, dp(8) + bottom);
+            FrameLayout.LayoutParams lp =
+                    (FrameLayout.LayoutParams) fab.getLayoutParams();
+            lp.bottomMargin = dp(88) + bottom;
+            fab.setLayoutParams(lp);
+            return insets;
+        });
+        TextView[] navItems = new TextView[]{
+                findViewById(R.id.nav_home),
+                findViewById(R.id.nav_browser),
+                findViewById(R.id.nav_music),
+                findViewById(R.id.nav_recents)};
+        nav.bind(bottomNav, navItems);
+
+        findViewById(R.id.paste_button)
+                .setOnClickListener(v -> home.pasteFromClipboard());
+        findViewById(R.id.download_button)
+                .setOnClickListener(v -> home.startDownload());
+        // FAB só no navegador, quando há vídeo detetado.
+        fab.setOnClickListener(v -> browser.downloadDetected());
+        // Status Saver dentro do ecra Mais (plataformas).
+        findViewById(R.id.status_entry).setOnClickListener(v -> {
+            applyScreenshotPolicy(false);
+            music.hidePanel();
+            recents.hideRecents();
+            cofre.hidePanel();
+            estados.showStatus();
+        });
+        findViewById(R.id.vault_entry).setOnClickListener(v -> {
+            music.hidePanel();
+            recents.hideRecents();
+            estados.hidePanel();
+            cofre.showVault();
+        });
+        for (int i = 0; i < navItems.length; i++) {
+            final int index = i;
+            navItems[i].setOnClickListener(
+                    v -> onNavClicked(index));
+        }
+        selectNav(0);
+        browser.setupWebView();
+        PlatformShortcuts.build(this,
+                findViewById(R.id.shortcuts_grid),
+                url -> browser.open(url));
+    }
+
+    /**
+     * Capturas de ecra: permitidas em toda a app EXCETO dentro
+     * do Cofre e nos dialogos de PIN. FLAG_SECURE so se poe
+     * nesses sitios (VaultController/VaultPlayerController/
+     * VaultPinDialog) e limpa-se em todas as outras telas --
+     * antes so era limpo num caminho de saida do Cofre, e a
+     * primeira tela do Mais herdava a proibicao.
+     */
+    public void applyScreenshotPolicy(boolean insideVault) {
+        int secure = android.view.WindowManager.LayoutParams
+                .FLAG_SECURE;
+        // setFlags com mascara (nao add/clear soltos): o bit
+        // fica exactamente como a politica manda.
+        getWindow().setFlags(insideVault ? secure : 0, secure);
+        android.view.View decor = getWindow().getDecorView();
+        decor.requestLayout();
+        if (!insideVault) {
+            // Reaplicar no frame seguinte, ja com o painel do
+            // Cofre GONE e a janela relayoutada: no A26 o
+            // clearFlags na mesma frame da saida deixava a
+            // camada segura posta e o Mais negava captura.
+            // Se entretanto o Cofre reabriu, nao limpar.
+            decor.post(() -> {
+                if (!cofre.isVisible()) {
+                    getWindow().setFlags(0, secure);
+                    decor.requestLayout();
+                }
+            });
+        }
+        android.util.Log.i("MultiDownloader",
+                "captura: FLAG_SECURE="
+                        + ((getWindow().getAttributes().flags
+                                & secure) != 0)
+                        + " cofreVisivel=" + cofre.isVisible());
+    }
+
+    private void onNavClicked(int index) {
+        // Nenhuma aba (incl. a primeira tela do Mais) nega captura.
+        applyScreenshotPolicy(false);
+        if (index == 0) {
+            browser.close();
+            recents.hideRecents();
+            music.hidePanel();
+            estados.hidePanel();
+            cofre.hidePanel();
+            selectNav(0);
+        } else if (index == 1) {
+            recents.hideRecents();
+            music.hidePanel();
+            estados.hidePanel();
+            cofre.hidePanel();
+            browser.onNavMore();
+        } else if (index == 2) {
+            browser.close();
+            recents.hideRecents();
+            estados.hidePanel();
+            cofre.hidePanel();
+            music.showMusic();
+        } else {
+            browser.close();
+            music.hidePanel();
+            estados.hidePanel();
+            cofre.hidePanel();
+            recents.showRecents();
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        // Leitor interno dos Recentes: voltar fecha para a
+        // lista, sem PIN (nao e o Cofre).
+        if (cofre.isRecentPlayerVisible()) {
+            recents.onBack();
+            return;
+        }
+        if (recents.recentsPanel != null && recents.recentsPanel.getVisibility() == View.VISIBLE) {
+            if (recents.onBack()) return;
+            recents.hideRecents();
+            return;
+        }
+        if (cofre.isVisible()) {
+            if (cofre.onBack()) return;
+            cofre.hidePanel();
+            browser.showHome();
+            return;
+        }
+        if (estados.isVisible()) {
+            estados.hidePanel();
+            browser.showHome();
+            return;
+        }
+        if (music.musicPanel != null && music.musicPanel.getVisibility() == View.VISIBLE) {
+            music.hidePanel();
+            selectNav(0);
+            return;
+        }
+        if (browser.onBack()) return;
+        super.onBackPressed();
+    }
+}

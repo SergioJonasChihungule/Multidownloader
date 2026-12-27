@@ -1,0 +1,27 @@
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies { classpath 'com.android.tools.build:gradle:8.13.2' }
+}
+allprojects { repositories { google(); mavenCentral() } }
+
+// O Android Code Studio injeta um logger-runtime.aar interno em todas as
+// compilações; se esse ficheiro faltar na instalação do IDE, a compilação
+// falha antes de chegar ao código. Removemos essa dependência injetada:
+// a app não precisa dela.
+allprojects {
+    afterEvaluate { project ->
+        project.configurations.configureEach { cfg ->
+            cfg.dependencies.removeAll { dep ->
+                dep.toString().toLowerCase().contains('logger-runtime')
+            }
+        }
+    }
+}
+
+allprojects {
+    configurations.configureEach { cfg ->
+        cfg.dependencies.removeAll { dep ->
+            dep.name != null && dep.name.toLowerCase().contains('logger')
+        }
+    }
+}

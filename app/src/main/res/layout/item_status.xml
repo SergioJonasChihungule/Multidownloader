@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="150dp"
+    android:background="@drawable/bg_card">
+
+    <ImageView
+        android:id="@+id/status_thumb"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/surface_dark"
+        android:contentDescription="@string/status_title"
+        android:scaleType="centerCrop" />
+
+    <ImageView
+        android:id="@+id/status_play"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_gravity="center"
+        android:background="#66000000"
+        android:contentDescription="@null"
+        android:padding="10dp"
+        android:src="@drawable/ic_play"
+        android:tint="#FFFFFF"
+        android:visibility="gone" />
+
+    <!-- Veu escuro: icones brancos legiveis no claro e no escuro,
+         sobre qualquer miniatura. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="#66000000"
+        android:gravity="end|center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp">
+
+        <ImageButton
+            android:id="@+id/status_download_button"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/status_save"
+            android:padding="12dp"
+            android:src="@drawable/ic_status_download" />
+
+        <ImageButton
+            android:id="@+id/status_share_button"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/status_share"
+            android:padding="12dp"
+            android:src="@drawable/ic_share" />
+    </LinearLayout>
+</FrameLayout>
