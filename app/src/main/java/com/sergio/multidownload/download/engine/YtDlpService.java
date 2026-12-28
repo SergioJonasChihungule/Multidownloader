@@ -50,6 +50,7 @@ public class YtDlpService extends Service {
     // estado deste servico).
     public final DownloadQueue queue = new DownloadQueue(this);
     public final ConnectionGate gate = new ConnectionGate(this);
+    public final NetworkWatcher network = new NetworkWatcher(this);
     public final PausedJobs pausedJobs = new PausedJobs(this);
     public final JobPaths jobPaths = new JobPaths(this);
     public final MetadataFetcher metadata = new MetadataFetcher(this);
@@ -199,6 +200,13 @@ public class YtDlpService extends Service {
                     DownloadNotifications.CHANNEL_ID, "Transferências", NotificationManager.IMPORTANCE_LOW);
             notificationManager.createNotificationChannel(channel);
         }
+        network.start();
+    }
+
+    @Override
+    public void onDestroy() {
+        network.stop();
+        super.onDestroy();
     }
 
     public LyricsManager lyrics() {

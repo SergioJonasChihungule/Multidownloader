@@ -7,6 +7,7 @@ import android.view.View;
 import com.sergio.multidownload.R;
 import com.sergio.multidownload.data.DownloadStore;
 import com.sergio.multidownload.download.engine.YtDlpService;
+import com.sergio.multidownload.utils.ProgressUtils;
 
 /** Botao pause/resume do cartao dos Recentes. Extraido de
  *  RecentsController sem mudar comportamento. */
@@ -35,8 +36,8 @@ public final class RecentsPauseButton {
         android.widget.ImageButton pause =
                 card.findViewById(R.id.item_pause);
         if (pause == null) return;
-        boolean downloading = status.startsWith("A descarregar");
-        boolean paused = status.startsWith("Pausado");
+        boolean downloading = canPause(status);
+        boolean paused = !downloading && status.startsWith("Pausado");
         // Em selecao o pause fica escondido: o refresh rapido
         // (300 ms) chama isto sem reinflar e reponha o botao
         // no cartao ativo a meio da selecao.
@@ -67,7 +68,7 @@ public final class RecentsPauseButton {
         }
         pause.setOnClickListener(v -> {
             String fresh = DownloadStore.statusOf(activity, itemId);
-            if (fresh.startsWith("A descarregar")) {
+            if (canPause(fresh)) {
                 send("pause", itemId);
             } else if (fresh.startsWith("Pausado")) {
                 send("resume", itemId);
@@ -75,6 +76,13 @@ public final class RecentsPauseButton {
             host.invalidate();
             host.uiHandler().postDelayed(host::refresh, 350);
         });
+    }
+
+    /** A aguardar pela ligacao tambem se pausa: deixa de retomar
+     *  sozinho. */
+    static boolean canPause(String status) {
+        return status.startsWith("A descarregar")
+                || ProgressUtils.isWaitingNetwork(status);
     }
 
     public void send(String action, long itemId) {

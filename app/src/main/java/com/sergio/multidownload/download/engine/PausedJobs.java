@@ -93,6 +93,7 @@ public final class PausedJobs {
             fields.put("paused_track_total", job.trackTotalBytes);
             fields.put("paused_track_name",
                     job.trackName == null ? "" : job.trackName);
+            fields.put("paused_waiting_network", job.waitingNetwork);
             DownloadStore.savePausedSnapshot(s, job.downloadId,
                     fields);
         } catch (Exception ignored) {
@@ -134,6 +135,8 @@ public final class PausedJobs {
         job.seq = YtDlpService.SEQ.incrementAndGet();
         job.paused = true;
         job.dormantPaused = true;
+        job.waitingNetwork =
+                record.optBoolean("paused_waiting_network");
         job.restored = true;
         job.downloading = true;
         String title = record.optString("paused_title", "");
@@ -214,8 +217,8 @@ public final class PausedJobs {
     }
 
     /** Restaura todos os pausados como dormantPaused com
-     *  notificacao Pausado + \u25b6 pronto. Nao descarrega nada
-     *  sozinho. Devolve quantos ficaram registados. */
+     *  notificacao Pausado + \u25b6 pronto. So retomam sozinhos os
+     *  que aguardavam pela ligacao. Devolve quantos ficaram registados. */
     public int restoreDormantPausedJobs() {
         int restored = 0;
         org.json.JSONArray list = DownloadStore.read(s);
@@ -239,6 +242,7 @@ public final class PausedJobs {
             }
         }
         s.notifications.refreshSummaryNotification();
+        s.network.checkNow();
         return restored;
     }
 

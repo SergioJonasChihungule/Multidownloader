@@ -92,10 +92,6 @@ public final class MetadataFetcher {
         return usableInfo(job);
     }
 
-    public File refreshRestoredInfo(DownloadJob job) {
-        return refreshInfoFresh(job);
-    }
-
     // Título/capa/duração/tamanho nos Recentes desde o início, em
     // paralelo: bloquear o download à espera disto era o atraso nos
     // 0% de que o Sérgio se queixou.
@@ -201,6 +197,8 @@ public final class MetadataFetcher {
                                 cookieFile.getAbsolutePath());
                     }
                     boolean slot = false;
+                    boolean lost = false;
+                    int network = s.network.changes();
                     try {
                         long slotWait = System.currentTimeMillis();
                         while (!slot) {
@@ -232,8 +230,16 @@ public final class MetadataFetcher {
                             return;
                         }
                         out = null;
+                        lost = s.network.metadataLost(job,
+                                extractFail, network);
                     } finally {
                         if (slot) SizeFetcher.METADATA_SLOTS.release();
+                    }
+                    if (lost) {
+                        // Sem rede: a mesma tentativa outra vez
+                        // quando ela voltar.
+                        s.network.waitForMetadata(job);
+                        attempt--;
                     }
                 }
                 if (out == null) {

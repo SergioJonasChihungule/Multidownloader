@@ -294,6 +294,10 @@ public final class YtDlpExecutor {
                 } else if (guard && !stop.get()
                         && System.currentTimeMillis()
                                 - lastGrowthAt > CLIP_STALL_MS) {
+                    if (s.network.recover(job, null,
+                            s.network.changes())) {
+                        continue;
+                    }
                     killStalledClip(job);
                     return;
                 }
@@ -391,10 +395,23 @@ public final class YtDlpExecutor {
                     onFirstByte);
         }
         while (true) {
+            s.queue.waitIfPaused(job);
+            final int network = s.network.changes();
             try {
                 YoutubeDL.getInstance().execute(request,
                         job.executePid,
                         (progress, eta, line) -> {
+                            // Sem rede, o yt-dlp salta os
+                            // fragmentos que nao consegue e
+                            // acaba com buracos: parar logo.
+                            if (line != null && (line.contains(
+                                            "Retrying")
+                                    || line.contains(
+                                            "Skipping fragment"))) {
+                                s.network.recover(job,
+                                        new java.io.IOException(line),
+                                        s.network.changes());
+                            }
                             // Trecho: quem descarrega e o ffmpeg
                             // e o progress do callback fica a 0;
                             // sem isto ficava «A preparar» ate ao
@@ -535,10 +552,17 @@ public final class YtDlpExecutor {
                 // retomar e re-executar com --continue na mesma
                 // pasta/info, sem perder o progresso nem cair
                 // nos retries (que apagavam parciais).
-                if (job.paused && job.pauseKilled
+                // Sem olhar para job.paused: a ligacao pode ter
+                // voltado antes de se chegar aqui.
+                if (job.pauseKilled
                         && !YtDlpService.cancelledTokens.contains(job.token)) {
                     s.queue.waitIfPaused(job);
                     job.pauseKilled = false;
+                    convStop.set(true);
+                    continue;
+                }
+                // Falhou por falta de rede, antes de ser parado.
+                if (s.network.recover(job, e, network)) {
                     convStop.set(true);
                     continue;
                 }

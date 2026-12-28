@@ -301,6 +301,7 @@ public final class SegmentedDownloader {
         while (segStart + written < segEnd) {
             s.queue.waitIfPaused(job);
             long beforeAttempt = written;
+            int network = s.network.changes();
             // Licenca da porta global por bloco de 2 MB: com
             // varios downloads, as ligacoes abertas somam no
             // maximo 20 (12 por download) e rodam entre eles
@@ -371,7 +372,9 @@ public final class SegmentedDownloader {
                         job.token)) {
                     throw new DownloadCancelledException();
                 }
-                if (job.paused) continue;
+                if (s.network.recover(job, attemptFail, network)) {
+                    continue;
+                }
                 if (written <= beforeAttempt || ++stalls > 2) {
                     throw attemptFail;
                 }

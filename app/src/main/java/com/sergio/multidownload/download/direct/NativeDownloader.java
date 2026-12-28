@@ -42,7 +42,6 @@ public final class NativeDownloader {
         for (int i = 0; i < outs.length; i++) {
             File out = outs[i];
             if (!out.isFile() || out.length() == 0) continue;
-            String id = SizeProbe.formatId(fmts[i]);
             String ext = fmts[i].optString("ext", "");
             long expected = fmts[i].optLong("filesize", 0);
             if (expected > 0 && out.length() > expected) {
@@ -59,14 +58,75 @@ public final class NativeDownloader {
             // a faixa como descarregada e so busca a outra.
             boolean complete = expected > 0
                     && out.length() == expected;
-            String name = outs.length == 1 && !job.audioOnly
-                    ? safe + "." + ext + (complete ? "" : ".part")
-                    : safe + ".f" + id + "." + ext
-                            + (complete ? "" : ".part");
+            String name = (outs.length == 1 && !job.audioOnly
+                    ? safe + "." + ext : trackName(safe, fmts[i]))
+                    + (complete ? "" : ".part");
             File dest = new File(job.dir, name);
             if (!dest.equals(out)) {
                 if (dest.exists()) dest.delete();
                 if (!out.renameTo(dest)) out.delete();
+            }
+        }
+    }
+
+    private static String trackName(String safe,
+            org.json.JSONObject format) {
+        return safe + ".f" + SizeProbe.formatId(format) + "."
+                + format.optString("ext", "");
+    }
+
+    /** O contrario de stashNativePartials: o nativo volta a tentar
+     *  com enderecos novos e aproveita as faixas ja descarregadas.
+     *  So pelos nomes com o id do formato: os outros podem ser de
+     *  outra qualidade. */
+    private void unstashNativePartials(DownloadJob job,
+            org.json.JSONObject[] fmts, File[] outs) {
+        if (job.nativeSafeTitle == null
+                || (outs.length == 1 && !job.audioOnly)) {
+            return;
+        }
+        for (int i = 0; i < outs.length; i++) {
+            if (outs[i].exists()) continue;
+            String name = trackName(job.nativeSafeTitle, fmts[i]);
+            File kept = new File(job.dir, name);
+            if (!kept.isFile()) kept = new File(job.dir, name + ".part");
+            long expected = fmts[i].optLong("filesize", 0);
+            if (kept.isFile() && expected > 0
+                    && kept.length() <= expected) {
+                kept.renameTo(outs[i]);
+            }
+        }
+    }
+
+    /** Tamanho exacto das faixas que o JSON nao traz. Repete-se se
+     *  a rede cair a meio: sem ele os segmentos ja descarregados
+     *  nao se aproveitavam. */
+    public void fillSizes(DownloadJob job, org.json.JSONObject[] fmts)
+            throws DownloadCancelledException {
+        while (true) {
+            s.queue.waitIfPaused(job);
+            int network = s.network.changes();
+            java.util.List<org.json.JSONObject> need =
+                    new java.util.ArrayList<>();
+            for (org.json.JSONObject f : fmts) {
+                if (f.optLong("filesize", 0) <= 0) need.add(f);
+            }
+            if (need.isEmpty()) return;
+            long[] probed = SizeProbe.probeExactSizes(need);
+            boolean missing = false;
+            for (int i = 0; i < need.size(); i++) {
+                if (probed[i] <= 0) {
+                    missing = true;
+                    continue;
+                }
+                try {
+                    need.get(i).put("filesize", probed[i]);
+                } catch (Exception ignored) {
+                    Quiet.note(ignored);
+                }
+            }
+            if (!missing || !s.network.recover(job, null, network)) {
+                return;
             }
         }
     }
@@ -239,25 +299,8 @@ public final class NativeDownloader {
         // tamanho exacto de cada faixa em paralelo (Range
         // bytes=0-0) e injecta-lo: segmentos activos sempre
         // que o servidor responde ao Range.
-        {
-            java.util.List<org.json.JSONObject> need =
-                    new java.util.ArrayList<>();
-            for (org.json.JSONObject f : fmts) {
-                if (f.optLong("filesize", 0) <= 0) need.add(f);
-            }
-            if (!need.isEmpty()) {
-                long[] probed = SizeProbe.probeExactSizes(need);
-                for (int i = 0; i < need.size(); i++) {
-                    if (probed[i] > 0) {
-                        try {
-                            need.get(i).put("filesize", probed[i]);
-                        } catch (Exception ignored) {
-                            Quiet.note(ignored);
-                        }
-                    }
-                }
-            }
-        }
+        fillSizes(job, fmts);
+        unstashNativePartials(job, fmts, outs);
         long total = 0;
         for (org.json.JSONObject f : fmts) {
             // So filesize real: filesize_approx fazia a
@@ -383,6 +426,7 @@ public final class NativeDownloader {
                         s.queue.waitIfPaused(job);
                         if (expected > 0 && written >= expected) break;
                         long beforeAttempt = written;
+                        int network = s.network.changes();
                         // Porta global de ligacoes, por bloco
                         // (ver ConnectionGate).
                         s.gate.acquire(job);
@@ -488,8 +532,9 @@ public final class NativeDownloader {
                             if (YtDlpService.cancelledTokens.contains(job.token)) {
                                 throw new DownloadCancelledException();
                             }
-                            if (job.paused) {
-                                // Fecho por pausa nao e falha: o
+                            if (s.network.recover(job, attemptFail,
+                                    network)) {
+                                // Pausa ou queda da rede: o
                                 // ciclo espera e retoma com Range.
                                 continue;
                             }

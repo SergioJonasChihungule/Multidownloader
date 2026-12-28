@@ -529,7 +529,7 @@ public final class DownloadStore {
             "paused_percent", "paused_title", "paused_duration",
             "paused_detail", "paused_seq", "paused_at",
             "paused_track_base", "paused_track_total",
-            "paused_track_name"
+            "paused_track_name", "paused_waiting_network"
     };
 
     private static void removePausedFields(JSONObject item) {

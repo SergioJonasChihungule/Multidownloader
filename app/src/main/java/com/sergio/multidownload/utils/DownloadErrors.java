@@ -26,6 +26,22 @@ public final class DownloadErrors {
         return false;
     }
 
+    private static final java.util.regex.Pattern SERVER_REPLY =
+            java.util.regex.Pattern.compile(
+                    "(?i)\\bhttp (?:error )?[45]\\d\\d\\b");
+
+    /** O servidor respondeu com um erro: ha ligacao. */
+    public static boolean isServerReply(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            String message = t.getMessage();
+            if (message != null
+                    && SERVER_REPLY.matcher(message).find()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** 416 do servidor: o Range pedido comeca no fim (ou
      *  alem) do ficheiro. Acontece ao retomar com --continue
      *  um .part ja completo ou maior que o formato actual

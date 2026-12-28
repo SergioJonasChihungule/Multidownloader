@@ -310,8 +310,12 @@ public final class DownloadNotifications {
         if (downloadId >= 0) {
             // Pausar so a descarregar; Retomar quando pausado.
             // A velocidade vai no texto (contentText).
-            boolean pausable = text.startsWith("A descarregar");
-            boolean resumable = text.startsWith("Pausado");
+            // A aguardar pela ligacao retoma sozinho: o botao
+            // que falta e o Pausar.
+            boolean pausable = text.startsWith("A descarregar")
+                    || ProgressUtils.isWaitingNetwork(text);
+            boolean resumable = !pausable
+                    && text.startsWith("Pausado");
             if (pausable || resumable) {
                 Intent pause = new Intent(s, YtDlpService.class);
                 pause.setAction(pausable ? "pause" : "resume");
@@ -381,6 +385,13 @@ public final class DownloadNotifications {
                     || status.startsWith("Cancelado")) {
                 job.notificationTerminal = true;
                 return;
+            }
+            // Acabou de descarregar no instante em que a rede caiu:
+            // converter e guardar nao precisam dela.
+            if ((text.startsWith("A converter")
+                    || text.startsWith("A guardar"))
+                    && s.network.claim(job)) {
+                job.paused = false;
             }
             // Callback tardio nao pode pisar o «Pausado».
             if (job.paused && !text.startsWith("Pausado")) return;

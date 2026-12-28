@@ -2,6 +2,10 @@
 
 ## Por lançar
 
+- **Sem Internet, os downloads esperam**: quando a ligação cai, os que
+  estão em curso ficam «Aguardando pela ligação...» e continuam
+  sozinhos de onde pararam assim que ela volta, sem baixar outra vez o que
+  já está no telemóvel. Vale também para um Wi-Fi ligado mas sem Internet.
 - Tocar na notificação «Áudio guardado» podia bloquear a app («não está a
   responder») com muitos downloads nos Recentes: o tamanho, a duração e a
   localização de cada ficheiro liam-se com o ecrã à espera. Agora leem-se

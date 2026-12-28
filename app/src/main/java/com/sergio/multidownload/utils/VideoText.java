@@ -101,6 +101,9 @@ public final class VideoText {
                 || status.startsWith("Cancelado")) return null;
         if (status.startsWith("Guardado")) return "Guardado";
         String percent = progress > 0 ? " " + progress + "%" : "";
+        if (ProgressUtils.isWaitingNetwork(status)) {
+            return "Aguardando ligação" + percent;
+        }
         if (status.startsWith("Pausado")) return "Pausado" + percent;
         if (status.startsWith("A descarregar")) {
             return "A descarregar" + percent;

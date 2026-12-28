@@ -1,6 +1,7 @@
 package com.sergio.multidownload.ui.recents;
 
 import com.sergio.multidownload.utils.FormatUtils;
+import com.sergio.multidownload.utils.ProgressUtils;
 
 
 /** Texto/ordem dos estados nos Recentes (grupo de ordenacao,
@@ -115,7 +116,10 @@ public final class RecentsStatusText {
         boolean bytesComplete = false;
         String speed = null;
         String eta = null;
+        boolean waiting = ProgressUtils.isWaitingNetwork(status);
         for (String part : status.split(" · ")) {
+            // No cartao, estreito, so o motivo da pausa.
+            if (waiting && part.equals("Pausado")) continue;
             java.util.regex.Matcher size =
                     SIZE_PART.matcher(part);
             if (size.matches()
