@@ -183,6 +183,7 @@
     <include layout="@layout/panel_browser" />
     <include layout="@layout/panel_recents" />
     <include layout="@layout/panel_music" />
+    <include layout="@layout/panel_videos" />
     <include layout="@layout/panel_status" />
     <include layout="@layout/panel_vault" />
 
@@ -249,7 +250,7 @@
             android:includeFontPadding="false"
             android:text="@string/nav_home"
             android:textColor="@color/nav_unselected"
-            android:textSize="16sp" />
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/nav_browser"
@@ -263,7 +264,7 @@
             android:includeFontPadding="false"
             android:text="@string/nav_browser"
             android:textColor="@color/nav_unselected"
-            android:textSize="16sp" />
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/nav_music"
@@ -277,8 +278,21 @@
             android:includeFontPadding="false"
             android:text="@string/nav_music"
             android:textColor="@color/nav_unselected"
-            android:textSize="16sp" />
+            android:textSize="14sp" />
 
+        <TextView
+            android:id="@+id/nav_videos"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:drawableTop="@drawable/ic_video"
+            android:drawablePadding="2dp"
+            android:drawableTint="@color/nav_unselected"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="@string/nav_videos"
+            android:textColor="@color/nav_unselected"
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/nav_recents"
@@ -292,7 +306,7 @@
             android:includeFontPadding="false"
             android:text="@string/nav_recents"
             android:textColor="@color/nav_unselected"
-            android:textSize="16sp" />
+            android:textSize="14sp" />
     </LinearLayout>
 
     <ImageButton
@@ -312,6 +326,7 @@
 
     <include layout="@layout/panel_now_playing" />
     <include layout="@layout/panel_vault_player" />
+    <include layout="@layout/panel_video_player" />
 
     <View
         android:id="@+id/vault_black_overlay"

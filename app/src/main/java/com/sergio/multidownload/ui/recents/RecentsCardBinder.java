@@ -18,10 +18,8 @@ public final class RecentsCardBinder {
 
     public interface Host {
         boolean isMissing(org.json.JSONObject item);
-        boolean markSizeProbed(long id);
-        long probeSize(org.json.JSONObject item);
-        boolean markDurationProbed(long id);
-        long probeDuration(org.json.JSONObject item);
+        /** Ler do ficheiro, em fundo, o tamanho/duracao que faltam. */
+        void probe(org.json.JSONObject item);
         void bindPauseButton(View card, long itemId, String status);
         boolean selectionMode();
         boolean isSelected(long itemId);
@@ -121,22 +119,14 @@ public final class RecentsCardBinder {
         bar.setVisibility(View.GONE);
         // Tamanho sempre formatado dos bytes exatos (duas
         // casas decimais). Itens antigos so tinham o texto
-        // ja formatado em «detail» («96,8 MB»): sonda-se o
-        // ficheiro guardado uma vez e persiste-se o valor.
-        // Sem ficheiro, mantem-se o texto antigo.
+        // ja formatado em «detail» («96,8 MB»), que fica
+        // enquanto a sonda do ficheiro nao responde.
         long sizeBytes = item.optLong("size_bytes", 0);
-        if (sizeBytes <= 0
-                && host.markSizeProbed(item.optLong("id"))) {
-            sizeBytes = host.probeSize(item);
-        }
         String size = sizeBytes > 0
                 ? FormatUtils.formatSize(sizeBytes)
                 : detail.split("·")[0].trim();
         long duration = item.optLong("duration", 0);
-        if (duration <= 0
-                && host.markDurationProbed(item.optLong("id"))) {
-            duration = host.probeDuration(item);
-        }
+        if (sizeBytes <= 0 || duration <= 0) host.probe(item);
         String name = item.optString("title", "");
         int dot = name.lastIndexOf('.');
         String ext = dot > 0 && dot < name.length() - 1

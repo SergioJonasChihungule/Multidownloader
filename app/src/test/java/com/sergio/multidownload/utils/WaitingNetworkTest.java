@@ -32,7 +32,7 @@ public class WaitingNetworkTest {
         // O registo so sobrevive a um reinicio se for «Pausado».
         assertTrue(text.startsWith("Pausado"));
         assertArrayEquals(new String[] {
-                "Pausado · Aguardando pela ligação... 50%",
+                "Aguardando pela ligação... 50%",
                 FormatUtils.formatSize(45_200_000) + " / "
                         + FormatUtils.formatSize(90_400_000)},
                 RecentsStatusText.splitDownloadLines(text, ""));

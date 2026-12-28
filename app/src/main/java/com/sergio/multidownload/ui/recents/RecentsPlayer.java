@@ -8,8 +8,11 @@ import com.sergio.multidownload.data.DownloadStore;
 import com.sergio.multidownload.music.MusicLibrary;
 import com.sergio.multidownload.music.Track;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Reproducao dos Recentes no leitor interno (o mesmo do
  *  Cofre, sem PIN nem FLAG_SECURE): tocar num item concluido
@@ -33,10 +36,14 @@ public final class RecentsPlayer {
         void toast(String text);
     }
 
+    private static final ExecutorService WORKER =
+            Executors.newSingleThreadExecutor();
+
     private final Activity activity;
     private final Host host;
     private List<org.json.JSONObject> items = new ArrayList<>();
     private int index = -1;
+    private int audioRequest;
 
     public RecentsPlayer(Activity activity, Host host) {
         this.activity = activity;
@@ -48,7 +55,8 @@ public final class RecentsPlayer {
             playAudio(item);
             return;
         }
-        items = playlist(false);
+        audioRequest++;
+        items = playlist();
         index = -1;
         for (int i = 0; i < items.size(); i++) {
             if (items.get(i).optLong("id")
@@ -73,13 +81,43 @@ public final class RecentsPlayer {
         }
     }
 
+    /** Os ficheiros procuram-se fora da thread do ecra: com o
+     *  indice do Android ocupado (logo a seguir a um download)
+     *  cada resposta pode demorar e a app deixava de responder. */
     private void playAudio(org.json.JSONObject chosen) {
-        List<Track> tracks = new ArrayList<>();
+        int request = ++audioRequest;
+        WORKER.execute(() -> {
+            List<Track> tracks = new ArrayList<>();
+            int start = resolve(chosen, tracks);
+            activity.runOnUiThread(() -> {
+                // Entretanto tocou-se noutro ou a app fechou.
+                if (request != audioRequest
+                        || activity.isDestroyed()) return;
+                if (start < 0) {
+                    host.toast(activity.getString(
+                            R.string.recents_file_missing));
+                } else {
+                    host.playMusic(tracks, start);
+                }
+            });
+        });
+    }
+
+    /** Junta a tracks os audios que existem; devolve a posicao do
+     *  escolhido ou -1. */
+    private int resolve(org.json.JSONObject chosen,
+                        List<Track> tracks) {
         int start = -1;
-        for (org.json.JSONObject item : playlist(true)) {
-            String path = MusicLibrary.pathOf(activity,
-                    host.recentUri(item));
-            if (path == null) continue;
+        List<org.json.JSONObject> audios = finished(true);
+        List<Uri> uris = new ArrayList<>();
+        for (org.json.JSONObject item : audios) {
+            uris.add(host.recentUri(item));
+        }
+        List<String> paths = MusicLibrary.pathsOf(activity, uris);
+        for (int i = 0; i < audios.size(); i++) {
+            org.json.JSONObject item = audios.get(i);
+            String path = paths.get(i);
+            if (path == null || !new File(path).isFile()) continue;
             if (item.optLong("id") == chosen.optLong("id")) {
                 start = tracks.size();
             }
@@ -88,12 +126,7 @@ public final class RecentsPlayer {
                     item.optLong("duration") * 1000,
                     item.optLong("id") / 1000)));
         }
-        if (start < 0) {
-            host.toast(activity.getString(
-                    R.string.recents_file_missing));
-            return;
-        }
-        host.playMusic(tracks, start);
+        return start;
     }
 
     public void navigate(int delta) {
@@ -147,10 +180,21 @@ public final class RecentsPlayer {
         return false;
     }
 
-    /** Concluidos presentes, na ordem mostrada nos Recentes
-     *  (grupo de estado, mais recente primeiro): so os
-     *  audios ou so os videos. */
-    private List<org.json.JSONObject> playlist(boolean audio) {
+    /** Videos concluidos presentes. */
+    private List<org.json.JSONObject> playlist() {
+        List<org.json.JSONObject> playable = new ArrayList<>();
+        for (org.json.JSONObject item : finished(false)) {
+            if (host.isMissing(item)) continue;
+            if (host.recentUri(item) == null) continue;
+            playable.add(item);
+        }
+        return playable;
+    }
+
+    /** Concluidos na ordem mostrada nos Recentes (grupo de
+     *  estado, mais recente primeiro): so os audios ou so os
+     *  videos. */
+    private List<org.json.JSONObject> finished(boolean audio) {
         org.json.JSONArray raw = DownloadStore.read(activity);
         List<org.json.JSONObject> sorted = new ArrayList<>();
         for (int i = 0; i < raw.length(); i++) {
@@ -167,16 +211,13 @@ public final class RecentsPlayer {
                     b.optLong("time", b.optLong("id")),
                     a.optLong("time", a.optLong("id")));
         });
-        List<org.json.JSONObject> playable = new ArrayList<>();
+        List<org.json.JSONObject> found = new ArrayList<>();
         for (org.json.JSONObject item : sorted) {
             if (!item.optString("status", "")
                     .startsWith("Guardado")) continue;
-            if (isAudio(item) != audio) continue;
-            if (host.isMissing(item)) continue;
-            if (host.recentUri(item) == null) continue;
-            playable.add(item);
+            if (isAudio(item) == audio) found.add(item);
         }
-        return playable;
+        return found;
     }
 
     private static boolean isAudio(org.json.JSONObject item) {

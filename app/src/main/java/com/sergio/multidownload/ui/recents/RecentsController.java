@@ -220,20 +220,9 @@ public final class RecentsController {
                             org.json.JSONObject item) {
                         return missing.isMissing(item);
                     }
-                    @Override public boolean markSizeProbed(long id) {
-                        return probe.markSizeProbed(id);
-                    }
-                    @Override public long probeSize(
+                    @Override public void probe(
                             org.json.JSONObject item) {
-                        return probe.size(item);
-                    }
-                    @Override public boolean markDurationProbed(
-                            long id) {
-                        return probe.markDurationProbed(id);
-                    }
-                    @Override public long probeDuration(
-                            org.json.JSONObject item) {
-                        return probe.duration(item);
+                        probe.request(item);
                     }
                     @Override public void bindPauseButton(
                             View card, long itemId, String status) {
@@ -300,6 +289,9 @@ public final class RecentsController {
                     @Override public int dp(int value) {
                         return activity.dp(value);
                     }
+                    @Override public boolean isCovered() {
+                        return RecentsController.this.isCovered();
+                    }
                 });
         player = new RecentsPlayer(activity,
                 new RecentsPlayer.Host() {
@@ -345,6 +337,11 @@ public final class RecentsController {
                 });
     }
 
+    private boolean isCovered() {
+        return activity.cofre.isRecentPlayerVisible()
+                || activity.music.isPlayerVisible();
+    }
+
     private void invalidateAndRefresh() {
         renderer.invalidate();
         renderer.refresh();
@@ -357,7 +354,7 @@ public final class RecentsController {
                     && recentsPanel.getVisibility() == View.VISIBLE) {
                 // Leitor aberto por cima: nao reinflar a lista
                 // escondida a cada 300 ms.
-                if (!activity.cofre.isRecentPlayerVisible()) {
+                if (!isCovered()) {
                     refreshRecents();
                 }
                 activity.uiHandler.postDelayed(this, 300);

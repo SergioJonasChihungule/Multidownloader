@@ -4,6 +4,8 @@ import com.sergio.multidownload.ui.status.StatusController;
 
 import com.sergio.multidownload.ui.music.MusicController;
 
+import com.sergio.multidownload.ui.video.VideosController;
+
 import com.sergio.multidownload.ui.recents.RecentsController;
 
 import com.sergio.multidownload.ui.vault.VaultController;
@@ -54,7 +56,8 @@ import java.util.concurrent.Executors;
  *
  * Orquestra os ecras: Inicio (ui.home.HomeController), Mais/
  * navegador (ui.browser.BrowserController), Musica
- * (MusicController), Recentes (RecentsController), Estados
+ * (MusicController), Video (VideosController), Recentes
+ * (RecentsController), Estados
  * (StatusController) e Cofre (VaultController), com a barra
  * inferior em ui.nav.BottomNavController e o dialogo de
  * download em ui.download. Comportamento inalterado.
@@ -70,6 +73,7 @@ public class MainActivity extends Activity {
     public LinearLayout bottomNav;
 
     public final MusicController music = new MusicController(this);
+    public final VideosController gallery = new VideosController(this);
     public final RecentsController recents = new RecentsController(this);
     public final StatusController estados = new StatusController(this);
     public final VaultController cofre = new VaultController(this);
@@ -258,6 +262,7 @@ public class MainActivity extends Activity {
         applyScreenshotPolicy(false);
         browser.close();
         music.hidePanel();
+        gallery.hidePanel();
         estados.hidePanel();
         cofre.hidePanel();
         recents.openCompleted(downloadId);
@@ -272,6 +277,7 @@ public class MainActivity extends Activity {
         }
         intent.removeExtra(MusicService.EXTRA_OPEN);
         if (cofre.isRecentPlayerVisible()) recents.onBack();
+        gallery.closePlayer();
         // Sai do Cofre, que nao pode ficar aberto por baixo.
         if (cofre.isVisible()) onNavClicked(2);
         music.openFromNotification();
@@ -281,6 +287,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStop() {
         cofre.onActivityStop();
+        gallery.onStop();
         music.onStop();
         super.onStop();
     }
@@ -289,6 +296,7 @@ public class MainActivity extends Activity {
     protected void onStart() {
         super.onStart();
         music.onStart();
+        gallery.onStart();
         if (!cofre.isVisible()) applyScreenshotPolicy(false);
     }
 
@@ -312,16 +320,21 @@ public class MainActivity extends Activity {
         // Sair da app tambem para video/carregamento do site.
         if (browser.isSiteOpen()) browser.pauseMedia(true);
         CookieManager.getInstance().flush();
+        gallery.onPause();
         cofre.onActivityPause();
         super.onPause();
     }
 
-    /** Janela flutuante do video dos Recentes. */
+    /** Janela flutuante do video dos Recentes ou da aba Video. */
     @Override
     public void onPictureInPictureModeChanged(boolean floating,
             android.content.res.Configuration newConfig) {
         super.onPictureInPictureModeChanged(floating, newConfig);
-        cofre.onFloatingModeChanged(floating);
+        if (gallery.isPlayerVisible()) {
+            gallery.onFloatingModeChanged(floating);
+        } else {
+            cofre.onFloatingModeChanged(floating);
+        }
     }
 
     @Override
@@ -363,6 +376,7 @@ public class MainActivity extends Activity {
         // voltar); destruida a Activity, tem de libertar
         // o MediaPlayer ou o som fica sem UI.
         cofre.onActivityDestroy();
+        gallery.release();
         videos.destroy();
         uiHandler.removeCallbacksAndMessages(null);
         music.release();
@@ -460,6 +474,7 @@ public class MainActivity extends Activity {
                 bottomNav);
         browser.bindAddress();
         music.bind();
+        gallery.bind();
         recents.bind();
         estados.bind();
         cofre.bind();
@@ -472,6 +487,7 @@ public class MainActivity extends Activity {
                     android.view.WindowInsets.Type.systemBars());
             int bottom = bars.bottom;
             music.setInsets(bars.top, bottom);
+            gallery.setTopInset(bars.top);
             bottomNav.setPadding(0, dp(6), 0, dp(8) + bottom);
             FrameLayout.LayoutParams lp =
                     (FrameLayout.LayoutParams) fab.getLayoutParams();
@@ -483,7 +499,8 @@ public class MainActivity extends Activity {
                 findViewById(R.id.nav_home),
                 findViewById(R.id.nav_browser),
                 findViewById(R.id.nav_music),
-                findViewById(R.id.nav_recents)};
+                findViewById(R.id.nav_recents),
+                findViewById(R.id.nav_videos)};
         nav.bind(bottomNav, navItems);
 
         // FAB só no navegador, quando há vídeo detetado.
@@ -492,12 +509,14 @@ public class MainActivity extends Activity {
         findViewById(R.id.status_entry).setOnClickListener(v -> {
             applyScreenshotPolicy(false);
             music.hidePanel();
+            gallery.hidePanel();
             recents.hideRecents();
             cofre.hidePanel();
             estados.showStatus();
         });
         findViewById(R.id.vault_entry).setOnClickListener(v -> {
             music.hidePanel();
+            gallery.hidePanel();
             recents.hideRecents();
             estados.hidePanel();
             cofre.showVault();
@@ -560,24 +579,35 @@ public class MainActivity extends Activity {
             browser.close();
             recents.hideRecents();
             music.hidePanel();
+            gallery.hidePanel();
             estados.hidePanel();
             cofre.hidePanel();
             selectNav(0);
         } else if (index == 1) {
             recents.hideRecents();
             music.hidePanel();
+            gallery.hidePanel();
             estados.hidePanel();
             cofre.hidePanel();
             browser.onNavMore();
         } else if (index == 2) {
             browser.close();
             recents.hideRecents();
+            gallery.hidePanel();
             estados.hidePanel();
             cofre.hidePanel();
             music.showMusic();
+        } else if (index == 4) {
+            browser.close();
+            recents.hideRecents();
+            music.hidePanel();
+            estados.hidePanel();
+            cofre.hidePanel();
+            gallery.show();
         } else {
             browser.close();
             music.hidePanel();
+            gallery.hidePanel();
             estados.hidePanel();
             cofre.hidePanel();
             recents.showRecents();
@@ -586,6 +616,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (gallery.isPlayerVisible() && gallery.onBack()) return;
         if (music.onBack()) return;
         // Leitor interno dos Recentes: voltar fecha para a
         // lista, sem PIN (nao e o Cofre).
@@ -607,6 +638,12 @@ public class MainActivity extends Activity {
         if (estados.isVisible()) {
             estados.hidePanel();
             browser.showHome();
+            return;
+        }
+        if (gallery.isVisible()) {
+            if (gallery.onBack()) return;
+            gallery.hidePanel();
+            selectNav(0);
             return;
         }
         if (music.musicPanel != null && music.musicPanel.getVisibility() == View.VISIBLE) {

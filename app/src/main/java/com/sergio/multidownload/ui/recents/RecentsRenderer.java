@@ -24,7 +24,12 @@ public final class RecentsRenderer {
         View bindCard(org.json.JSONObject item);
         void bindPauseButton(View card, long itemId, String status);
         int dp(int value);
+        /** Um leitor aberto tapa a lista. */
+        boolean isCovered();
     }
+
+    /** Cartoes novos por passagem: cem de uma vez prendem a app. */
+    private static final int NEW_CARDS_PER_PASS = 5;
 
     private final Activity activity;
     private final Host host;
@@ -41,6 +46,9 @@ public final class RecentsRenderer {
             new java.util.HashMap<>();
     private final java.util.Map<Long, String> cardContents =
             new java.util.HashMap<>();
+    private int cardsPerPass;
+    private int nextCard;
+    private final Runnable addNextCards = this::addNextCards;
 
     public RecentsRenderer(Activity activity, Host host) {
         this.activity = activity;
@@ -254,6 +262,10 @@ public final class RecentsRenderer {
         lastSelectionSignature = selectionSignature;
         lastMissingSignature = missingSignature;
         lastStoreVersion = storeVersion;
+        listView.removeCallbacks(addNextCards);
+        // Com a lista deslocada poem-se todos ja: menos cartoes
+        // faziam-na saltar de sitio.
+        boolean atTop = ((View) listView.getParent()).getScrollY() == 0;
         listView.removeAllViews();
         if (list.length() == 0) {
             host.selection().setMode(false);
@@ -270,23 +282,47 @@ public final class RecentsRenderer {
             return;
         }
         java.util.Set<Long> shown = new java.util.HashSet<>();
-        for (int i = 0; i < list.length(); i++) {
-            org.json.JSONObject item = list.optJSONObject(i);
-            if (item == null) continue;
+        for (org.json.JSONObject item : sorted) {
+            shown.add(item.optLong("id"));
+        }
+        cards.keySet().retainAll(shown);
+        cardContents.keySet().retainAll(shown);
+        cardsPerPass = atTop ? NEW_CARDS_PER_PASS : list.length();
+        addCards(0);
+    }
+
+    private void addNextCards() {
+        if (host.isCovered()) {
+            // O leitor primeiro; a lista acaba-se quando fechar.
+            listView.postDelayed(addNextCards, 300);
+        } else {
+            addCards(nextCard);
+        }
+    }
+
+    /** Poe os cartoes a partir de from; ao fim de alguns novos, os
+     *  restantes ficam para a passagem seguinte. */
+    private void addCards(int from) {
+        int created = 0;
+        for (int i = from; i < lastShown.length(); i++) {
+            org.json.JSONObject item = lastShown.optJSONObject(i);
             long id = item.optLong("id");
             String content = contentOf(item);
             View card = cards.get(id);
             if (card == null || card.getParent() != null
                     || !content.equals(cardContents.get(id))) {
+                if (created == cardsPerPass) {
+                    nextCard = i;
+                    listView.postDelayed(addNextCards, 16);
+                    return;
+                }
+                created++;
                 card = host.bindCard(item);
                 cards.put(id, card);
                 cardContents.put(id, content);
             }
-            shown.add(id);
             listView.addView(card);
         }
-        cards.keySet().retainAll(shown);
-        cardContents.keySet().retainAll(shown);
     }
 
     /** Tudo o que decide o aspeto de um cartao. */

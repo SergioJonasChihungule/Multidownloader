@@ -19,6 +19,7 @@ import java.util.concurrent.TimeUnit;
  * /storage/emulated/0/MultiDownloader/audio
  * /storage/emulated/0/MultiDownloader/vídeo
  * /storage/emulated/0/MultiDownloader/status
+ * /storage/emulated/0/MultiDownloader/capturas
  * Dados da app (pasta oculta, fora dos dados internos):
  * /storage/emulated/0/MultiDownloader/.private
  *   encriptados/indice do Cofre na raiz de .private
@@ -36,6 +37,8 @@ public final class StoragePaths {
     public static final String AUDIO_LABEL = "MultiDownloader/audio";
     public static final String VIDEO_LABEL = "MultiDownloader/vídeo";
     public static final String STATUS_LABEL = "MultiDownloader/status";
+    public static final String CAPTURES_LABEL =
+            "MultiDownloader/capturas";
 
     private StoragePaths() { }
 
@@ -48,6 +51,10 @@ public final class StoragePaths {
     public static File audioDir() { return new File(root(), "audio"); }
     public static File videoDir() { return new File(root(), "vídeo"); }
     public static File statusDir() { return new File(root(), "status"); }
+    /** Imagens tiradas dos videos no leitor da aba Video. */
+    public static File capturesDir() {
+        return new File(root(), "capturas");
+    }
 
     /** Cofre: /storage/emulated/0/MultiDownloader/.private */
     public static File privateDir() {

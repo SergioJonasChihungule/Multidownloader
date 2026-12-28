@@ -25,9 +25,17 @@ public final class RecentsMissingTracker {
     private final java.util.Map<Long, Long> missingCheckedAt =
             new java.util.HashMap<>();
 
+    private final java.util.concurrent.ThreadPoolExecutor worker =
+            new java.util.concurrent.ThreadPoolExecutor(1, 1, 5,
+                    java.util.concurrent.TimeUnit.SECONDS,
+                    new java.util.concurrent.LinkedBlockingQueue<>());
+    private final Runnable refresh;
+
     public RecentsMissingTracker(Activity activity, Host host) {
         this.activity = activity;
         this.host = host;
+        refresh = host::invalidateAndRefresh;
+        worker.allowCoreThreadTimeOut(true);
     }
 
     public void forget(long id) { missingIds.remove(id); }
@@ -59,17 +67,17 @@ public final class RecentsMissingTracker {
         if (checked == null || now - checked > 10_000) {
             missingCheckedAt.put(id, now);
             Uri uri = Uri.parse(rawUri);
-            new Thread(() -> {
+            worker.execute(() -> {
                 boolean exists = contentExists(uri);
                 boolean changed = exists
                         ? missingIds.remove(id)
                         : missingIds.add(id);
                 if (changed) {
-                    host.uiHandler().post(() -> {
-                        host.invalidateAndRefresh();
-                    });
+                    // Varios eliminados de uma vez: um so refresh.
+                    host.uiHandler().removeCallbacks(refresh);
+                    host.uiHandler().post(refresh);
                 }
-            }).start();
+            });
         }
         return missingIds.contains(id);
     }

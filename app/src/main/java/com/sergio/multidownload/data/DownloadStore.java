@@ -30,9 +30,10 @@ public final class DownloadStore {
     // Sobe a cada escrita: quem refresca em ciclo (Recentes
     // de 300 em 300 ms) salta o parse/sort do JSON inteiro
     // quando nada mudou, sem perder deteccao de eliminados.
-    private static long version;
+    private static volatile long version;
 
-    public static synchronized long version() { return version; }
+    /** Sem cadeado, como read(): o ecra pergunta em ciclo. */
+    public static long version() { return version; }
 
     public static synchronized long add(Context context, String url,
                                         boolean audioOnly, int maxHeight) {
@@ -419,7 +420,36 @@ public final class DownloadStore {
         }
     }
 
-    public static synchronized String statusOf(Context context, long id) {
+    /** Tamanho em bytes e duracao em segundos lidos dos proprios
+     *  ficheiros ({bytes, segundos} por id; 0 = desconhecido), todos
+     *  numa so escrita. O texto em «detail» fica so como reserva. */
+    public static synchronized void setFileInfo(Context context,
+            java.util.Map<Long, long[]> found) {
+        JSONArray list = read(context);
+        boolean changed = false;
+        try {
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject item = list.getJSONObject(i);
+                long[] info = found.get(item.optLong("id"));
+                if (info == null) continue;
+                if (info[0] > 0
+                        && item.optLong("size_bytes", 0) != info[0]) {
+                    item.put("size_bytes", info[0]);
+                    changed = true;
+                }
+                if (info[1] > 0
+                        && item.optLong("duration", 0) != info[1]) {
+                    item.put("duration", info[1]);
+                    changed = true;
+                }
+            }
+            if (changed) write(context, list);
+        } catch (Exception ignored) {
+            Quiet.note(ignored);
+        }
+    }
+
+    public static String statusOf(Context context, long id) {
         JSONArray list = read(context);
         for (int i = 0; i < list.length(); i++) {
             JSONObject item = list.optJSONObject(i);
@@ -430,7 +460,7 @@ public final class DownloadStore {
         return "";
     }
 
-    public static synchronized long durationOf(Context context, long id) {
+    public static long durationOf(Context context, long id) {
         JSONArray list = read(context);
         for (int i = 0; i < list.length(); i++) {
             JSONObject item = list.optJSONObject(i);
@@ -477,7 +507,7 @@ public final class DownloadStore {
 
 
     /** Copia do registo de um download (null se nao existir). */
-    public static synchronized JSONObject item(Context context, long id) {
+    public static JSONObject item(Context context, long id) {
         JSONArray list = read(context);
         for (int i = 0; i < list.length(); i++) {
             JSONObject item = list.optJSONObject(i);

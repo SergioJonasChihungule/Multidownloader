@@ -179,6 +179,47 @@ public final class MusicLibrary {
         return null;
     }
 
+    /** pathOf de varios: os do indice do Android numa so pergunta. */
+    public static List<String> pathsOf(Context context,
+                                       List<Uri> uris) {
+        Map<String, String> indexed = new HashMap<>();
+        StringBuilder ids = new StringBuilder();
+        for (Uri uri : uris) {
+            String id = indexId(uri);
+            if (id == null) continue;
+            if (ids.length() > 0) ids.append(',');
+            ids.append(id);
+        }
+        try (Cursor cursor = ids.length() == 0 ? null
+                : context.getContentResolver().query(
+                        MediaStore.Files.getContentUri("external"),
+                        new String[]{MediaStore.MediaColumns._ID,
+                                MediaStore.MediaColumns.DATA},
+                        MediaStore.MediaColumns._ID + " IN (" + ids
+                                + ")", null, null)) {
+            while (cursor != null && cursor.moveToNext()) {
+                indexed.put(cursor.getString(0), cursor.getString(1));
+            }
+        } catch (Exception noAccess) {
+            Quiet.note(noAccess);
+        }
+        List<String> paths = new ArrayList<>();
+        for (Uri uri : uris) {
+            String id = indexId(uri);
+            paths.add(id == null ? pathOf(context, uri)
+                    : indexed.get(id));
+        }
+        return paths;
+    }
+
+    /** Numero no indice do Android; null se nao for de la. */
+    private static String indexId(Uri uri) {
+        if (uri == null || !MediaStore.AUTHORITY.equals(
+                uri.getAuthority())) return null;
+        String id = uri.getLastPathSegment();
+        return id != null && id.matches("\\d+") ? id : null;
+    }
+
     public static boolean isAudio(String name) {
         return name.toLowerCase(Locale.ROOT).matches(
                 "[^.].*\\.(mp3|m4a|aac|ogg|opus|wav|flac)");
@@ -255,12 +296,12 @@ public final class MusicLibrary {
         return ordered;
     }
 
-    static String plain(String text) {
+    public static String plain(String text) {
         return Normalizer.normalize(text, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
     }
 
-    private static Collator collator() {
+    public static Collator collator() {
         Collator collator = Collator.getInstance(
                 Locale.forLanguageTag("pt-PT"));
         collator.setStrength(Collator.PRIMARY);

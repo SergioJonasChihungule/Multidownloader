@@ -1,0 +1,44 @@
+package com.sergio.multidownload.video;
+
+/** Um video do telemovel. */
+public final class Video {
+    public final String path;
+    public final String title;
+    public final long durationMs;
+    public final long size;
+    /** Data de entrada no telemovel, em segundos. */
+    public final long added;
+    public final int width;
+    public final int height;
+    /** Id no indice do Android, ou -1 se ele ainda nao o viu. */
+    public final long mediaId;
+
+    public Video(String path, String title, long durationMs, long size,
+                 long added, int width, int height, long mediaId) {
+        this.path = path;
+        this.title = title;
+        this.durationMs = Math.max(0, durationMs);
+        this.size = size;
+        this.added = added;
+        this.width = width;
+        this.height = height;
+        this.mediaId = mediaId;
+    }
+
+    public String folder() {
+        int slash = path.lastIndexOf('/');
+        return slash > 0 ? path.substring(0, slash) : "";
+    }
+
+    /** Resolucao pelo lado menor («1080p»), ou "". */
+    public String quality() {
+        int side = Math.min(width, height);
+        return side > 0 ? side + "p" : "";
+    }
+
+    boolean sameAs(Video other) {
+        return path.equals(other.path) && size == other.size
+                && durationMs == other.durationMs
+                && mediaId == other.mediaId;
+    }
+}

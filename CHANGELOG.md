@@ -3,9 +3,23 @@
 ## Por lançar
 
 - **Sem Internet, os downloads esperam**: quando a ligação cai, os que
-  estão em curso ficam «Pausado · Aguardando pela ligação...» e continuam
+  estão em curso ficam «Aguardando pela ligação...» e continuam
   sozinhos de onde pararam assim que ela volta, sem baixar outra vez o que
   já está no telemóvel. Vale também para um Wi-Fi ligado mas sem Internet.
+- Tocar na notificação «Áudio guardado» podia bloquear a app («não está a
+  responder») com muitos downloads nos Recentes: o tamanho, a duração e a
+  localização de cada ficheiro liam-se com o ecrã à espera. Agora leem-se
+  em segundo plano e a lista aparece aos poucos.
+- Separador **Vídeo** com todos os vídeos do telemóvel: Todos, Por acabar e
+  Pastas, em grelha ou lista, com procura, ordenação, partilhar, detalhes e
+  eliminar. Os vídeos do Cofre não aparecem.
+- **Leitor de vídeo** novo nesse separador: retoma onde cada vídeo ficou;
+  legendas do próprio vídeo ou de um ficheiro (.srt, .vtt, .ass, e a que
+  tiver o nome do vídeo entra sozinha); escolha da faixa de áudio;
+  velocidade de 0,25× a 4×; zoom com dois dedos e ajuste da imagem; repetir
+  um trecho; avançar imagem a imagem; imagem do sítio ao arrastar a barra;
+  volume até 200%; capturar imagem; temporizador; ouvir só o som com o ecrã
+  desligado; janela flutuante.
 - Botões da notificação de download (Pausar, Retomar, Cancelar): a app
   deixava de responder com um download a correr. Já não esperam pelas
   gravações do progresso. Tocar na notificação mostra sempre os Recentes,

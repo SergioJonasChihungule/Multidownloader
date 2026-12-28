@@ -174,7 +174,9 @@ public final class MusicController {
         nowPlaying = new NowPlayingController(activity, playback,
                 store, settings, actions, this::refreshMini);
         store.addListener(favouriteChanged);
-        tabs = new MusicTabs(activity, this::showTab);
+        tabs = new MusicTabs(activity,
+                activity.findViewById(R.id.music_tabs_scroll),
+                R.array.music_tabs, this::showTab);
         showTab(settings.tab());
         // A altura da barra muda com o inset do sistema.
         activity.bottomNav.addOnLayoutChangeListener(
@@ -251,6 +253,8 @@ public final class MusicController {
         int extra = mini.isVisible() ? mini.height() : 0;
         mini.setBottom(navHeight);
         padBottom(musicPanel, navHeight + extra);
+        padBottom(activity.findViewById(R.id.videos_panel),
+                navHeight + extra);
         padBottom(homePanel, homePadding + extra);
         padBottom(activity.findViewById(R.id.recents_panel),
                 recentsPadding + extra);
@@ -303,11 +307,21 @@ public final class MusicController {
 
     public void openPlayer() { nowPlaying.open(); }
 
+    public boolean isPlayerVisible() { return nowPlaying.isVisible(); }
+
     public void closePlayer() { nowPlaying.close(); }
 
     /** Audios dos Recentes: tocam aqui, nao no leitor de video. */
     public void play(List<Track> tracks, int index) {
         playback.play(tracks, index);
+        playback.whenReady(this::openPlayer);
+    }
+
+    /** So o som de um video, a partir do sitio onde ia. */
+    public void playFrom(List<Track> tracks, int index,
+                         long positionMs) {
+        playback.play(tracks, index);
+        playback.seekTo(positionMs);
         playback.whenReady(this::openPlayer);
     }
 

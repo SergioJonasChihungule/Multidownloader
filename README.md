@@ -112,6 +112,14 @@ navegador interno para usar a sessão do utilizador.
   sobrepõem-se durante o tempo escolhido). Favoritas,
   listas próprias, mais tocadas e tocadas há pouco. Ao reabrir a app, a
   fila volta ao mesmo sítio.
+- **Vídeo**: todos os vídeos do telemóvel (todos, por acabar, pastas; grelha
+  ou lista, procura e ordenação), sem os do Cofre. Leitor próprio
+  (ExoPlayer) que retoma onde cada vídeo ficou, com legendas embutidas ou de
+  ficheiro (.srt/.vtt/.ass), escolha da faixa de áudio, 0,25–4×, zoom com
+  dois dedos, repetição de um trecho, imagem a imagem, imagem do sítio ao
+  arrastar a barra, volume até 200%, captura para `MultiDownloader/capturas`,
+  temporizador, só o som em segundo plano e janela flutuante. Legendas em
+  imagem (Blu-ray/DVD) não são suportadas.
 - Guarda na raiz do armazenamento interno:
   **/storage/emulated/0/MultiDownloader/vídeo**,
   **/storage/emulated/0/MultiDownloader/audio** (com a letra `.lrc` ao lado) e
@@ -199,6 +207,7 @@ app/src/main/java/com/sergio/multidownload/
     music/     biblioteca/leitor    nav/      barra inferior
     player/    leitor do Cofre      recents/  Recentes
     status/    Status Saver         vault/    Cofre (lista/picker/PIN/ações)
+    video/     aba Vídeo e o seu leitor
   download/    YtDlpService (fachada) + motor/fila/metadados/tamanhos/nativo
   services/    runtime yt-dlp, cookies, PIN/chave do Cofre, tags de áudio
   utils/       formatação, ficheiros, URLs, cripto do Cofre, progresso
@@ -206,6 +215,7 @@ app/src/main/java/com/sergio/multidownload/
   data/        DownloadStore, limpeza de órfãos
     models/    modelos do Cofre e das tags MP4
   music/       MusicService (Media3), biblioteca, listas, letra, equalizador
+  video/       vídeos do telemóvel, legendas, onde cada um ficou
   lyrics/      LyricsManager (letra .lrc: YouTube original + LRCLIB)
 app/src/main/AndroidManifest.xml
 app/src/main/res/layout/   Layouts XML (activity_main, panel_browser,
