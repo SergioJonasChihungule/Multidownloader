@@ -84,8 +84,8 @@ def play():
     n=find('clip_play'); 
     if n is None: say('sem play'); return
     say('botao',n.get('content-desc')); sh('input tap %d %d'%c(n)); time.sleep(3)
-say(sh('pm disable com.google.android.gms; pm disable com.android.vending')); time.sleep(8); sh('logcat -c')
-try:
+sh('pm disable com.android.vending'); sh('logcat -c')
+def cena():
   sh(f"am start -n {P}/.ui.ShareActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT http://10.0.2.2:8000/v.html")
   for k in range(15):
     time.sleep(3); t=dump(); n=find('option_clip',t)
@@ -97,10 +97,16 @@ try:
   tela('trecho'); play(); audio('a tocar'); flinger('antes'); shot(V+'-tocar')
   call(); audio('a chamar'); accept(); audio('atendida'); sh(f'am start -n {P}/.ui.ShareActivity -f 0x20020000'); time.sleep(2); tela('atendida')
   play(); audio('play na chamada'); flinger('na chamada'); shot(V+'-na-chamada')
+  if not sh(f'pidof {P}').strip(): return False
   for k in range(3):
     n=find('clip_speed'); say('velocidade',n is not None and (n.get('text'),n.get('content-desc'))); 
     if n is not None: sh('input tap %d %d'%c(n))
     time.sleep(1); shot(f'{V}-vel{k}'); a=time.time(); t1=find('clip_play'); time.sleep(4); shot(f'{V}-vel{k}b')
-  audio('com velocidade'); hang(); audio('depois de desligar'); call(); audio('segunda chamada'); accept(); sh(f'am start -n {P}/.ui.ShareActivity -f 0x20020000'); time.sleep(2); play(); audio('play na segunda'); flinger('segunda'); play(); audio('pausa na segunda'); hang(); audio('fim, pausado')
+  audio('com velocidade'); flinger('com velocidade'); hang(); audio('depois de desligar'); call(); audio('segunda chamada'); accept(); sh(f'am start -n {P}/.ui.ShareActivity -f 0x20020000'); time.sleep(2); play(); audio('play na segunda'); flinger('segunda'); play(); audio('pausa na segunda'); hang(); audio('fim, pausado')
+  return True
+try:
+  for t in range(3):
+    if cena(): break
+    say('APP MORTA PELO EMULADOR, REPETIR'); hang(); sh('input keyevent HOME'); time.sleep(5)
 finally:
   g=sh('logcat -d -v time'); say('MORTE'); [print('LOG   ',l[:260]) for l in g.split('\n') if re.search(r'has died|Killing|lowmemorykiller|F/DEBUG|F/libc|Fatal signal|clip: |RenderProcess|crash_dump|CONSOLE',l) and ('ultidownload' in l or 'webview' in l or 'chromium' in l or 'DEBUG' in l)][-45:]; open('out/logcat.txt','w').write(g); say('crash' if 'FATAL EXCEPTION' in g else 'sem crash',[l[-200:] for l in g.split('\n') if 'E/AndroidRuntime' in l][:12])
