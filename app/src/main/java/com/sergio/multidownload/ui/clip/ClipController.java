@@ -745,6 +745,9 @@ public final class ClipController {
         speedButton.setText(speed == 1f ? R.string.clip_speed_1
                 : speed == 1.5f ? R.string.clip_speed_15
                 : R.string.clip_speed_2);
+        speedButton.setContentDescription(activity.getString(
+                R.string.vault_player_speed) + " "
+                + speedButton.getText());
         if (webPreview != null) webPreview.setSpeed(speed);
     }
 

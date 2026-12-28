@@ -73,6 +73,7 @@
             android:layout_margin="8dp"
             android:background="@drawable/bg_player_chip"
             android:clickable="true"
+            android:contentDescription="@string/vault_player_speed"
             android:focusable="true"
             android:gravity="center"
             android:text="@string/clip_speed_1"
