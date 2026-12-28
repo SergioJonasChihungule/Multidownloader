@@ -67,8 +67,10 @@ def audio(tag):
     if 'atendida' in tag or 'play' in tag: say('BRUTO',[re.sub(r'\s+',' ',l)[:140] for l in d.split('\n') if re.search(r'mode|muted player|piid.*'+UID+'|pack: ',l,re.I)][:14])
     say(V,tag,'A_TOCAR' if pl else 'parado','MUDO' if set(piids)&set(m) else '', 'piid',piids,'mudos',m,mode and mode[0][:60],'foco',[f and re.search(r'pack: (\S+)',f) and re.search(r'pack: (\S+)',f)[1] for f in fo])
 def flinger(tag):
-    d=sh('dumpsys media.audio_flinger'); pid=sh(f'pidof {P}').strip(); h=[l for l in d.split('\n') if 'L dB' in l][:1]
+    d=sh('dumpsys media.audio_flinger'); potencia(tag,d); pid=sh(f'pidof {P}').strip(); h=[l for l in d.split('\n') if 'L dB' in l][:1]
     say(V,tag,'MISTURADOR',re.sub(r'\s+',' ',h[0]) if h else '',[re.sub(r'\s+',' ',l)[:230] for l in d.split('\n') if re.search(r'\b'+pid+r'\b',l) and ' dB' not in l][:8])
+def potencia(tag,d):
+    ls=d.split('\n'); say(V,tag,'POTENCIA',[re.sub(r'\s+',' ',x)[-150:] for i,l in enumerate(ls) if 'ignal power' in l for x in ls[i:i+30] if x.strip()][-14:])
 def call(): sh('input keyevent WAKEUP'); r=adb('emu','gsm','call','912345678').stdout.strip(); time.sleep(4); return r
 def accept():
     for k in range(5):
@@ -94,16 +96,15 @@ def cena():
   for k in range(12):
     time.sleep(2)
     if find('clip_play') is not None: break
-  tela('trecho'); play(); audio('a tocar'); flinger('antes'); shot(V+'-tocar')
+  tela('trecho'); p0=sh(f'pidof {P}').strip(); play(); audio('a tocar'); flinger('antes'); shot(V+'-tocar')
   call(); audio('a chamar'); accept(); audio('atendida'); sh(f'am start -n {P}/.ui.ShareActivity -f 0x20020000'); time.sleep(2); tela('atendida')
   play(); audio('play na chamada'); flinger('na chamada'); shot(V+'-na-chamada')
-  if not sh(f'pidof {P}').strip(): return False
   for k in range(3):
     n=find('clip_speed'); say('velocidade',n is not None and (n.get('text'),n.get('content-desc'))); 
     if n is not None: sh('input tap %d %d'%c(n))
     time.sleep(1); shot(f'{V}-vel{k}'); a=time.time(); t1=find('clip_play'); time.sleep(4); shot(f'{V}-vel{k}b')
-  audio('com velocidade'); flinger('com velocidade'); hang(); audio('depois de desligar'); call(); audio('segunda chamada'); accept(); sh(f'am start -n {P}/.ui.ShareActivity -f 0x20020000'); time.sleep(2); play(); audio('play na segunda'); flinger('segunda'); play(); audio('pausa na segunda'); hang(); audio('fim, pausado')
-  return True
+  audio('com velocidade'); flinger('com velocidade'); hang(); audio('depois de desligar'); flinger('depois de desligar'); shot(V+'-desligado'); call(); audio('segunda chamada'); accept(); sh(f'am start -n {P}/.ui.ShareActivity -f 0x20020000'); time.sleep(2); play(); audio('play na segunda'); flinger('segunda'); play(); audio('pausa na segunda'); hang(); audio('fim, pausado')
+  return bool(p0) and sh(f'pidof {P}').strip()==p0
 try:
   for t in range(3):
     if cena(): break
