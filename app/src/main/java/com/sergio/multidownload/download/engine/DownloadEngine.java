@@ -331,6 +331,8 @@ public final class DownloadEngine {
                     job.restored ? job.lastPercent : 0, true);
             try {
                 firstAttempt(job, attempt, dir, cookieFile, startLyrics);
+            } catch (LiveClipException live) {
+                throw live;
             } catch (Exception first) {
                 retryAfterFailure(job, first, attempt.infoFile, dir,
                         startLyrics);
@@ -947,6 +949,7 @@ public final class DownloadEngine {
                     throw new DownloadCancelledException();
                 }
             }
+            Throwable clipError = null;
             if (attempt.infoFile != null) {
                 s.notifications.notifyPreparingPhase(job,
                         "a tentar segmentos");
@@ -961,6 +964,7 @@ public final class DownloadEngine {
                             .contains(jobToken)) {
                         throw new DownloadCancelledException();
                     }
+                    clipError = clipFail;
                     android.util.Log.i("MultiDownloader",
                             "trecho rapido falhou, yt-dlp: "
                                     + clipFail);
@@ -977,6 +981,10 @@ public final class DownloadEngine {
                             .notifyPreparingPhase(job,
                                     "a iniciar reserva");
                 }
+            }
+            if (!nativeDone && job.facebookLiveClip) {
+                nativeDone = retryLiveClip(job, attempt,
+                        clipError, startLyrics);
             }
         }
         if (!nativeDone && attempt.infoFile != null && !job.mp3
@@ -1064,6 +1072,50 @@ public final class DownloadEngine {
         if (!nativeDone) {
             ytDlpAttempt(job, attempt, dir, cookieFile, startLyrics);
         }
+    }
+
+    /** Live do Facebook sem segmentos na primeira tentativa:
+     *  repetir uma vez com URLs novos. Nunca passa a reserva
+     *  --download-sections: num manifesto de live o ffmpeg
+     *  ignora o inicio pedido (grava a borda do directo) ou
+     *  fica a saltar segmentos sem acabar. False so se a live
+     *  entretanto terminou e o video ja e normal. */
+    private boolean retryLiveClip(DownloadJob job, Attempt attempt,
+            Throwable error, Runnable startLyrics)
+            throws Exception {
+        if (attempt.infoFile != null && !attempt.refreshed) {
+            s.notifications.notifyPreparingPhase(job,
+                    "a atualizar dados");
+            attempt.infoFile = s.metadata.refreshInfoFresh(job);
+            attempt.refreshed = true;
+            if (YtDlpService.cancelledTokens.contains(job.token)) {
+                throw new DownloadCancelledException();
+            }
+            if (attempt.infoFile != null) {
+                try {
+                    if (s.clipDownloader.tryDownload(job,
+                            attempt.infoFile, startLyrics)) {
+                        return true;
+                    }
+                } catch (DownloadCancelledException ce) {
+                    throw ce;
+                } catch (Throwable again) {
+                    if (YtDlpService.cancelledTokens
+                            .contains(job.token)) {
+                        throw new DownloadCancelledException();
+                    }
+                    error = again;
+                    android.util.Log.i("MultiDownloader",
+                            "trecho live com dados novos falhou: "
+                                    + again);
+                }
+                job.downloading = false;
+                job.downloadedBytes = 0;
+                ProgressUtils.resetSpeed(job);
+                if (!job.facebookLiveClip) return false;
+            }
+        }
+        throw new LiveClipException(error);
     }
 
     private void ytDlpAttempt(DownloadJob job, Attempt attempt,

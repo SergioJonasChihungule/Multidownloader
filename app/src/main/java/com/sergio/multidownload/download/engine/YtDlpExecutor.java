@@ -6,6 +6,8 @@ import com.sergio.multidownload.models.DownloadJob;
 import com.sergio.multidownload.services.YtDlpRuntime;
 import com.sergio.multidownload.utils.FormatUtils;
 import com.sergio.multidownload.utils.ProgressUtils;
+import com.sergio.multidownload.utils.Quiet;
+import com.sergio.multidownload.download.facebook.FacebookFallback;
 import com.yausername.youtubedl_android.YoutubeDL;
 import com.yausername.youtubedl_android.YoutubeDLRequest;
 import java.io.File;
@@ -226,11 +228,47 @@ public final class YtDlpExecutor {
     // (700ms, como o caminho normal), nao so quando a
     // percentagem muda: velocidade/ETA nao ficam parados
     // entre dois pontos percentuais nem numa paragem.
+    /** Sem um byte novo durante este tempo, a reserva do
+     *  trecho do Facebook esta presa: o ffmpeg num manifesto
+     *  de live salta segmentos que nao existem para sempre,
+     *  sem erro e sem acabar. */
+    private static final long CLIP_STALL_MS = 90000;
+
+    private static Exception stalledError() {
+        return new Exception("O Facebook deixou de enviar dados "
+                + "deste trecho. Tenta outra vez com Repetir.");
+    }
+
+    /** Mata o yt-dlp e o ffmpeg filho: so o pai deixava o
+     *  ffmpeg vivo a pedir segmentos. */
+    private void killStalledClip(DownloadJob job) {
+        String pid = job.executePid;
+        if (pid == null) return;
+        android.util.Log.w("MultiDownloader",
+                "trecho sem bytes novos ha "
+                        + CLIP_STALL_MS / 1000 + " s, a parar");
+        job.clipStalled = true;
+        java.util.List<Integer> pids = s.queue.stopProcessTree(pid);
+        try {
+            YoutubeDL.getInstance().destroyProcessById(pid);
+        } catch (Exception e) {
+            Quiet.note(e);
+        }
+        if (pids != null) {
+            for (int p : pids) {
+                android.os.Process.sendSignal(p, 9); // SIGKILL
+            }
+        }
+    }
+
     private Thread startClipPoller(DownloadJob job,
             java.util.concurrent.atomic.AtomicBoolean stop,
             boolean[] started, int[] lastPercent,
             Runnable onFirstByte) {
+        final boolean guard = FacebookFallback.isFacebookUrl(job.url);
         Thread poller = new Thread(() -> {
+            long lastBytes = -1;
+            long lastGrowthAt = System.currentTimeMillis();
             while (!stop.get()
                     && !YtDlpService.cancelledTokens.contains(job.token)) {
                 long bytes = 0;
@@ -249,6 +287,15 @@ public final class YtDlpExecutor {
                             bytes += f.length();
                         }
                     }
+                }
+                if (bytes != lastBytes || job.paused) {
+                    lastBytes = bytes;
+                    lastGrowthAt = System.currentTimeMillis();
+                } else if (guard && !stop.get()
+                        && System.currentTimeMillis()
+                                - lastGrowthAt > CLIP_STALL_MS) {
+                    killStalledClip(job);
+                    return;
                 }
                 if (bytes > 0 && !job.paused) {
                     if (!started[0]) {
@@ -321,6 +368,9 @@ public final class YtDlpExecutor {
 
     public void execute(YoutubeDLRequest request, DownloadJob job,
                          Runnable onFirstByte) throws Exception {
+        // Ja ficou preso uma vez: os retries repetiam a mesma
+        // espera um a um.
+        if (job.clipStalled) throw stalledError();
         long downloadId = job.downloadId;
         // «A preparar» enquanto o yt-dlp obtém metadados/extracção;
         // só «A descarregar» depois do primeiro byte (progresso > 0,
@@ -476,6 +526,10 @@ public final class YtDlpExecutor {
                         });
                 break;
             } catch (Exception e) {
+                if (job.clipStalled && !YtDlpService.cancelledTokens
+                        .contains(job.token)) {
+                    throw stalledError();
+                }
                 // Pausa sem SIGSTOP: o processo foi morto de
                 // proposito mantendo os .part. Esperar pelo
                 // retomar e re-executar com --continue na mesma

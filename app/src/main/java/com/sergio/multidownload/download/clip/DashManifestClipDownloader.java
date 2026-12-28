@@ -605,6 +605,14 @@ final class DashManifestClipDownloader {
                 format.optJSONArray("fragments");
         String base = format.optString(
                 "fragment_base_url", "");
+        if (base.isEmpty()) {
+            // Facebook: MPD sem BaseURL, os caminhos sao
+            // relativos ao proprio manifesto.
+            base = format.optString("manifest_url", "");
+            if (!base.startsWith("http")) {
+                base = format.optString("url", "");
+            }
+        }
         List<String> urls = new ArrayList<>();
         List<Double> durations = new ArrayList<>();
         String init = null;
