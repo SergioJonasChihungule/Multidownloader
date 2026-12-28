@@ -1,6 +1,5 @@
 package com.sergio.multidownload.ui.clip;
 
-import com.sergio.multidownload.utils.CallWatch;
 import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.services.CookieHelper;
 
@@ -73,23 +72,6 @@ final class ClipWatchPreview implements ClipPreviewPlayer {
             + "v.addEventListener('error',function(){"
             + "try{AndroidClip.error();}catch(e){}},true);"
             + "}"
-            // Som por WebAudio: ver play().
-            + "if(window.__clipCapture&&!v.__clipGain"
-            + "&&v.captureStream&&v.readyState>0){try{"
-            + "v.muted=true;"
-            + "var c=window.__clipAudio||(window.__clipAudio="
-            + "new AudioContext());"
-            + "var g=v.__clipGain=c.createGain();"
-            + "g.gain.value=window.__clipVolume==null?1"
-            + ":window.__clipVolume;"
-            + "g.connect(c.destination);"
-            + "var s=v.captureStream();"
-            + "var add=function(){s.getAudioTracks().forEach("
-            + "function(t){if(t.__clip)return;t.__clip=1;"
-            + "c.createMediaStreamSource(new MediaStream([t]))"
-            + ".connect(g);});};"
-            + "s.addEventListener('addtrack',add);add();"
-            + "}catch(e){console.log('clip: '+e);}}"
             // A pagina repoe a velocidade ao trocar de video.
             + "if(window.__clipSpeed"
             + "&&v.playbackRate!==window.__clipSpeed)"
@@ -129,8 +111,6 @@ final class ClipWatchPreview implements ClipPreviewPlayer {
     private float volume = 1f;
     private float speed = 1f;
     private boolean pendingPlay;
-    private final CallWatch call;
-    private boolean captured;
     private long readyDurationMs;
 
     private final Runnable readyTimeout = () -> {
@@ -153,7 +133,6 @@ final class ClipWatchPreview implements ClipPreviewPlayer {
     ClipWatchPreview(Activity activity, String videoId,
                      Listener listener) {
         this.listener = listener;
-        call = new CallWatch(activity, () -> { });
         webView = new WebView(activity);
         webView.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -224,14 +203,6 @@ final class ClipWatchPreview implements ClipPreviewPlayer {
         if (closed || errorDelivered) return;
         pendingPlay = true;
         if (ready) {
-            if (!captured && call.inCall()) {
-                // O WebView so toca com foco, que o Android recusa
-                // durante uma chamada. Um video mudo nao o pede: o
-                // som sai a parte, por WebAudio.
-                captured = true;
-                evaluate("window.__clipCapture=true;");
-                evaluate(INJECT);
-            }
             evaluate("(function(){window.__clipAllow=true;"
                     + "var v=document.querySelector('video');"
                     + "if(v){var p=v.play();"
@@ -257,9 +228,9 @@ final class ClipWatchPreview implements ClipPreviewPlayer {
                     + volume + ";"
                     + "var v=document.querySelector('video');"
                     + "if(v){try{v.volume=" + volume
-                    + ";if(v.__clipGain)v.__clipGain.gain.value="
-                    + volume + ";}catch(e){}}})()");
+                    + ";}catch(e){}}})()");
         }
+    }
     }
 
     @Override
@@ -274,7 +245,7 @@ final class ClipWatchPreview implements ClipPreviewPlayer {
 
     @Override
     public boolean takesFocus() {
-        return !captured;
+        return true;
     }
 
     @Override
