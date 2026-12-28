@@ -6,8 +6,9 @@ import android.content.Intent;
 
 /** Depois de um reinicio (ou actualizacao da app), restaura
  *  os downloads pausados como «Pausado» nos Recentes, com o
- *  \u25b6 pronto. Nao descarrega nada sozinho: retomar e
- *  sempre toque do utilizador, sobre os parciais persistidos. */
+ *  \u25b6 pronto. Retomar e sempre toque do utilizador,
+ *  menos nos que aguardavam pela ligacao: esses continuam
+ *  sozinhos, sobre os parciais persistidos. */
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {

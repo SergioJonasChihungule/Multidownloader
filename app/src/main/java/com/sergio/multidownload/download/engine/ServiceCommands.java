@@ -148,17 +148,17 @@ public final class ServiceCommands {
     private void pauseOrResume(Intent intent) {
         long pauseId = intent.getLongExtra("pause_id", -1);
         DownloadJob job = YtDlpService.jobsById.get(pauseId);
+        if (job == null) {
+            // Servico/processo novo depois do reinicio:
+            // reconstruir dos parciais persistidos, sem
+            // duplicar o registo.
+            job = s.pausedJobs.restorePausedJob(
+                    DownloadStore.item(s, pauseId));
+            if (job != null) s.activeJobs.incrementAndGet();
+        }
         if ("pause".equals(intent.getAction())) {
             s.queue.pauseJob(job);
         } else {
-            if (job == null) {
-                // Servico/processo novo depois do reinicio:
-                // reconstruir dos parciais persistidos, sem
-                // duplicar o registo.
-                job = s.pausedJobs.restorePausedJob(
-                        DownloadStore.item(s, pauseId));
-                if (job != null) s.activeJobs.incrementAndGet();
-            }
             s.queue.resumeJob(job);
         }
     }

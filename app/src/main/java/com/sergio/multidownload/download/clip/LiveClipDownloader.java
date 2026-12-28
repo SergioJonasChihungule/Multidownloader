@@ -982,6 +982,7 @@ final class LiveClipDownloader {
             }
             HttpURLConnection conn = null;
             long written = 0;
+            int network = s.network.changes();
             try {
                 conn = (HttpURLConnection)
                         new URL(segment.url).openConnection();
@@ -1050,8 +1051,8 @@ final class LiveClipDownloader {
                     throw new WholeThrottledException();
                 }
                 last = e;
-                if (job.paused) {
-                    // Pausa nao gasta tentativa: o topo do
+                if (s.network.recover(job, e, network)) {
+                    // Pausa/queda da rede nao gasta tentativa: o topo do
                     // ciclo espera e retoma o segmento.
                     attempt--;
                 } else if (attempt < 4) {
@@ -1420,6 +1421,7 @@ final class LiveClipDownloader {
                     || chunk.start + written < knownEnd) {
                 waitWhilePaused(job);
                 long beforeAttempt = written;
+                int network = s.network.changes();
                 long attemptStartMs = System.currentTimeMillis();
                 boolean slowBreak = false;
                 boolean cleanEof = false;
@@ -1569,7 +1571,9 @@ final class LiveClipDownloader {
                             .contains(job.token)) {
                         throw new DownloadCancelledException();
                     }
-                    if (job.paused) continue;
+                    if (s.network.recover(job, e, network)) {
+                        continue;
+                    }
                     // Falha sem progresso ja nao mata o trecho
                     // inteiro a primeira (com muitas ligacoes,
                     // um 403/reset transitorio desistia para o

@@ -52,6 +52,9 @@ public final class DownloadJob {
     public boolean slotHeld;
     public volatile boolean paused;
     public volatile boolean resumeWaiting;
+    // Pausado pela app por falta de Internet: retoma sozinho
+    // quando ela volta (NetworkWatcher).
+    public volatile boolean waitingNetwork;
     // Pausado restaurado depois de reinicio/morte do
     // processo: registo + parciais existem, mas nao ha
     // thread viva. Retomar arranca uma thread nova sobre a

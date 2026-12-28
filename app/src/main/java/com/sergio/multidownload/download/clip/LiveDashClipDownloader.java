@@ -736,6 +736,7 @@ final class LiveDashClipDownloader {
             waitWhilePaused(job);
             HttpURLConnection conn = null;
             long written = 0;
+            int network = s.network.changes();
             try {
                 conn = (HttpURLConnection)
                         new URL(url).openConnection();
@@ -820,6 +821,7 @@ final class LiveDashClipDownloader {
                 // Bytes parciais de tentativa falhada nao
                 // contam no progresso da retoma.
                 if (written > 0) reporter.onBytes(-written);
+                if (s.network.recover(job, e, network)) continue;
                 if (++failures > 4) throw e;
                 try {
                     Thread.sleep(300L * failures);

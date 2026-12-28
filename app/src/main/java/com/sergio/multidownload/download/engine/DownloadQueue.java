@@ -207,6 +207,17 @@ public final class DownloadQueue {
      *  o processo e morto e o retomar usa --continue. Liberta
      *  o lugar da fila para o pendente avancar. */
     public void pauseJob(DownloadJob job) {
+        if (job != null && s.network.claim(job)) {
+            // Ja parado a espera da ligacao: passa a pausa
+            // normal, que so o Retomar acaba.
+            s.pausedJobs.persistPaused(job);
+            String text = ProgressUtils.pausedText(job);
+            DownloadStore.update(s, job.downloadId, text,
+                    job.lastPercent, null, null);
+            s.notifications.notifyPaused(job, text);
+            releasePreparing(job);
+            return;
+        }
         if (job == null || job.paused || !job.downloading
                 || YtDlpService.cancelledTokens.contains(job.token)) return;
         job.paused = true;
@@ -251,6 +262,10 @@ public final class DownloadQueue {
     public void resumeJob(DownloadJob job) {
         if (job == null || !job.paused
                 || YtDlpService.cancelledTokens.contains(job.token)) return;
+        if (job.waitingNetwork) {
+            s.network.checkNow();
+            return;
+        }
         if (job.dormantPaused) {
             // Restaurado depois de reinicio: sem thread viva.
             // Com lugar livre arranca ja sobre os parciais;
@@ -316,10 +331,16 @@ public final class DownloadQueue {
         synchronized (job.pauseLock) {
             job.pauseLock.notifyAll();
         }
-        s.notifications.notifyProgress(job,
-                "A descarregar... " + job.lastPercent + "%"
-                        + ProgressUtils.progressBytesText(job),
-                job.lastPercent, false);
+        if (job.downloading) {
+            s.notifications.notifyProgress(job,
+                    "A descarregar... " + job.lastPercent + "%"
+                            + ProgressUtils.progressBytesText(job),
+                    job.lastPercent, false);
+        } else {
+            // A ligacao caiu ainda a preparar.
+            s.notifications.notifyProgress(job, "A preparar",
+                    job.lastPercent, true);
+        }
         s.notifications.refreshSummaryNotification();
     }
 

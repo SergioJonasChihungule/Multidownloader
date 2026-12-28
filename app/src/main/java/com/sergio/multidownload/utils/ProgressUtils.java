@@ -127,12 +127,22 @@ public final class ProgressUtils {
                 + etaText(job, speedBps);
     }
 
+    /** Comeca por «Pausado»: sobrevive a um reinicio e retoma-se
+     *  como os outros pausados. */
+    private static final String WAITING_NETWORK =
+            "Pausado \u00b7 Aguardando pela ligação";
+
+    public static boolean isWaitingNetwork(String status) {
+        return status != null && status.startsWith(WAITING_NETWORK);
+    }
+
     /** Estado pausado com percentagem e bytes mantidos. */
     public static String pausedText(DownloadJob job) {
         int pct = percent(job);
         if (pct < 0) pct = job.lastPercent;
-        return "Pausado"
-                + (pct > 0 ? "... " + pct + "%" : "")
+        return (job.waitingNetwork ? WAITING_NETWORK : "Pausado")
+                + (pct > 0 ? "... " + pct + "%"
+                        : job.waitingNetwork ? "..." : "")
                 + progressBytesText(job);
     }
 

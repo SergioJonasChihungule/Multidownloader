@@ -157,6 +157,7 @@ public final class DownloadEngine {
                         + "ficheiros do telemóvel. Abre a app, "
                         + "autoriza e toca em Repetir.");
             }
+            s.network.waitForNetwork(job);
             // Trecho de live com stream do dialogo: o
             // primeiro byte nao espera por init do
             // yt-dlp/FFmpeg nem por reler a sessao -- no
@@ -320,8 +321,7 @@ public final class DownloadEngine {
                         job.restored ? job.lastPercent : 0, true);
                 s.notifications.notifyPreparingPhase(job,
                         "a atualizar dados");
-                attempt.infoFile = s.metadata.refreshInfoFresh(job);
-                attempt.refreshed = true;
+                attempt.refresh(s, job);
                 if (YtDlpService.cancelledTokens.contains(jobToken)) {
                     throw new DownloadCancelledException();
                 }
@@ -641,13 +641,18 @@ public final class DownloadEngine {
             // «A preparar» que nao saia do sitio.
             s.notifications.notifyPreparingPhase(job,
                     "à espera dos dados");
-            long deadline = System.currentTimeMillis()
-                    + (job.isClip() ? 35000 : 20000);
+            long limit = job.isClip() ? 35000 : 20000;
+            long deadline = System.currentTimeMillis() + limit;
             while (System.currentTimeMillis() < deadline) {
                 if (YtDlpService.cancelledTokens.contains(job.token)) {
                     throw new DownloadCancelledException();
                 }
                 if (job.infoFile != null) break;
+                if (job.paused) {
+                    // Parado sem rede nao gasta o prazo.
+                    s.queue.waitIfPaused(job);
+                    deadline = System.currentTimeMillis() + limit;
+                }
                 if (job.metadataDone.await(200,
                         java.util.concurrent.TimeUnit.MILLISECONDS)) {
                     break;
@@ -920,6 +925,21 @@ public final class DownloadEngine {
     private static final class Attempt {
         File infoFile;
         boolean refreshed;
+        int refreshedAt;
+
+        /** Um pedido de enderecos novos por tentativa; mudar de
+         *  rede invalida-os (sao assinados para o IP) e da direito
+         *  a outro. */
+        boolean canRefresh(NetworkWatcher network) {
+            return !refreshed || network.changes() != refreshedAt;
+        }
+
+        File refresh(YtDlpService s, DownloadJob job) {
+            refreshedAt = s.network.changes();
+            refreshed = true;
+            infoFile = s.metadata.refreshInfoFresh(job);
+            return infoFile;
+        }
     }
 
     /** Nativo (ou trecho rapido) sobre a extraccao ja feita; sem
@@ -955,9 +975,8 @@ public final class DownloadEngine {
                 s.notifications.notifyPreparingPhase(job,
                         "a tentar segmentos");
                 try {
-                    nativeDone = s.clipDownloader
-                            .tryDownload(job, attempt.infoFile,
-                                    startLyrics);
+                    nativeDone = clipSegments(job, attempt,
+                            startLyrics);
                 } catch (DownloadCancelledException ce) {
                     throw ce;
                 } catch (Throwable clipFail) {
@@ -1009,24 +1028,26 @@ public final class DownloadEngine {
                     // com Range sobre os mesmos ficheiros;
                     // sem info fresca, attempt.infoFile fica null e
                     // o yt-dlp extrai ele proprio.
-                    if (!attempt.refreshed) {
+                    boolean again = true;
+                    while (again && !nativeDone
+                            && attempt.canRefresh(s.network)) {
+                        again = false;
                         s.notifications.notifyProgress(job, "A preparar",
                                 job.lastPercent, true);
-                        File fresh = s.metadata.refreshInfoFresh(job);
-                        attempt.refreshed = true;
-                        attempt.infoFile = fresh;
-                        if (fresh != null) {
+                        if (attempt.refresh(s, job) != null) {
                             try {
                                 nativeDone = s.nativeDownloader.nativeDownload(
                                         job, attempt.infoFile,
                                         startLyrics);
                             } catch (DownloadCancelledException ce) {
                                 throw ce;
-                            } catch (Exception ignored) {
+                            } catch (Exception refused) {
                                 if (YtDlpService.cancelledTokens
                                         .contains(jobToken)) {
                                     throw new DownloadCancelledException();
                                 }
+                                again = DownloadErrors
+                                        .isForbiddenError(refused);
                             }
                         }
                     }
@@ -1047,8 +1068,7 @@ public final class DownloadEngine {
             // outra vez sobre os mesmos parciais.
             s.notifications.notifyProgress(job, "A preparar",
                     job.lastPercent, true);
-            File fresh = s.metadata.refreshRestoredInfo(job);
-            attempt.refreshed = true;
+            File fresh = attempt.refresh(s, job);
             if (YtDlpService.cancelledTokens.contains(jobToken)) {
                 throw new DownloadCancelledException();
             }
@@ -1075,6 +1095,28 @@ public final class DownloadEngine {
         }
     }
 
+    /** Trecho por segmentos; mudar de rede a meio pede enderecos
+     *  novos e continua dos segmentos que ja estao no disco. */
+    private boolean clipSegments(DownloadJob job, Attempt attempt,
+            Runnable startLyrics) throws Exception {
+        while (true) {
+            int network = s.network.changes();
+            try {
+                return s.clipDownloader.tryDownload(job,
+                        attempt.infoFile, startLyrics);
+            } catch (DownloadCancelledException ce) {
+                throw ce;
+            } catch (Exception e) {
+                if (job.facebookLiveClip
+                        || !DownloadErrors.isForbiddenError(e)
+                        || s.network.changes() == network
+                        || attempt.refresh(s, job) == null) {
+                    throw e;
+                }
+            }
+        }
+    }
+
     /** Live do Facebook sem segmentos na primeira tentativa:
      *  repetir uma vez com URLs novos. Nunca passa a reserva
      *  --download-sections: num manifesto de live o ffmpeg
@@ -1087,8 +1129,7 @@ public final class DownloadEngine {
         if (attempt.infoFile != null && !attempt.refreshed) {
             s.notifications.notifyPreparingPhase(job,
                     "a atualizar dados");
-            attempt.infoFile = s.metadata.refreshInfoFresh(job);
-            attempt.refreshed = true;
+            attempt.refresh(s, job);
             if (YtDlpService.cancelledTokens.contains(job.token)) {
                 throw new DownloadCancelledException();
             }
@@ -1171,7 +1212,7 @@ public final class DownloadEngine {
             } else if (!DownloadErrors
                             .isForbiddenError(ytFail)
                     || attempt.infoFile == null
-                    || attempt.refreshed) {
+                    || !attempt.canRefresh(s.network)) {
                 throw ytFail;
             } else {
             // 403 com info reutilizada: URLs mortos.
@@ -1181,9 +1222,7 @@ public final class DownloadEngine {
             // extraem sempre de novo, nunca reusam esta.
             s.notifications.notifyProgress(job, "A preparar",
                     job.lastPercent, true);
-            File fresh = s.metadata.refreshInfoFresh(job);
-            attempt.refreshed = true;
-            attempt.infoFile = fresh;
+            File fresh = attempt.refresh(s, job);
             boolean freshDone = false;
             if (fresh != null && !job.mp3 && !job.isClip()) {
                 try {

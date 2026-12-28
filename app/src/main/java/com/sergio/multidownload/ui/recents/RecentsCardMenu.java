@@ -82,10 +82,11 @@ public final class RecentsCardMenu {
                         R.string.menu_cancel_pending);
             }
         }
-        if (freshStatus.startsWith("A descarregar")) {
+        boolean canPause = RecentsPauseButton.canPause(freshStatus);
+        if (canPause) {
             menu.getMenu().add(0, 8, 0, R.string.menu_pause);
         }
-        if (freshStatus.startsWith("Pausado")) {
+        if (!canPause && freshStatus.startsWith("Pausado")) {
             menu.getMenu().add(0, 9, 0, R.string.menu_resume);
         }
         if (freshFailed || freshStatus.startsWith("Cancelado")) {

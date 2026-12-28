@@ -1085,6 +1085,7 @@ final class DashManifestClipDownloader {
             waitWhilePaused(job);
             HttpURLConnection conn = null;
             boolean gated = false;
+            int network = s.network.changes();
             try {
                 s.gate.acquire(job);
                 gated = true;
@@ -1148,6 +1149,7 @@ final class DashManifestClipDownloader {
                 last = e;
                 sink.onWritten(-attemptBytes[0]);
                 attemptBytes[0] = 0;
+                if (s.network.recover(job, e, network)) continue;
                 attempt++;
                 if (attempt <= 4) {
                     Thread.sleep(500L * attempt);

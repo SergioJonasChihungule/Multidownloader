@@ -1,9 +1,6 @@
 package com.sergio.multidownload.download.clip;
 
-import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.direct.SegmentedDownloader;
-
-import com.sergio.multidownload.download.fetch.SizeProbe;
 
 import com.sergio.multidownload.download.engine.StoragePaths;
 
@@ -100,25 +97,8 @@ public final class ClipParallelDownloader {
 
         // Tamanho exacto de cada faixa (sonda paralela se o
         // JSON nao trouxer filesize, como no nativo).
-        {
-            java.util.List<org.json.JSONObject> need =
-                    new java.util.ArrayList<>();
-            for (org.json.JSONObject f : chosen) {
-                if (f.optLong("filesize", 0) <= 0) need.add(f);
-            }
-            if (!need.isEmpty()) {
-                long[] probed = SizeProbe.probeExactSizes(need);
-                for (int i = 0; i < need.size(); i++) {
-                    if (probed[i] > 0) {
-                        try {
-                            need.get(i).put("filesize", probed[i]);
-                        } catch (Exception ignored) {
-                            Quiet.note(ignored);
-                        }
-                    }
-                }
-            }
-        }
+        s.nativeDownloader.fillSizes(job, chosen);
+        final int network = s.network.changes();
         for (org.json.JSONObject f : chosen) {
             if (f.optLong("filesize", 0) <= 0) return false;
         }
@@ -153,6 +133,14 @@ public final class ClipParallelDownloader {
         if (failure[0] != null) {
             if (failure[0] instanceof
                     DownloadCancelledException) {
+                throw failure[0];
+            }
+            if (com.sergio.multidownload.utils.DownloadErrors
+                            .isForbiddenError(failure[0])
+                    && s.network.changes() != network) {
+                // Outra rede, enderecos recusados: o motor pede
+                // novos e a fatia continua dos segmentos que ja
+                // tem, em vez de baixar o video inteiro.
                 throw failure[0];
             }
             android.util.Log.i("MultiDownloader",
