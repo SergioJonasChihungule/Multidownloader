@@ -2,6 +2,10 @@
 
 ## Por lançar
 
+- Vídeo do Facebook e de outros sites aberto como se fosse do YouTube
+  («Duração desconhecida», «tamanho indisponível» e um link
+  youtube.com nos Recentes): o id do vídeo era sempre posto num link do
+  YouTube. Agora usa o site da página.
 - Pré-visualização do trecho preta em vídeos do Facebook («Sem
   pré-visualização deste link»): a app só aceitava formatos com os codecs
   indicados, e o Facebook não os indica nos ficheiros sd/hd e envia o
