@@ -1,5 +1,6 @@
 package com.sergio.multidownload.ui.clip;
 
+import com.sergio.multidownload.download.fetch.PreviewPair;
 import com.sergio.multidownload.utils.Quiet;
 import android.app.Activity;
 import android.net.Uri;
@@ -21,6 +22,7 @@ import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.dash.DashMediaSource;
 import androidx.media3.exoplayer.hls.HlsMediaSource;
 import androidx.media3.exoplayer.source.MediaSource;
+import androidx.media3.exoplayer.source.MergingMediaSource;
 import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 
 import java.util.HashMap;
@@ -109,20 +111,25 @@ final class ClipExoPreview implements ClipPreviewPlayer {
         }
         DataSource.Factory dataSource =
                 new DefaultDataSource.Factory(activity, http);
-        MediaItem item = MediaItem.fromUri(Uri.parse(streamUrl));
-        String lower = streamUrl.toLowerCase(Locale.ROOT);
+        String videoUrl = PreviewPair.video(streamUrl);
+        String audioUrl = PreviewPair.audio(streamUrl);
+        MediaItem item = MediaItem.fromUri(Uri.parse(videoUrl));
+        String lower = videoUrl.toLowerCase(Locale.ROOT);
         // DASH por manifesto (.mpd) como no ClipDialog do
         // prototipo (DashMediaSource); HLS e progressivo
         // como antes. A fonte fixa de live e um ficheiro
         // .m3u8/.mpd em cache com segmentos remotos.
-        MediaSource source = lower.contains(".mpd")
+        MediaSource source = audioUrl != null
+                ? new MergingMediaSource(
+                        progressive(dataSource, videoUrl),
+                        progressive(dataSource, audioUrl))
+                : lower.contains(".mpd")
                 ? new DashMediaSource.Factory(dataSource)
                         .createMediaSource(item)
                 : lower.contains(".m3u8")
                 ? new HlsMediaSource.Factory(dataSource)
                         .createMediaSource(item)
-                : new ProgressiveMediaSource.Factory(dataSource)
-                        .createMediaSource(item);
+                : progressive(dataSource, videoUrl);
 
         player = new ExoPlayer.Builder(activity).build();
         player.setVideoSurfaceView(surfaceView);
@@ -173,6 +180,12 @@ final class ClipExoPreview implements ClipPreviewPlayer {
         player.setMediaSource(source);
         player.prepare();
         handler.postDelayed(readyTimeout, READY_TIMEOUT_MS);
+    }
+
+    private static MediaSource progressive(
+            DataSource.Factory dataSource, String url) {
+        return new ProgressiveMediaSource.Factory(dataSource)
+                .createMediaSource(MediaItem.fromUri(Uri.parse(url)));
     }
 
     private void fail() {

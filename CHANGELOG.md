@@ -2,6 +2,12 @@
 
 ## Por lançar
 
+- Pré-visualização do trecho preta em vídeos do Facebook («Sem
+  pré-visualização deste link»): a app só aceitava formatos com os codecs
+  indicados, e o Facebook não os indica nos ficheiros sd/hd e envia o
+  resto com vídeo e som separados. Os dois casos passam a tocar.
+  Também reutiliza os dados já obtidos pelo diálogo anterior, em vez de
+  os pedir outra vez, e, se falhar, um toque tenta de novo.
 - **Início** com um só campo: texto pesquisa vídeos, um link vai para o
   download (o botão amarelo passa de lupa a seta de descarregar). Um
   link de vídeo copiado aparece como sugestão (autocomplete) por baixo do campo.

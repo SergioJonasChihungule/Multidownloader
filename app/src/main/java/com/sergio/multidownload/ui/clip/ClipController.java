@@ -4,6 +4,7 @@ import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.utils.UrlUtils;
 
 import com.sergio.multidownload.download.fetch.ClipPreviewFetcher;
+import com.sergio.multidownload.download.fetch.PreviewPair;
 
 import com.sergio.multidownload.download.fetch.SizeFetcher;
 
@@ -123,6 +124,7 @@ public final class ClipController {
     private java.util.Map<String, String> streamHeaders;
     private boolean triedFallback;
     private boolean triedFresh;
+    private boolean previewFailed;
     private boolean previewingClip;
     private boolean audioMp3;
     private boolean closed;
@@ -465,9 +467,16 @@ public final class ClipController {
         // a pagina web ja so gastava dados para a deitar
         // fora quando o stream chegasse.
         // Título/duração/stream: reutiliza a extração do diálogo
-        // de opções quando ainda está fresca.
+        // de opções quando ainda está fresca. No YouTube e nos
+        // diretos pede-se sempre uma nova (URLs que dão 403 no
+        // leitor, histórico que cresce); no resto, a segunda
+        // extração seguida só atrasava e podia falhar.
         ClipPreviewFetcher.fetchClipPreview(activity, url, cookies,
-                this::applyPreview, true);
+                this::applyPreview, live
+                        || com.sergio.multidownload.utils.UrlUtils
+                                .isYouTubeUrl(url));
+        statusView.setOnClickListener(v -> restartPreview());
+        playerFrame.setOnClickListener(v -> restartPreview());
     }
 
     /** Trecho inicial na timeline: o lembrado no Repetir
@@ -638,9 +647,7 @@ public final class ClipController {
                 } else if (player == null
                         && (streamUrl == null
                                 || streamUrl.isEmpty())) {
-                    loading.setVisibility(View.GONE);
-                    statusView.setText(
-                            R.string.clip_no_preview);
+                    showPreviewFailed();
                 }
             }
 
@@ -731,11 +738,42 @@ public final class ClipController {
                 loading.setVisibility(View.VISIBLE);
                 startWebPreview(videoId, true);
             } else {
-                loading.setVisibility(View.GONE);
-                playButton.setVisibility(View.GONE);
-                statusView.setText(R.string.clip_no_preview);
+                showPreviewFailed();
             }
         }
+    }
+
+    private void showPreviewFailed() {
+        previewFailed = true;
+        loading.setVisibility(View.GONE);
+        playButton.setVisibility(View.GONE);
+        statusView.setText(R.string.clip_preview_failed);
+    }
+
+    /** Toque no aviso, no ecra preto ou num botao de ver, depois
+     *  de falhar: volta a tentar do inicio. */
+    private void restartPreview() {
+        if (closed || !previewFailed) return;
+        previewFailed = false;
+        triedFallback = false;
+        triedFresh = false;
+        triedEmbed = false;
+        streamUrl = null;
+        fallbackUrl = null;
+        exoStreamUrl = null;
+        if (player != null) {
+            try {
+                player.release();
+            } catch (Exception ignored) {
+                Quiet.note(ignored);
+            }
+            player = null;
+        }
+        playerReady = false;
+        loading.setVisibility(View.VISIBLE);
+        statusView.setText(R.string.clip_loading_preview);
+        ClipPreviewFetcher.fetchClipPreview(activity, url, cookies,
+                this::applyPreview, true);
     }
 
     // Stream falhou/demorou: reserva mais leve, depois
@@ -761,9 +799,7 @@ public final class ClipController {
             ClipPreviewFetcher.fetchClipPreview(activity, url, cookies,
                     this::applyPreview, true);
         } else {
-            loading.setVisibility(View.GONE);
-            playButton.setVisibility(View.GONE);
-            statusView.setText(R.string.clip_no_preview);
+            showPreviewFailed();
         }
     }
 
@@ -786,9 +822,11 @@ public final class ClipController {
             player.setSurface(surfaceView.getHolder().getSurface());
             if (streamHeaders != null && !streamHeaders.isEmpty()) {
                 player.setDataSource(activity,
-                        android.net.Uri.parse(streamUrl), streamHeaders);
+                        android.net.Uri.parse(
+                                PreviewPair.video(streamUrl)),
+                        streamHeaders);
             } else {
-                player.setDataSource(streamUrl);
+                player.setDataSource(PreviewPair.video(streamUrl));
             }
             final MediaPlayer preparing = player;
             handler.postDelayed(() -> {
@@ -798,6 +836,7 @@ public final class ClipController {
             }, 8000);
             player.setOnPreparedListener(mp -> {
                 playerReady = true;
+                previewFailed = false;
                 applyPreviewVolume(currentVolume());
                 loading.setVisibility(View.GONE);
                 playButton.setVisibility(View.VISIBLE);
@@ -1004,6 +1043,7 @@ public final class ClipController {
         } else {
             seekWhenReadyMs = positionMs;
             playWhenReady = play || playWhenReady;
+            if (play) restartPreview();
         }
     }
 
