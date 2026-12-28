@@ -18,9 +18,13 @@ import java.lang.reflect.Field;
 import static org.robolectric.Shadows.shadowOf;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34)
+@Config(sdk = 34, shadows = ShotTest.Env.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class ShotTest {
+    @Implements(android.os.Environment.class)
+    public static class Env extends org.robolectric.shadows.ShadowEnvironment {
+        @Implementation protected static boolean isExternalStorageManager() { return true; }
+    }
     static Object field(Object o, String n) throws Exception {
         Field f = o.getClass().getDeclaredField(n); f.setAccessible(true); return f.get(o);
     }
