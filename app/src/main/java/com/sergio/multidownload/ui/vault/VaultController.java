@@ -180,10 +180,10 @@ public final class VaultController implements VaultSession {
                     @Override public void play(JSONObject item) {
                         // Sem duas reproducoes ao mesmo tempo
                         // (como nos Recentes): video do Cofre
-                        // para a musica em streaming.
+                        // poe a musica em pausa.
                         if (!"image".equals(
                                 item.optString("type"))) {
-                            activity.music.stopMusic();
+                            activity.music.pause();
                         }
                         playerBridge.play(item);
                     }

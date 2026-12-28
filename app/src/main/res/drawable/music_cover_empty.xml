@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Musica sem capa: nota ao centro, nas cores do tema. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/surface_dark" />
+            <size android:width="48dp" android:height="48dp" />
+        </shape>
+    </item>
+    <item android:width="24dp" android:height="24dp" android:gravity="center"
+        android:drawable="@drawable/music_note_hint" />
+</layer-list>

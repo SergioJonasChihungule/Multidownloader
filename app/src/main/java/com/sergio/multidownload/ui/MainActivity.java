@@ -29,6 +29,7 @@ import android.widget.Toast;
 
 import com.sergio.multidownload.R;
 import com.sergio.multidownload.download.engine.YtDlpService;
+import com.sergio.multidownload.music.MusicService;
 import com.sergio.multidownload.ui.browser.BrowserController;
 import com.sergio.multidownload.ui.browser.MediaRanker;
 import com.sergio.multidownload.ui.browser.PlatformShortcuts;
@@ -213,7 +214,8 @@ public class MainActivity extends Activity {
             StorageAccessGate.ask(this, this::toast, () -> { });
         }
         home.startProgressLoop();
-        if (!handleCompletedNotification(getIntent())) {
+        if (!handleCompletedNotification(getIntent())
+                && !handleMusicNotification(getIntent())) {
             home.handleIntent(getIntent());
         }
         home.refreshHistory();
@@ -223,7 +225,8 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (!handleCompletedNotification(intent)) {
+        if (!handleCompletedNotification(intent)
+                && !handleMusicNotification(intent)) {
             home.handleIntent(intent);
         }
     }
@@ -251,9 +254,30 @@ public class MainActivity extends Activity {
         return true;
     }
 
+    /** Toque na notificacao da musica: abre o reprodutor. */
+    private boolean handleMusicNotification(Intent intent) {
+        if (intent == null
+                || !intent.hasExtra(MusicService.EXTRA_OPEN)) {
+            return false;
+        }
+        intent.removeExtra(MusicService.EXTRA_OPEN);
+        if (cofre.isRecentPlayerVisible()) recents.onBack();
+        // Sai do Cofre, que nao pode ficar aberto por baixo.
+        if (cofre.isVisible()) onNavClicked(2);
+        music.openFromNotification();
+        return true;
+    }
+
+    @Override
+    protected void onStop() {
+        music.onStop();
+        super.onStop();
+    }
+
     @Override
     protected void onStart() {
         super.onStart();
+        music.onStart();
         if (!cofre.isVisible()) applyScreenshotPolicy(false);
     }
 
@@ -322,7 +346,7 @@ public class MainActivity extends Activity {
         cofre.onActivityDestroy();
         videos.destroy();
         uiHandler.removeCallbacksAndMessages(null);
-        music.stopMusic();
+        music.release();
         executor.shutdownNow();
         browser.destroy();
         super.onDestroy();
@@ -337,7 +361,10 @@ public class MainActivity extends Activity {
     public void selectNav(int index) {
         nav.select(index);
         if (index == 0) videos.checkClipboard();
+        music.refreshMini();
     }
+
+    public int selectedNav() { return nav.selected(); }
 
     /** Barra inferior em modo selecao dos Recentes. */
     public void showSelectionNav(Runnable onDelete, Runnable onRemove,
@@ -419,8 +446,10 @@ public class MainActivity extends Activity {
         // O padding inferior da nav (e a margem do FAB) passa a
         // incluir o inset inferior do sistema.
         frame.setOnApplyWindowInsetsListener((v, insets) -> {
-            int bottom = insets.getInsets(
-                    android.view.WindowInsets.Type.systemBars()).bottom;
+            android.graphics.Insets bars = insets.getInsets(
+                    android.view.WindowInsets.Type.systemBars());
+            int bottom = bars.bottom;
+            music.setInsets(bars.top, bottom);
             bottomNav.setPadding(0, dp(6), 0, dp(8) + bottom);
             FrameLayout.LayoutParams lp =
                     (FrameLayout.LayoutParams) fab.getLayoutParams();
@@ -535,6 +564,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (music.onBack()) return;
         // Leitor interno dos Recentes: voltar fecha para a
         // lista, sem PIN (nao e o Cofre).
         if (cofre.isRecentPlayerVisible()) {

@@ -88,9 +88,20 @@ navegador interno para usar a sessão do utilizador.
   **leitor interno** (o mesmo leitor avançado do Cofre — play/pause, seek,
   velocidade, gestos de brilho/volume, duplo toque ±10s, repetir,
   anterior/seguinte pelos concluídos presentes — mas sem PIN nem
-  `FLAG_SECURE`: captura permitida como fora do Cofre; áudio abre com a
-  capa e os mesmos controlos). Não abre app exterior para reproduzir;
+  `FLAG_SECURE`: captura permitida como fora do Cofre). Os áudios abrem no
+  reprodutor de música. Não abre app exterior para reproduzir;
   partilhar continua pelo diálogo do sistema.
+- **Reprodutor de música** próprio, separado do leitor de vídeo (separador
+  **Música**): biblioteca com todas as músicas do telemóvel (músicas,
+  listas, álbuns, artistas, pastas; procura e ordenação) e o separador
+  **Online**, que toca os resultados da pesquisa em fila. Continua a tocar
+  com a app em segundo plano e o ecrã desligado, com controlos na
+  notificação, no ecrã bloqueado e nos auriculares; pausa em chamadas e ao
+  tirar os auriculares. Ecrã «A tocar» no tema da app com capa, letra
+  sincronizada, fila reordenável, aleatório, repetir, equalizador,
+  temporizador, velocidade, transição suave e saltar silêncios. Favoritas,
+  listas próprias, mais tocadas e tocadas há pouco. Ao reabrir a app, a
+  fila volta ao mesmo sítio.
 - Guarda na raiz do armazenamento interno:
   **/storage/emulated/0/MultiDownloader/vídeo**,
   **/storage/emulated/0/MultiDownloader/audio** (com a letra `.lrc` ao lado) e
@@ -175,7 +186,7 @@ app/src/main/java/com/sergio/multidownload/
   ui/          MainActivity, ShareActivity e controladores (ficheiros pequenos)
     browser/   navegador interno    clip/     trecho (leitor/timeline)
     download/  diálogo de opções    home/     ecrã inicial
-    music/     pesquisa/leitor      nav/      barra inferior
+    music/     biblioteca/leitor    nav/      barra inferior
     player/    leitor do Cofre      recents/  Recentes
     status/    Status Saver         vault/    Cofre (lista/picker/PIN/ações)
   download/    YtDlpService (fachada) + motor/fila/metadados/tamanhos/nativo
@@ -184,6 +195,7 @@ app/src/main/java/com/sergio/multidownload/
   models/      DownloadJob e callbacks
   data/        DownloadStore, limpeza de órfãos
     models/    modelos do Cofre e das tags MP4
+  music/       MusicService (Media3), biblioteca, listas, letra, equalizador
   lyrics/      LyricsManager (letra .lrc: YouTube original + LRCLIB)
 app/src/main/AndroidManifest.xml
 app/src/main/res/layout/   Layouts XML (activity_main, panel_browser,

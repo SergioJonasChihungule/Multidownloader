@@ -68,7 +68,6 @@
     <string name="delete_not_found">O ficheiro já não estava no telemóvel; registo removido.</string>
     <string name="delete_failed">Não consegui eliminar o ficheiro.</string>
     <string name="nav_music">Música</string>
-    <string name="music_title">Pesquisar música</string>
     <string name="music_hint">Nome da música ou artista</string>
     <string name="music_search">Pesquisar</string>
     <string name="music_download">Baixar</string>

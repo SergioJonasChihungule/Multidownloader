@@ -223,6 +223,8 @@
             android:textSize="14sp" />
     </LinearLayout>
 
+    <include layout="@layout/music_mini" />
+
     <LinearLayout
         android:id="@+id/bottom_nav"
         android:layout_width="match_parent"
@@ -308,6 +310,7 @@
         android:src="@drawable/ic_download"
         android:tint="@color/on_primary" />
 
+    <include layout="@layout/panel_now_playing" />
     <include layout="@layout/panel_vault_player" />
 
     <View

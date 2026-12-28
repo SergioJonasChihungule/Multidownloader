@@ -315,11 +315,18 @@ public final class RecentsController {
                             String title, int index, int count,
                             boolean audio, String coverPath) {
                         // Sem duas reproducoes ao mesmo tempo:
-                        // a musica em streaming para.
-                        activity.music.stopMusic();
+                        // a musica fica em pausa.
+                        activity.music.pause();
+                        activity.music.closePlayer();
                         activity.cofre.showRecentPlayer(uri,
                                 title, index, count, audio,
                                 coverPath);
+                    }
+                    @Override public void playMusic(
+                            java.util.List<com.sergio.multidownload
+                                    .music.Track> tracks,
+                            int index) {
+                        activity.music.play(tracks, index);
                     }
                     @Override public void hidePlayer() {
                         activity.cofre.hideRecentPlayer();

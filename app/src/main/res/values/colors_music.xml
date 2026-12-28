@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Musica a tocar, numa lista. -->
+    <color name="music_playing">#00695C</color>
+    <!-- Parte por tocar da linha de progresso. -->
+    <color name="music_track">#33141A30</color>
+</resources>

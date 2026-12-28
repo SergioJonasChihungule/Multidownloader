@@ -12,6 +12,7 @@ import android.widget.TextView;
 
 import com.sergio.multidownload.R;
 import com.sergio.multidownload.download.engine.YtDlpService;
+import com.sergio.multidownload.music.Track;
 import com.sergio.multidownload.ui.CircularProgressView;
 import com.sergio.multidownload.ui.ThumbLoader;
 
@@ -21,7 +22,10 @@ import com.sergio.multidownload.ui.ThumbLoader;
 public final class MusicRowBinder {
 
     public interface Host {
-        void toggleMusic(String url, String title);
+        void toggleMusic(Track track);
+        boolean isCurrent(Track track);
+        /** A tocar ou a preparar. */
+        boolean isPlaying();
         boolean ensureStorageAccess(Runnable proceed);
         void toast(String text);
         Handler uiHandler();
@@ -29,14 +33,13 @@ public final class MusicRowBinder {
         void showSkeleton(int count, boolean replace);
         boolean isLoading();
         boolean markSeen(String id);
-        void refreshRow(String url, View card);
     }
 
     private final Activity activity;
     private final Host host;
     private LinearLayout results;
-    private final java.util.Map<String, View> cards =
-            new java.util.HashMap<>();
+    private final java.util.Map<Track, View> cards =
+            new java.util.LinkedHashMap<>();
 
     public MusicRowBinder(Activity activity, Host host) {
         this.activity = activity;
@@ -51,7 +54,35 @@ public final class MusicRowBinder {
 
     public boolean cardsEmpty() { return cards.isEmpty(); }
 
-    public View card(String url) { return cards.get(url); }
+    /** Resultados pela ordem do ecra: a fila a tocar. */
+    public java.util.List<Track> tracks() {
+        return new java.util.ArrayList<>(cards.keySet());
+    }
+
+    public void refreshRows() {
+        for (java.util.Map.Entry<Track, View> row : cards.entrySet()) {
+            refreshRow(row.getKey(), row.getValue());
+        }
+    }
+
+    // Destaque de quem esta a tocar: so no texto e no icone. O
+    // fundo do cartao fica sempre bg_card.
+    private void refreshRow(Track track, View card) {
+        boolean current = host.isCurrent(track);
+        ((TextView) card.findViewById(R.id.search_title)).setTextColor(
+                activity.getColor(current ? R.color.music_playing
+                        : R.color.text_primary));
+        ((TextView) card.findViewById(R.id.search_detail)).setTextColor(
+                activity.getColor(current ? R.color.music_playing
+                        : R.color.text_secondary));
+        boolean showPause = current && host.isPlaying();
+        android.widget.ImageButton play =
+                card.findViewById(R.id.search_play);
+        play.setImageResource(showPause
+                ? R.drawable.ic_pause : R.drawable.ic_play);
+        play.setContentDescription(activity.getString(showPause
+                ? R.string.menu_pause : R.string.menu_play));
+    }
 
     // Acrescenta um resultado à lista assim que ele chega.
     public void append(org.json.JSONObject entry) {
@@ -91,13 +122,15 @@ public final class MusicRowBinder {
         ThumbLoader.load(thumb, "https://i.ytimg.com/vi/" + id
                     + "/hqdefault.jpg");
         String url = "https://www.youtube.com/watch?v=" + id;
-        cards.put(url, card);
+        Track track = Track.online(id, title,
+                FormatUtils.cleanUploader(channel), duration);
+        cards.put(track, card);
         // O item todo já não toca: só o botão play/pause da linha
         // de detalhes (canal · duração · tamanho).
         card.setOnClickListener(null);
         card.setClickable(false);
         card.findViewById(R.id.search_play)
-                .setOnClickListener(v -> host.toggleMusic(url, title));
+                .setOnClickListener(v -> host.toggleMusic(track));
         View downloadButton = card.findViewById(R.id.search_download);
         downloadButton.setOnClickListener(v -> {
             if (!host.ensureStorageAccess(() -> { })) return;
@@ -196,6 +229,6 @@ public final class MusicRowBinder {
                 && host.skeletonInsertIndex() == results.getChildCount()) {
             host.showSkeleton(1, false);
         }
-        host.refreshRow(url, card);
+        refreshRow(track, card);
     }
 }

@@ -17,8 +17,6 @@ import android.widget.TextView;
 public final class MusicSearch {
 
     public interface Host {
-        void stopMusic();
-        void hidePlayerBar();
         void toast(String text);
         Handler uiHandler();
         void showSkeleton(int count, boolean replace);
@@ -93,8 +91,6 @@ public final class MusicSearch {
             host.toast("Escreve o nome da música.");
             return;
         }
-        host.stopMusic();
-        host.hidePlayerBar();
         // Pesquisa nova mata a anterior ainda a correr: sem isto as
         // duas competiam (mesma rede/CPU) e a nova arrancava lenta.
         try {

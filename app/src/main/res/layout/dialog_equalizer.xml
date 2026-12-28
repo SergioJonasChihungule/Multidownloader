@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <Switch
+            android:id="@+id/eq_on"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="@string/music_equalizer"
+            android:textColor="@color/text_primary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/eq_presets"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+
+        <com.sergio.multidownload.ui.music.EqualizerView
+            android:id="@+id/eq_curve"
+            android:layout_width="match_parent"
+            android:layout_height="190dp"
+            android:layout_marginTop="12dp"
+            android:contentDescription="@string/music_equalizer" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/music_eq_bass"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
+
+        <SeekBar
+            android:id="@+id/eq_bass"
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:max="1000"
+            android:maxHeight="4dp"
+            android:progressDrawable="@drawable/music_progress"
+            android:splitTrack="false"
+            android:thumb="@drawable/music_thumb" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/music_eq_surround"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
+
+        <SeekBar
+            android:id="@+id/eq_surround"
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:max="1000"
+            android:maxHeight="4dp"
+            android:progressDrawable="@drawable/music_progress"
+            android:splitTrack="false"
+            android:thumb="@drawable/music_thumb" />
+    </LinearLayout>
+</ScrollView>

@@ -2,6 +2,13 @@
 
 ## Por lançar
 
+- **Reprodutor de música** próprio: os áudios deixam de abrir no leitor de
+  vídeo. Biblioteca com as músicas do telemóvel, listas, favoritas, letra
+  sincronizada, fila, equalizador, temporizador, velocidade e transição
+  suave; toca em segundo plano com controlos na notificação e no ecrã
+  bloqueado. A pesquisa online passa a separador e já não para a música.
+- O botão voltar do Android 16 volta ao ecrã anterior em vez de sair da
+  app (`enableOnBackInvokedCallback`).
 - Sites que recusam a página ao descarregador («O servidor recusou o
   download (403)») mas a abrem no navegador da app: o botão amarelo passa
   a descarregar o vídeo que a página está a tocar, com o título, a capa e
