@@ -14,6 +14,8 @@ import android.widget.TextView;
 import com.sergio.multidownload.data.DownloadHistory;
 import com.sergio.multidownload.data.DownloadStore;
 import com.sergio.multidownload.download.fetch.LinkResolver;
+import com.sergio.multidownload.download.fetch.VideoLinks;
+import com.sergio.multidownload.ui.download.NotVideoDialog;
 
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -204,6 +206,11 @@ public final class HomeController {
             setStatus("Cola primeiro um link válido (http ou https).");
             return;
         }
+        if (VideoLinks.check(url) == VideoLinks.Kind.NOT_VIDEO) {
+            setStatus("");
+            NotVideoDialog.show(activity, url, () -> { });
+            return;
+        }
         if (!host.ensureStorageAccess(() -> { })) return;
         busy = true;
         downloadButton.setEnabled(false);
@@ -220,11 +227,13 @@ public final class HomeController {
             }
             String cookies = android.webkit.CookieManager
                     .getInstance().getCookie(url);
-            host.showDownloadOptions(url, cookies, null);
+            // So «A descarregar» depois de confirmar no dialogo.
+            host.showDownloadOptions(url, cookies,
+                    () -> setStatus("A descarregar..."));
             busy = false;
             downloadButton.setEnabled(true);
             progressBar.setVisibility(View.GONE);
-            setStatus("A descarregar...");
+            setStatus("");
             return;
         }
         executor.execute(() -> {

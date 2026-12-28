@@ -214,9 +214,8 @@ public class DownloadReceiver extends BroadcastReceiver {
                 }
                 manager.remove(finishedId);
                 notify(context, "Não consegui guardar o vídeo",
-                        "Autoriza o acesso a todo o armazenamento "
-                                + "para guardar em "
-                                + StoragePaths.VIDEO_LABEL + ".");
+                        "Abre a app e deixa-a aceder aos ficheiros "
+                                + "do telemóvel para o poder guardar.");
                 prefs.edit().remove("queue_candidates").apply();
                 return;
             }

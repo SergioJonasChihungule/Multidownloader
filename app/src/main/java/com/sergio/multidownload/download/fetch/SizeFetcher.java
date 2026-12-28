@@ -22,6 +22,14 @@ public final class SizeFetcher {
 
     public static volatile String cachedUrl;
 
+    // Ultimo link cuja pagina abriu e nao tinha video.
+    private static volatile String noVideoKey;
+
+    public static boolean hasNoVideo(String url) {
+        String key = UrlUtils.canonicalSizesKey(url);
+        return key != null && key.equals(noVideoKey);
+    }
+
     public static volatile String cachedTitle;
 
     public static volatile long cachedDuration;
@@ -412,6 +420,7 @@ public final class SizeFetcher {
             }
             return;
         }
+        if (key != null && key.equals(noVideoKey)) noVideoKey = null;
         // 1) Duracao primeiro (rapida, em paralelo): o dialogo
         // mostra logo a opcao de trecho se passar de 4 min.
         // Arranca antes da thread dos tamanhos e nao a espera.
@@ -690,6 +699,9 @@ public final class SizeFetcher {
                 // nunca os do video anterior.
                 cachedUrl = key;
             } catch (Exception ignored) {
+                if (VideoLinks.saysNoVideo(ignored.getMessage())) {
+                    noVideoKey = key;
+                }
                 Quiet.note(ignored);
             } finally {
                 // Cookies da sessao nao ficam no cache depois do uso.

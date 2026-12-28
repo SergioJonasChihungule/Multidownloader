@@ -1,6 +1,7 @@
 package com.sergio.multidownload.ui.home;
 
 import com.sergio.multidownload.download.fetch.LinkResolver;
+import com.sergio.multidownload.download.fetch.VideoLinks;
 import com.sergio.multidownload.utils.Quiet;
 
 import android.content.ClipData;
@@ -11,7 +12,7 @@ import android.content.SharedPreferences;
 import android.os.Handler;
 import android.view.textclassifier.TextClassifier;
 
-/** Link que esteja na area de transferencia, para o campo do
+/** Link de video que esteja na area de transferencia, para o campo do
  *  Inicio o sugerir.
  *
  *  Ler o texto copiado mostra o aviso «colou da area de
@@ -129,7 +130,10 @@ final class ClipboardLink {
         ClipData clip = clipboard.getPrimaryClip();
         if (clip == null || clip.getItemCount() == 0) return null;
         CharSequence text = clip.getItemAt(0).coerceToText(context);
-        return LinkResolver.extractUrl(
+        String url = LinkResolver.extractUrl(
                 text == null ? null : text.toString());
+        // So se sugere o que e de certeza um video.
+        return VideoLinks.check(url) == VideoLinks.Kind.VIDEO
+                ? url : null;
     }
 }

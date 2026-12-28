@@ -210,23 +210,7 @@ public class MainActivity extends Activity {
                 && !android.os.Environment.isExternalStorageManager()
                 && !preferences.getBoolean("all_files_asked", false)) {
             preferences.edit().putBoolean("all_files_asked", true).apply();
-            new android.app.AlertDialog.Builder(this)
-                    .setTitle("Acesso ao armazenamento")
-                    .setMessage("Para guardar em MultiDownloader/audio, "
-                            + "MultiDownloader/vídeo, MultiDownloader/status e "
-                            + "o Cofre em MultiDownloader/.private na raiz "
-                            + "do armazenamento, autoriza o acesso "
-                            + "a todo o armazenamento interno.")
-                    .setPositiveButton("Autorizar", (d, w) -> {
-                        Intent intent = new Intent(
-                                android.provider.Settings
-                                        .ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                                android.net.Uri.parse("package:"
-                                        + getPackageName()));
-                        startActivity(intent);
-                    })
-                    .setNegativeButton("Agora não", null)
-                    .show();
+            StorageAccessGate.ask(this, this::toast, () -> { });
         }
         home.startProgressLoop();
         if (!handleCompletedNotification(getIntent())) {

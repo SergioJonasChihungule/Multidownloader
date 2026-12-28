@@ -97,9 +97,9 @@ public final class StoragePaths {
 
     public static File ensure(File dir) throws IOException {
         if (!hasAccess()) {
-            throw new IOException("Autoriza o acesso a todo o "
-                    + "armazenamento interno para guardar em "
-                    + "MultiDownloader.");
+            throw new IOException("Preciso que me deixes aceder "
+                    + "aos ficheiros do telemóvel para poder "
+                    + "guardar.");
         }
         if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) {
             throw new IOException("Não consegui criar a pasta "

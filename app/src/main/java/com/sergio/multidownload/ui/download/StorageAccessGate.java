@@ -1,18 +1,17 @@
 package com.sergio.multidownload.ui.download;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 
-/** Pedido de acesso a todo o armazenamento antes de
- *  descarregar. Extraido de MainActivity sem mudar
- *  comportamento. */
+import com.sergio.multidownload.R;
+
+/** Pedido de acesso aos ficheiros do telemovel, com o mesmo
+ *  texto em toda a app. */
 public final class StorageAccessGate {
 
     private StorageAccessGate() { }
 
-    /** Pasta final na raiz exige todo o armazenamento; pacote
-     *  novo comeca sem ele. Pedir ANTES de descarregar, nao
-     *  falhar no «A guardar» depois de gastar os dados. */
     /** Pasta final na raiz exige todo o armazenamento; pacote
      *  novo comeca sem ele. Pedir ANTES de descarregar, nao
      *  falhar no «A guardar» depois de gastar os dados. */
@@ -23,15 +22,18 @@ public final class StorageAccessGate {
             proceed.run();
             return true;
         }
-        new android.app.AlertDialog.Builder(activity)
-                .setTitle("Acesso ao armazenamento")
-                .setMessage("Para guardar em MultiDownloader/audio, "
-                        + "MultiDownloader/vídeo, MultiDownloader/status e "
-                        + "o Cofre em MultiDownloader/.private na raiz "
-                        + "do armazenamento, autoriza o acesso "
-                        + "a todo o armazenamento interno. Sem isto o "
-                        + "download não arranca.")
-                .setPositiveButton("Autorizar", (d, w) -> {
+        ask(activity, toast, () -> { });
+        return false;
+    }
+
+    /** onClose: depois de fechado, com ou sem autorizacao. */
+    public static void ask(Activity activity,
+            java.util.function.Consumer<String> toast,
+            Runnable onClose) {
+        new AlertDialog.Builder(activity)
+                .setTitle(R.string.storage_ask_title)
+                .setMessage(R.string.storage_ask_message)
+                .setPositiveButton(R.string.storage_ask_yes, (d, w) -> {
                     try {
                         activity.startActivity(new Intent(
                                 android.provider.Settings
@@ -39,12 +41,12 @@ public final class StorageAccessGate {
                                 android.net.Uri.parse("package:"
                                         + activity.getPackageName())));
                     } catch (Exception e) {
-                        toast.accept("Abre Definições > Apps > MultiDownloader "
-                                + "> Acesso a todos os ficheiros.");
+                        toast.accept(activity.getString(
+                                R.string.storage_ask_manual));
                     }
                 })
-                .setNegativeButton("Agora não", null)
+                .setNegativeButton(R.string.storage_ask_no, null)
+                .setOnDismissListener(d -> onClose.run())
                 .show();
-        return false;
     }
 }

@@ -153,10 +153,9 @@ public final class DownloadEngine {
                 // parciais no finally: volta a Pausado intacto.
                 keepPartials = job.restored
                         || FileUtils.partialBytes(job.dir) > 0;
-                throw new Exception("Falta autorizar o acesso a "
-                        + "todo o armazenamento interno para guardar "
-                        + "em MultiDownloader. Abre a app e autoriza; "
-                        + "depois usa Repetir.");
+                throw new Exception("Falta deixares-me aceder aos "
+                        + "ficheiros do telemóvel. Abre a app, "
+                        + "autoriza e toca em Repetir.");
             }
             // Trecho de live com stream do dialogo: o
             // primeiro byte nao espera por init do

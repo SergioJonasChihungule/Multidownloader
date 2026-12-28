@@ -4,7 +4,11 @@
 
 - **Início** com um só campo: texto pesquisa vídeos, um link vai para o
   download (o botão amarelo passa de lupa a seta de descarregar). Um
-  link copiado aparece como sugestão (autocomplete) por baixo do campo.
+  link de vídeo copiado aparece como sugestão (autocomplete) por baixo do campo.
+- Link que não é de um vídeo (perfil, página inicial, foto, documento):
+  a app avisa em vez de tentar descarregar, e não o sugere.
+- Pedido de acesso aos ficheiros reescrito, igual em toda a app e sem
+  caminhos de pastas.
 - Pesquisa de vídeos no **Início**: os resultados aparecem como no YouTube
   (capa grande com a duração, canal, título, visualizações e data), cada um
   com o botão **Descarregar**, que abre o diálogo de qualidade/áudio/trecho

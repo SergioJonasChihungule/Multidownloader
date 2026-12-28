@@ -1,10 +1,11 @@
 package com.sergio.multidownload.ui;
 
-import com.sergio.multidownload.utils.Quiet;
+import com.sergio.multidownload.download.fetch.VideoLinks;
 import com.sergio.multidownload.ui.download.DownloadOptionsDialog;
+import com.sergio.multidownload.ui.download.NotVideoDialog;
+import com.sergio.multidownload.ui.download.StorageAccessGate;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Toast;
@@ -33,29 +34,15 @@ public class ShareActivity extends Activity {
             finish();
             return;
         }
+        if (VideoLinks.check(url) == VideoLinks.Kind.NOT_VIDEO) {
+            NotVideoDialog.show(this, url, this::finish);
+            return;
+        }
         if (!android.os.Environment.isExternalStorageManager()) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Acesso ao armazenamento")
-                    .setMessage("Para guardar em MultiDownloader na "
-                            + "raiz do armazenamento, autoriza o acesso "
-                            + "a todo o armazenamento interno. Sem isto "
-                            + "o download não arranca.")
-                    .setPositiveButton("Autorizar", (d, w) -> {
-                        try {
-                            startActivity(new Intent(
-                                    android.provider.Settings
-                                            .ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                                    android.net.Uri.parse("package:"
-                                            + getPackageName())));
-                        } catch (Exception ignored) {
-                            Quiet.note(ignored);
-                        }
-                        finish();
-                    })
-                    .setNegativeButton("Agora não",
-                            (d, w) -> finish())
-                    .setOnCancelListener(d -> finish())
-                    .show();
+            StorageAccessGate.ask(this,
+                    text -> Toast.makeText(this, text,
+                            Toast.LENGTH_LONG).show(),
+                    this::finish);
             return;
         }
         showDialog(url);

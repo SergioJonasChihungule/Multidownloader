@@ -298,6 +298,13 @@ public final class DownloadOptionsDialog {
                 (qualities, videoBytes, audioBytes, mp3Bytes,
                         complete) -> {
                     if (!dialog.isShowing()) return;
+                    if (complete && SizeFetcher.hasNoVideo(url)) {
+                        finished[0] = true;
+                        dialog.dismiss();
+                        NotVideoDialog.show(activity, url,
+                                host::onCancel);
+                        return;
+                    }
                     long durSec =
                             SizeFetcher.durationSecondsFor(url);
                     if (durSec > 0) {
