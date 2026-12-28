@@ -24,7 +24,6 @@ public final class RecentsRenderer {
         View bindCard(org.json.JSONObject item);
         void bindPauseButton(View card, long itemId, String status);
         int dp(int value);
-        RecentsFilter filter();
     }
 
     private final Activity activity;
@@ -125,12 +124,6 @@ public final class RecentsRenderer {
             refresh();
             return;
         }
-        boolean any = !sorted.isEmpty();
-        host.filter().setAvailable(any);
-        // Depois de limpar os que foram para o Cofre. O que o
-        // filtro esconde tambem sai da selecao, mais abaixo:
-        // Eliminar nunca apanha o que nao se ve.
-        sorted.removeIf(item -> !host.filter().accepts(item));
         org.json.JSONArray list = new org.json.JSONArray();
         for (org.json.JSONObject item : sorted) {
             list.put(item);
@@ -267,8 +260,7 @@ public final class RecentsRenderer {
             host.selection().ids().clear();
             host.updateSelectionBar();
             TextView empty = new TextView(activity);
-            empty.setText(any ? R.string.recents_filter_none
-                    : R.string.recents_empty);
+            empty.setText(R.string.recents_empty);
             empty.setTextSize(15);
             empty.setTextColor(activity.getColor(R.color.text_secondary));
             empty.setPadding(0, host.dp(20), 0, 0);

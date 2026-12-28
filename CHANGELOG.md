@@ -10,9 +10,8 @@
 - **Janela flutuante** nos vídeos dos Recentes: botão no leitor, ou sair
   da app com o vídeo a tocar, e ele continua por cima das outras apps. O
   Cofre nunca flutua.
-- **Procurar nos Recentes** pelo título ou pelo site, com filtro Todos,
-  Vídeo e Áudio. Os Recentes guardam agora até 100 downloads terminados
-  (eram 30, a contar com os que estavam a decorrer).
+- Os Recentes guardam agora até 100 downloads terminados (eram 30, a
+  contar com os que estavam a decorrer).
 - **Copiar detalhes** no menu ⋮ de um download falhado: relatório completo
   do erro para enviar, sem cookies nem links assinados.
 - Passo de 1 s nos controlos de início e fim do trecho.

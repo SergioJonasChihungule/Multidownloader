@@ -91,7 +91,7 @@ navegador interno para usar a sessão do utilizador.
   `FLAG_SECURE`: captura permitida como fora do Cofre). Os áudios abrem no
   reprodutor de música. Não abre app exterior para reproduzir;
   partilhar continua pelo diálogo do sistema.
-- Nos **Recentes**: pesquisa por título ou site e filtro Todos/Vídeo/Áudio;
+- Nos **Recentes**:
   **janela flutuante** (picture-in-picture) nos vídeos, pelo botão do leitor
   ou ao sair da app com o vídeo a tocar, nunca no Cofre; e **Copiar
   detalhes** num download falhado, com o relatório do erro sem cookies nem

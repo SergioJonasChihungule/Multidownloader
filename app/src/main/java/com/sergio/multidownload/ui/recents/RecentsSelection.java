@@ -20,8 +20,6 @@ public final class RecentsSelection {
         void restoreBottomNav();
         LinearLayout bottomNav();
         boolean isMissing(org.json.JSONObject item);
-        /** Escondido pela pesquisa nao se pode selecionar. */
-        boolean isShown(org.json.JSONObject item);
         void invalidateAndRefresh();
         void deleteSelected();
         void removeSelected();
@@ -152,8 +150,7 @@ public final class RecentsSelection {
         for (int i = 0; i < all.length(); i++) {
             org.json.JSONObject item = all.optJSONObject(i);
             if (item != null && RecentsStatusText.isFinishedStatus(
-                    item.optString("status", ""))
-                    && host.isShown(item)) {
+                    item.optString("status", ""))) {
                 ids.add(item.optLong("id"));
             }
         }

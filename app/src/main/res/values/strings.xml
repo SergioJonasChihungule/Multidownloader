@@ -239,9 +239,6 @@
     <string name="menu_copy_error">Copiar detalhes</string>
     <string name="error_copied">Detalhes do erro copiados. Cola-os onde os quiseres enviar.</string>
     <string name="recents_empty">Ainda não há downloads. Cola um link e prime o botão amarelo.</string>
-    <string name="recents_filter_hint">Procurar nos Recentes</string>
-    <string name="recents_filter_all">Todos</string>
-    <string name="recents_filter_none">Nenhum download corresponde à pesquisa.</string>
     <string name="player_floating">Janela flutuante</string>
     <string name="player_floating_failed">O telemóvel não deixou abrir a janela flutuante. Nas Definições, permite «Imagem na imagem» ao MultiDownloader.</string>
     <string name="menu_cancel_pending">Cancelar todos os pendentes</string>
