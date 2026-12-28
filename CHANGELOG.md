@@ -2,6 +2,9 @@
 
 ## Por lançar
 
+- **Início** com um só campo: texto pesquisa vídeos, um link vai para o
+  download (o botão amarelo passa de lupa a seta de descarregar). Se
+  houver um link copiado, aparece a sugestão **Colar**.
 - Pesquisa de vídeos no **Início**: os resultados aparecem como no YouTube
   (capa grande com a duração, canal, título, visualizações e data), cada um
   com o botão **Descarregar**, que abre o diálogo de qualidade/áudio/trecho

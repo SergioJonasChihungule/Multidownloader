@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MultiDownloader</string>
-    <string name="link_label">Link do vídeo</string>
-    <string name="link_hint">https://www.facebook.com/...</string>
-    <string name="paste_link">Colar link</string>
     <string name="download">Descarregar</string>
     <string name="notice">Usa apenas para vídeos que tens direito de guardar. A app não contorna login, privacidade nem DRM.</string>
     <string name="nav_home">Início</string>
@@ -223,11 +220,14 @@
     <string name="vault_player_brightness">Brilho %1$d%%</string>
     <string name="vault_player_volume">Volume %1$d%%</string>
     <string name="paused_open_app_suffix">\u0020· limite diário do Android; abre a app para retomar</string>
-    <string name="video_search_hint">Pesquisar vídeos</string>
-    <string name="video_search_close">Fechar pesquisa</string>
-    <string name="video_search_empty">Escreve o que queres ver.</string>
+    <string name="video_search_hint">Pesquisar ou colar link</string>
+    <string name="video_search_close">Limpar</string>
+    <string name="video_search_empty">Escreve o que queres ver ou cola um link.</string>
     <string name="video_search_none">Sem resultados.</string>
     <string name="video_search_failed">Não consegui pesquisar. Verifica a ligação e tenta outra vez.</string>
     <string name="video_live">EM DIRETO</string>
     <string name="video_open">Ver vídeo: %1$s</string>
+    <string name="clipboard_link">Tens um link copiado</string>
+    <string name="clipboard_paste">Colar</string>
+    <string name="clipboard_no_link">Não encontrei um link no texto copiado.</string>
 </resources>

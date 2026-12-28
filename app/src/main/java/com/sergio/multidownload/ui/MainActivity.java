@@ -98,7 +98,7 @@ public class MainActivity extends Activity {
                     recents.showRecents();
                 }
                 @Override public void onLinkReceived() {
-                    videos.close();
+                    videos.closeResults();
                 }
             });
     // Video da pesquisa aberto no navegador: voltar regressa
@@ -119,8 +119,11 @@ public class MainActivity extends Activity {
                         @Override public void openRecents() {
                             onNavClicked(3);
                         }
-                        @Override public void onLink(String url) {
-                            home.downloadLink(url);
+                        @Override public void onLink() {
+                            home.startDownload();
+                        }
+                        @Override public void onPaste(String url) {
+                            home.pasteLink(url);
                         }
                         @Override public void toast(String text) {
                             MainActivity.this.toast(text);
@@ -270,6 +273,7 @@ public class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) videos.onWindowFocus();
         // Samsung/A26: a camada segura pode sobreviver ao
         // clearFlags feito na mesma frame em que o painel do
         // Cofre saiu; ao recuperar foco fora do Cofre, limpa
@@ -398,12 +402,12 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
         frame = findViewById(R.id.root_frame);
         homeScroll = findViewById(R.id.home_scroll);
-        home.bind(findViewById(R.id.link_input),
-                findViewById(R.id.download_button),
+        home.bind(findViewById(R.id.video_search_input),
+                findViewById(R.id.video_search_button),
                 findViewById(R.id.progress_bar),
                 findViewById(R.id.status_text),
                 findViewById(R.id.history_text), preferences);
-        videos.bind();
+        videos.bind(preferences);
         LinearLayout browserPanel = findViewById(R.id.browser_panel);
         TextView browserStatus = findViewById(R.id.browser_status);
         View shortcutsPanel = findViewById(R.id.shortcuts_panel);
@@ -443,10 +447,6 @@ public class MainActivity extends Activity {
                 findViewById(R.id.nav_recents)};
         nav.bind(bottomNav, navItems);
 
-        findViewById(R.id.paste_button)
-                .setOnClickListener(v -> home.pasteFromClipboard());
-        findViewById(R.id.download_button)
-                .setOnClickListener(v -> home.startDownload());
         // FAB só no navegador, quando há vídeo detetado.
         fab.setOnClickListener(v -> browser.downloadDetected());
         // Status Saver dentro do ecra Mais (plataformas).

@@ -5,11 +5,15 @@ import com.sergio.multidownload.download.fetch.LinkResolver;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Handler;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -17,8 +21,9 @@ import com.sergio.multidownload.R;
 
 import org.json.JSONObject;
 
-/** Pesquisa de videos no Inicio: enquanto esta aberta, os
- *  resultados ocupam o lugar do cartao do link. */
+/** Campo unico do Inicio: texto pesquisa videos, um link vai
+ *  para o download. Com a pesquisa aberta, os resultados ocupam
+ *  o resto do ecra. */
 public final class VideoSearchController {
 
     public interface Host {
@@ -26,7 +31,8 @@ public final class VideoSearchController {
         void openVideo(String url);
         void openRecents();
         /** Escreveram um link em vez de uma pesquisa. */
-        void onLink(String url);
+        void onLink();
+        void onPaste(String url);
         void toast(String text);
     }
 
@@ -35,8 +41,10 @@ public final class VideoSearchController {
     private final Host host;
     private final VideoSearch search;
     private final VideoAdapter adapter;
+    private final ClipboardLink clipboard;
     private EditText input;
     private View closeButton;
+    private ImageButton submitButton;
     private View homeContent;
     private View resultsPanel;
     private TextView status;
@@ -60,6 +68,16 @@ public final class VideoSearchController {
                 host.openRecents();
             }
         });
+        clipboard = new ClipboardLink(activity, handler,
+                new ClipboardLink.Host() {
+                    @Override public void onPaste(String url) {
+                        host.onPaste(url);
+                    }
+                    @Override public void onNoLink() {
+                        host.toast(activity.getString(
+                                R.string.clipboard_no_link));
+                    }
+                });
         search = new VideoSearch(activity, handler,
                 new VideoSearch.Listener() {
                     @Override public void onVideo(JSONObject video) {
@@ -71,7 +89,8 @@ public final class VideoSearchController {
                 });
     }
 
-    public void bind() {
+    public void bind(SharedPreferences preferences) {
+        clipboard.bind(preferences);
         input = activity.findViewById(R.id.video_search_input);
         closeButton = activity.findViewById(R.id.video_search_close);
         homeContent = activity.findViewById(R.id.home_scroll);
@@ -80,8 +99,17 @@ public final class VideoSearchController {
         results = activity.findViewById(R.id.video_results);
         results.setAdapter(adapter);
         closeButton.setOnClickListener(v -> close());
-        activity.findViewById(R.id.video_search_button)
-                .setOnClickListener(v -> submit());
+        submitButton = activity.findViewById(R.id.video_search_button);
+        submitButton.setOnClickListener(v -> submit());
+        input.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s,
+                    int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s,
+                    int start, int before, int count) { }
+            @Override public void afterTextChanged(Editable s) {
+                refreshButtons();
+            }
+        });
         input.setOnEditorActionListener((v, actionId, event) -> {
             // O Enter fisico chega duas vezes (premir e largar).
             if (event == null || event.getAction()
@@ -95,6 +123,20 @@ public final class VideoSearchController {
                 && resultsPanel.getVisibility() == View.VISIBLE;
     }
 
+    /** Lupa para pesquisar, seta de descarregar para um link. */
+    private void refreshButtons() {
+        boolean link = LinkResolver.extractUrl(
+                input.getText().toString()) != null;
+        submitButton.setImageResource(link
+                ? R.drawable.ic_download : R.drawable.ic_search);
+        submitButton.setContentDescription(activity.getString(
+                link ? R.string.download : R.string.music_search));
+        closeButton.setVisibility(input.length() > 0 || isOpen()
+                ? View.VISIBLE : View.GONE);
+    }
+
+    public void onWindowFocus() { clipboard.check(); }
+
     private void submit() {
         String query = input.getText().toString().trim();
         if (query.isEmpty()) {
@@ -102,16 +144,15 @@ public final class VideoSearchController {
             return;
         }
         hideKeyboard();
-        String url = LinkResolver.extractUrl(query);
-        if (url != null) {
-            close();
-            host.onLink(url);
+        if (LinkResolver.extractUrl(query) != null) {
+            closeResults();
+            host.onLink();
             return;
         }
         status.setVisibility(View.GONE);
         homeContent.setVisibility(View.GONE);
         resultsPanel.setVisibility(View.VISIBLE);
-        closeButton.setVisibility(View.VISIBLE);
+        refreshButtons();
         adapter.reset(true);
         results.setSelection(0);
         search.start(query);
@@ -133,17 +174,23 @@ public final class VideoSearchController {
     public void close() {
         if (input == null) return;
         input.setText("");
+        closeResults();
+    }
+
+    /** Fecha so os resultados: o texto do campo fica. */
+    public void closeResults() {
         if (!isOpen()) return;
         hideKeyboard();
         search.cancel();
         handler.removeCallbacks(downloadTick);
         adapter.reset(false);
         resultsPanel.setVisibility(View.GONE);
-        closeButton.setVisibility(View.GONE);
         homeContent.setVisibility(View.VISIBLE);
+        refreshButtons();
     }
 
     public void destroy() {
+        clipboard.destroy();
         search.cancel();
         handler.removeCallbacks(downloadTick);
     }

@@ -1,16 +1,12 @@
 package com.sergio.multidownload.ui.home;
 
 import android.app.Activity;
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Handler;
 import android.provider.MediaStore;
 import android.view.View;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -44,7 +40,7 @@ public final class HomeController {
     private final Host host;
     private final DownloadHistory history = new DownloadHistory();
     private EditText linkInput;
-    private Button downloadButton;
+    private View downloadButton;
     private ProgressBar progressBar;
     private TextView statusText;
     private TextView historyText;
@@ -59,7 +55,7 @@ public final class HomeController {
         this.host = host;
     }
 
-    public void bind(EditText linkInput, Button downloadButton,
+    public void bind(EditText linkInput, View downloadButton,
                      ProgressBar progressBar, TextView statusText,
                      TextView historyText,
                      SharedPreferences preferences) {
@@ -179,29 +175,15 @@ public final class HomeController {
         if (url != null) {
             host.onLinkReceived();
             linkInput.setText(url);
-            setStatus("Link recebido. Prime «Descarregar vídeo» quando estiveres pronto.");
+            setStatus("Link recebido. Prime o botão amarelo quando estiveres pronto.");
         }
     }
 
-    public void pasteFromClipboard() {
-        ClipboardManager clipboard =
-                (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
-        if (clipboard == null || !clipboard.hasPrimaryClip()) {
-            host.toast("A área de transferência está vazia.");
-            return;
-        }
-        ClipData clip = clipboard.getPrimaryClip();
-        if (clip == null || clip.getItemCount() == 0) {
-            host.toast("A área de transferência está vazia.");
-            return;
-        }
-        CharSequence text = clip.getItemAt(0).coerceToText(activity);
-        String url = LinkResolver.extractUrl(text == null ? null : text.toString());
-        if (url == null) {
-            host.toast("Não encontrei um link no texto copiado.");
-            return;
-        }
+    /** Link sugerido da area de transferencia e aceite. */
+    public void pasteLink(String url) {
+        host.onLinkReceived();
         linkInput.setText(url);
+        linkInput.setSelection(linkInput.length());
         setStatus("Link colado: " + LinkResolver.platformName(url));
     }
 
@@ -213,11 +195,6 @@ public final class HomeController {
         } catch (Exception e) {
             host.toast("Abre a Galeria e procura o álbum MultiDownloader.");
         }
-    }
-
-    public void downloadLink(String url) {
-        linkInput.setText(url);
-        startDownload();
     }
 
     public void startDownload() {
