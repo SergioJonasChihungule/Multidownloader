@@ -172,7 +172,8 @@ public final class PlaylistDialog {
     private void refresh() {
         List<JSONObject> chosen = chosen();
         status.setText(statusText(chosen));
-        all.setEnabled(!videos.isEmpty());
+        all.setVisibility(videos.isEmpty()
+                ? View.INVISIBLE : View.VISIBLE);
         all.setChecked(!videos.isEmpty()
                 && chosen.size() == videos.size());
         download.setText(chosen.isEmpty()
@@ -202,7 +203,7 @@ public final class PlaylistDialog {
             text.append(" · ").append(
                     FormatUtils.formatDuration(seconds));
         }
-        text.append(" · ").append(StorageSpace.label(activity));
+        text.append('\n').append(StorageSpace.label(activity));
         if (videos.size() >= VideoLister.MAX_PLAYLIST) {
             text.append('\n').append(activity.getString(
                     R.string.playlist_cut, videos.size()));

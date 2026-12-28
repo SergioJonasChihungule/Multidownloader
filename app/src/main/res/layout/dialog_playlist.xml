@@ -37,6 +37,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
+        android:buttonTint="@color/secondary"
         android:minHeight="48dp"
         android:text="@string/recents_select_all"
         android:textColor="@color/text_primary"

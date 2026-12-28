@@ -251,7 +251,7 @@
     <string name="playlist_failed">Não consegui abrir esta playlist. Verifica a ligação. Se for privada, inicia sessão no YouTube no ecrã Mais e tenta outra vez.</string>
     <string name="playlist_cut">Só mostro os primeiros %1$d vídeos.</string>
     <string name="playlist_format">Formato</string>
-    <string name="playlist_download">Descarregar %1$d</string>
+    <string name="playlist_download">Baixar %1$d</string>
     <plurals name="playlist_videos">
         <item quantity="one">%1$d vídeo</item>
         <item quantity="other">%1$d vídeos</item>

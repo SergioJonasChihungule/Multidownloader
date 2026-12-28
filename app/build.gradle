@@ -19,7 +19,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     // android.util.Log devolve o valor por omissao nos testes JVM.
-    testOptions { unitTests { returnDefaultValues = true; includeAndroidResources = true; all { testLogging { exceptionFormat = 'full'; showStandardStreams = true } } } }
+    testOptions { unitTests { returnDefaultValues = true } }
 }
 
 dependencies {
@@ -37,7 +37,6 @@ dependencies {
     // notificacao, ecra bloqueado e botoes dos auriculares.
     implementation 'androidx.media3:media3-session:1.8.0'
 
-    testImplementation 'org.robolectric:robolectric:4.14.1'
     testImplementation 'junit:junit:4.13.2'
     // O org.json do android.jar e so um esqueleto nos testes JVM.
     testImplementation 'org.json:json:20240303'
