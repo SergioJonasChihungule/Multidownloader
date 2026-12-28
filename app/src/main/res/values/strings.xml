@@ -10,6 +10,7 @@
     <string name="platforms">Plataformas</string>
     <string name="platforms_hint">Toca numa plataforma, inicia sessão uma vez (fica guardada), põe o vídeo a tocar e prime o botão amarelo quando ele aparecer.</string>
     <string name="recents_title">Recentes</string>
+    <string name="notification_done_group">Downloads terminados</string>
     <string name="download_options_title">O que queres baixar?</string>
     <string name="download_clip">Baixar só um trecho</string>
     <string name="download_complete">Completo</string>

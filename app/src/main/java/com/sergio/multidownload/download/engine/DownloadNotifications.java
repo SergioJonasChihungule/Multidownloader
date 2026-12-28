@@ -27,6 +27,11 @@ public final class DownloadNotifications {
 
     public static final int NOTIFICATION_ID = 4202;
 
+    // Terminados: grupo proprio. Sem ele, o Android junta-os num
+    // grupo dele, e tocar nesse grupo abria a app no Inicio.
+    private static final String DONE_GROUP = "terminados";
+    private static final int DONE_GROUP_ID = 4201;
+
     // Serializa progresso vs terminal: sem isto um callback
     // tardio publicava «A guardar...» indeterminado DEPOIS do
     // «Guardado» e a notificacao ficava bugada a animar.
@@ -106,7 +111,7 @@ public final class DownloadNotifications {
                     candidate.lastPercent, !candidate.downloading,
                     candidate.downloadId);
         }
-        jobNotifications.put(candidate.downloadId, notification);
+        remember(candidate.downloadId, notification);
         return candidate.downloadId;
     }
 
@@ -138,7 +143,7 @@ public final class DownloadNotifications {
      *  o cadeado. */
     private void postJobNotificationLocked(DownloadJob job,
                                            Notification notification) {
-        jobNotifications.put(job.downloadId, notification);
+        remember(job.downloadId, notification);
         Long chosen = chooseForegroundLocked();
         if (chosen != null && chosen == job.downloadId) {
             setForegroundLocked(job.downloadId, notification);
@@ -499,6 +504,7 @@ public final class DownloadNotifications {
                     .setOngoing(false)
                     .setProgress(0, 0, false)
                     .setOnlyAlertOnce(false)
+                    .setGroup(DONE_GROUP)
                     .setAutoCancel(true);
             jobNotifications.remove(downloadId);
             if (foregroundJobId == downloadId) {
@@ -515,9 +521,46 @@ public final class DownloadNotifications {
             if (s.notificationManager != null) {
                 s.notificationManager.notify(
                         jobNotificationId(downloadId), builder.build());
+                s.notificationManager.notify(DONE_GROUP_ID, doneGroup());
             }
             refreshSummaryNotificationLocked();
         }
+    }
+
+    /** Cabecalho dos terminados: so se ve com dois ou mais, e
+     *  tocar nele abre os Recentes. Quem toca som sao eles. */
+    private Notification doneGroup() {
+        return new Notification.Builder(s, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setContentTitle(s.getString(
+                        R.string.notification_done_group))
+                .setContentIntent(recentsIntent())
+                .setGroup(DONE_GROUP)
+                .setGroupSummary(true)
+                .setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
+                .setAutoCancel(true)
+                .build();
+    }
+
+    private void remember(long downloadId, Notification notification) {
+        if (jobNotifications.put(downloadId, notification) == null) {
+            dropEmptyDoneGroup(downloadId);
+        }
+    }
+
+    /** Repetir um download tira-o dos terminados: se era o unico,
+     *  o cabecalho ficava sozinho a vista. */
+    private void dropEmptyDoneGroup(long restartedId) {
+        if (s.notificationManager == null) return;
+        for (android.service.notification.StatusBarNotification shown
+                : s.notificationManager.getActiveNotifications()) {
+            if (DONE_GROUP.equals(shown.getNotification().getGroup())
+                    && shown.getId() != DONE_GROUP_ID
+                    && shown.getId() != jobNotificationId(restartedId)) {
+                return;
+            }
+        }
+        s.notificationManager.cancel(DONE_GROUP_ID);
     }
 
     /** Cancelar a notificacao de progresso de um job e fechar
