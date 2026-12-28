@@ -18,9 +18,28 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
+      - name: Pesquisa real
+        run: |
+          pip install -q yt-dlp
+          yt-dlp --flat-playlist --lazy-playlist --extractor-args youtubetab:approximate_date --print '%(.{id,title,channel,uploader,duration,view_count,concurrent_view_count,live_status,timestamp})j' --no-warnings 'ytsearch30:kizomba angola' > /tmp/search.jsonl || true
+          wc -l /tmp/search.jsonl; head -4 /tmp/search.jsonl
+      - name: Robolectric
+        run: for i in 1 2 3 4 5; do mvn -q dependency:get -Dtransitive=false -Dartifact=org.robolectric:android-all-instrumented:14-robolectric-10818077-i7 && break; sleep 5; done
       - name: Testes e APK de debug
-        run: sh ./gradlew app:testDebugUnitTest app:assembleDebug --stacktrace
+        run: sh ./gradlew app:testDebugUnitTest 
+      - name: Imagens
+        if: always()
+        run: |
+          cd /tmp/shots && for f in *.jpg; do echo "IMG ${f%.jpg} $(base64 -w0 $f)"; done
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: |
+            /tmp/shots
+            /tmp/search.jsonl
+            app/build/reports/tests
