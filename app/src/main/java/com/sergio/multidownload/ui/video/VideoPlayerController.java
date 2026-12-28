@@ -26,6 +26,7 @@ import com.sergio.multidownload.ui.player.PlayerControls;
 import com.sergio.multidownload.ui.player.PlayerFeedback;
 import com.sergio.multidownload.ui.player.PlayerFormat;
 import com.sergio.multidownload.ui.player.PlayerLevels;
+import com.sergio.multidownload.ui.player.SubtitlePlace;
 import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.video.SubtitleFiles;
 import com.sergio.multidownload.video.Video;
@@ -690,14 +691,16 @@ final class VideoPlayerController {
                 : store.subtitleSize());
     }
 
-    /** Por cima dos controlos quando eles estao no ecra. */
+    /** Ao fundo da imagem, e por cima dos controlos quando eles
+     *  estao no ecra. */
     private void placeSubtitle() {
         boolean covered = controls.isControlsVisible()
                 && !controls.isLocked() && !floating.isFloating();
         // So a folga das barras do sistema, sem a do proprio XML.
         int base = bottomBar.getPaddingBottom() - activity.dp(8);
-        subtitle.setTranslationY(covered
-                ? activity.dp(20) - bottomBar.getHeight() : -base);
+        subtitle.setTranslationY(SubtitlePlace.offset(panel, surface,
+                covered ? activity.dp(20) - bottomBar.getHeight()
+                        : -base));
     }
 
     /** Desde o Android 15 as barras do sistema sao transparentes:

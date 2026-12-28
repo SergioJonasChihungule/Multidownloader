@@ -11,15 +11,17 @@ import com.sergio.multidownload.utils.Quiet;
  *  com um botao para as ligar e desligar. */
 final class TimedSubtitles {
     private final View panel;
+    private final View surface;
     private final View bottomBar;
     private final TextView text;
     private final ImageButton button;
     private MediaPlayer player;
     private boolean on = true;
 
-    TimedSubtitles(View panel, View bottomBar, TextView text,
-                   ImageButton button) {
+    TimedSubtitles(View panel, View surface, View bottomBar,
+                   TextView text, ImageButton button) {
         this.panel = panel;
+        this.surface = surface;
         this.bottomBar = bottomBar;
         this.text = text;
         this.button = button;
@@ -71,14 +73,15 @@ final class TimedSubtitles {
         place();
     }
 
-    /** Por cima dos controlos quando eles estao no ecra; mais
-     *  pequenas na janela flutuante. */
+    /** Ao fundo da imagem, por cima dos controlos quando eles estao
+     *  no ecra; mais pequenas na janela flutuante. */
     void place() {
         if (text.getVisibility() != View.VISIBLE) return;
         float density = panel.getResources().getDisplayMetrics()
                 .density;
         text.setTextSize(panel.getHeight() < 300 * density ? 9 : 20);
-        text.setTranslationY(bottomBar.isShown()
-                ? 20 * density - bottomBar.getHeight() : 0);
+        text.setTranslationY(SubtitlePlace.offset(panel, surface,
+                bottomBar.isShown()
+                        ? 20 * density - bottomBar.getHeight() : 0));
     }
 }

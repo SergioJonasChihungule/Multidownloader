@@ -5,7 +5,8 @@
 - **Os vídeos vêm com legendas**, quando o site as tem: em português se
   houver, senão na língua original (também as automáticas do YouTube, sem
   as traduzidas). Ficam dentro do próprio ficheiro, aparecem sozinhas nos
-  leitores da app e desligam-se no botão das legendas. Num trecho vêm só
+  leitores da app, ao fundo da imagem também com o telemóvel ao alto, e
+  desligam-se no botão das legendas. Num trecho vêm só
   as falas desse trecho; os diretos ficam sem legendas.
 - **Sem Internet, os downloads esperam**: quando a ligação cai, os que
   estão em curso ficam «Aguardando pela ligação...» e continuam

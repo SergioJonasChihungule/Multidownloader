@@ -124,7 +124,7 @@ public final class VideoEngine {
                      ImageButton repeatButton, View bottomBar,
                      TextView subtitleText,
                      ImageButton subtitleButton) {
-        subtitles = new TimedSubtitles(panel, bottomBar,
+        subtitles = new TimedSubtitles(panel, surface, bottomBar,
                 subtitleText, subtitleButton);
         this.panel = panel;
         this.surface = surface;
