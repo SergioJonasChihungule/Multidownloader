@@ -43,7 +43,7 @@ public final class VideoSearchController {
     private final VideoSearch search;
     private final VideoAdapter adapter;
     private final ClipboardLink clipboard;
-    private final LinkSuggestions suggestions;
+    private LinkSuggestions suggestions;
     private AutoCompleteTextView input;
     private View closeButton;
     private ImageButton submitButton;
@@ -70,7 +70,6 @@ public final class VideoSearchController {
                 host.openRecents();
             }
         });
-        suggestions = new LinkSuggestions(activity);
         clipboard = new ClipboardLink(activity, handler,
                 new ClipboardLink.Host() {
                     @Override public boolean isHomeVisible() {
@@ -101,6 +100,9 @@ public final class VideoSearchController {
     public void bind(SharedPreferences preferences) {
         clipboard.bind(preferences);
         input = activity.findViewById(R.id.video_search_input);
+        // So aqui: antes do onCreate a Activity ainda nao tem
+        // LayoutInflater.
+        suggestions = new LinkSuggestions(activity);
         input.setAdapter(suggestions);
         input.setOnClickListener(v -> suggestLink());
         input.setOnFocusChangeListener((v, focused) -> {
