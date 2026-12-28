@@ -54,7 +54,10 @@ class H(http.server.SimpleHTTPRequestHandler):
             except OSError: pass
 threading.Thread(target=http.server.ThreadingHTTPServer(('',8000),H).serve_forever,daemon=True).start()
 adb('root'); time.sleep(3); adb('wait-for-device')
-say(adb('install','-g','-r','app/build/outputs/apk/debug/app-debug.apk').returncode)
+for k in range(8):
+    r=adb('install','-g','-r','app/build/outputs/apk/debug/app-debug.apk')
+    if r.returncode==0: break
+    say(r.stderr[-200:]); time.sleep(5)
 sh(f'appops set {P} MANAGE_EXTERNAL_STORAGE allow')
 UID=re.search(r'uid:(\d+)',sh(f'pm list packages -U {P}'))[1]
 def audio(tag):
