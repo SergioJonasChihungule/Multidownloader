@@ -2,6 +2,19 @@
 
 ## Por lançar
 
+- **Playlists inteiras** do YouTube e do YouTube Music: colar ou partilhar
+  o link de uma playlist mostra os vídeos dela (até 200), para escolher
+  quais e o formato e descarregar todos de uma vez. Um vídeo aberto a
+  partir de uma playlist também a oferece no diálogo de download. No menu
+  ⋮ de um pendente há «Cancelar todos os pendentes».
+- **Janela flutuante** nos vídeos dos Recentes: botão no leitor, ou sair
+  da app com o vídeo a tocar, e ele continua por cima das outras apps. O
+  Cofre nunca flutua.
+- **Procurar nos Recentes** pelo título ou pelo site, com filtro Todos,
+  Vídeo e Áudio. Os Recentes guardam agora até 100 downloads terminados
+  (eram 30, a contar com os que estavam a decorrer).
+- **Copiar detalhes** no menu ⋮ de um download falhado: relatório completo
+  do erro para enviar, sem cookies nem links assinados.
 - Passo de 1 s nos controlos de início e fim do trecho.
 - Tocar na notificação «Áudio guardado» abre e toca esse áudio no
   reprodutor de música, mesmo com um vídeo aberto (que se fecha).

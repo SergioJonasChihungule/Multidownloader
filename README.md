@@ -91,6 +91,15 @@ navegador interno para usar a sessão do utilizador.
   `FLAG_SECURE`: captura permitida como fora do Cofre). Os áudios abrem no
   reprodutor de música. Não abre app exterior para reproduzir;
   partilhar continua pelo diálogo do sistema.
+- Nos **Recentes**: pesquisa por título ou site e filtro Todos/Vídeo/Áudio;
+  **janela flutuante** (picture-in-picture) nos vídeos, pelo botão do leitor
+  ou ao sair da app com o vídeo a tocar, nunca no Cofre; e **Copiar
+  detalhes** num download falhado, com o relatório do erro sem cookies nem
+  links assinados.
+- **Playlists** do YouTube e do YouTube Music: o link de uma playlist (ou de
+  um vídeo aberto dentro dela) mostra até 200 vídeos para escolher, com um
+  formato para todos. Entram na fila e cada um só procura os metadados
+  quando chega a sua vez.
 - **Reprodutor de música** próprio, separado do leitor de vídeo (separador
   **Música**): biblioteca com todas as músicas do telemóvel (músicas,
   listas, álbuns, artistas, pastas; procura e ordenação) e o separador

@@ -13,6 +13,8 @@ public final class DownloadStore {
     private static final String PREFS = "multidownload";
     private static final String KEY = "downloads_json";
 
+    private static final int MAX_FINISHED = 100;
+
     private DownloadStore() {
     }
 
@@ -141,15 +143,11 @@ public final class DownloadStore {
             item.put("time", id);
             JSONArray next = new JSONArray();
             next.put(item);
-            // Limite de 30 so corta terminados: um ativo/pendente
-            // removido daqui acabava invisivel nos Recentes.
-            int active = 0;
-            for (int i = 0; i < list.length(); i++) {
-                org.json.JSONObject old = list.optJSONObject(i);
-                if (old != null && !isFinished(old.optString("status", "")))
-                    active++;
-            }
-            int finishedBudget = Math.max(0, 29 - active);
+            // O limite so corta terminados: um ativo/pendente
+            // removido daqui acabava invisivel nos Recentes. Os
+            // ativos nao contam: por uma playlist na fila nao pode
+            // apagar o que la estava.
+            int finishedBudget = MAX_FINISHED;
             for (int i = 0; i < list.length(); i++) {
                 org.json.JSONObject old = list.getJSONObject(i);
                 if (isFinished(old.optString("status", ""))) {

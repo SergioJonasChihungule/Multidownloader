@@ -8,6 +8,8 @@ import com.sergio.multidownload.download.engine.DownloadStarter;
 
 import com.sergio.multidownload.download.fetch.ClipPreviewFetcher;
 
+import com.sergio.multidownload.download.fetch.PlaylistLinks;
+
 import com.sergio.multidownload.download.fetch.SizeFetcher;
 
 import android.app.Activity;
@@ -275,6 +277,20 @@ public final class DownloadOptionsDialog {
                     dialog.dismiss();
                     host.onCancel();
                 });
+        // Video aberto a partir de uma playlist: pode-se passar a
+        // escolher dela, sem ir buscar o link da playlist.
+        String playlist = PlaylistLinks.playlistOf(url);
+        if (playlist != null && initialClip == null) {
+            View playlistView =
+                    view.findViewById(R.id.option_playlist);
+            playlistView.setVisibility(View.VISIBLE);
+            playlistView.setOnClickListener(v -> {
+                finished[0] = true;
+                dialog.dismiss();
+                PlaylistDialog.show(activity, playlist, afterStart,
+                        host);
+            });
+        }
         dialog.setOnCancelListener(d -> {
             if (!finished[0]) host.onCancel();
         });

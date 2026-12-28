@@ -236,4 +236,28 @@
     <string name="not_video_message">Não encontrei nenhum vídeo neste link (%1$s).\n\nAbre o vídeo que queres guardar, copia o link dele e cola-o aqui.</string>
     <string name="not_video_ok">Percebi</string>
     <string name="clip_preview_failed">Não consegui carregar a pré-visualização. Toca aqui para tentar outra vez. Podes baixar o trecho na mesma.</string>
+    <string name="menu_copy_error">Copiar detalhes</string>
+    <string name="error_copied">Detalhes do erro copiados. Cola-os onde os quiseres enviar.</string>
+    <string name="recents_empty">Ainda não há downloads. Cola um link e prime o botão amarelo.</string>
+    <string name="recents_filter_hint">Procurar nos Recentes</string>
+    <string name="recents_filter_all">Todos</string>
+    <string name="recents_filter_none">Nenhum download corresponde à pesquisa.</string>
+    <string name="player_floating">Janela flutuante</string>
+    <string name="player_floating_failed">O telemóvel não deixou abrir a janela flutuante. Nas Definições, permite «Imagem na imagem» ao MultiDownloader.</string>
+    <string name="menu_cancel_pending">Cancelar todos os pendentes</string>
+    <string name="playlist_title">Playlist</string>
+    <string name="playlist_open">Escolher vídeos desta playlist</string>
+    <string name="playlist_loading">A abrir a playlist…</string>
+    <string name="playlist_failed">Não consegui abrir esta playlist. Verifica a ligação. Se for privada, inicia sessão no YouTube no ecrã Mais e tenta outra vez.</string>
+    <string name="playlist_cut">Só mostro os primeiros %1$d vídeos.</string>
+    <string name="playlist_format">Formato</string>
+    <string name="playlist_download">Baixar %1$d</string>
+    <plurals name="playlist_videos">
+        <item quantity="one">%1$d vídeo</item>
+        <item quantity="other">%1$d vídeos</item>
+    </plurals>
+    <plurals name="playlist_started">
+        <item quantity="one">%1$d download posto na fila.</item>
+        <item quantity="other">%1$d downloads postos na fila.</item>
+    </plurals>
 </resources>

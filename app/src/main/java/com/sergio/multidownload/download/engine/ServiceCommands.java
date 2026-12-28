@@ -39,6 +39,12 @@ public final class ServiceCommands {
         }
         if ("prioritize".equals(action)) return prioritize(intent);
         if ("cancel".equals(action)) return cancel(intent);
+        if ("cancel_pending".equals(action)) {
+            return inBackground(this::cancelPending);
+        }
+        if ("playlist".equals(action)) {
+            return inBackground(() -> startPlaylist(intent));
+        }
         return startDownload(intent);
     }
 
@@ -58,6 +64,61 @@ public final class ServiceCommands {
         if (s.activeJobs.get() <= 0) {
             s.notifications.stopForegroundAndClearSummary();
             s.stopSelf();
+        }
+    }
+
+    /** Muitos downloads de uma vez: cada um escreve no registo, e
+     *  dezenas seguidos prendiam o ecra. O servico conta com mais
+     *  um trabalho ate acabar, para nao parar a meio. */
+    private int inBackground(Runnable work) {
+        enterForeground();
+        s.activeJobs.incrementAndGet();
+        new Thread(() -> {
+            try {
+                work.run();
+            } finally {
+                s.activeJobs.decrementAndGet();
+                stopIfIdle();
+            }
+        }, "download-batch").start();
+        return Service.START_NOT_STICKY;
+    }
+
+    private void startPlaylist(Intent playlist) {
+        org.json.JSONArray items;
+        try {
+            items = new org.json.JSONArray(
+                    playlist.getStringExtra("items"));
+        } catch (Exception e) {
+            Quiet.note(e);
+            return;
+        }
+        for (int i = 0; i < items.length(); i++) {
+            org.json.JSONArray item = items.optJSONArray(i);
+            if (item == null) continue;
+            Intent one = new Intent(playlist);
+            one.removeExtra("items");
+            one.putExtra("url", "https://www.youtube.com/watch?v="
+                    + item.optString(0));
+            one.putExtra("known_title", item.optString(1));
+            one.putExtra("known_duration", item.optLong(2));
+            startDownload(one);
+        }
+    }
+
+    /** Do ultimo da fila para o primeiro: nenhum chega a comecar
+     *  por se ter cancelado o que estava a frente. */
+    private void cancelPending() {
+        org.json.JSONArray list = DownloadStore.read(s);
+        for (int i = 0; i < list.length(); i++) {
+            org.json.JSONObject item = list.optJSONObject(i);
+            if (item == null) continue;
+            long id = item.optLong("id");
+            if (!DownloadStore.statusOf(s, id)
+                    .startsWith("Pendente")) continue;
+            Intent one = new Intent();
+            one.putExtra("cancel_id", id);
+            cancel(one);
         }
     }
 
@@ -190,6 +251,11 @@ public final class ServiceCommands {
                         }
                     }
                     YtDlpService.cancelledTokens.remove(token);
+                    // Sem thread que o limpe no fim.
+                    if (queued.cookieFile != null) {
+                        queued.cookieFile.delete();
+                    }
+                    s.jobPaths.deleteJobDir(queued.dir);
                     s.activeJobs.decrementAndGet();
                     break;
                 }
@@ -764,7 +830,12 @@ public final class ServiceCommands {
                                     .download.clip.LiveStreamCache
                                     .hasFresh(url));
             Runnable metadataStarter = () -> startMetadata(job);
-            if (liveClip) {
+            if ("playlist".equals(intent.getAction())) {
+                // Dezenas de extraccoes ao mesmo tempo paravam o
+                // telemovel: cada um busca as suas quando chegar a
+                // sua vez.
+                job.metadataStarter = metadataStarter;
+            } else if (liveClip) {
                 job.metadataStarter = metadataStarter;
                 android.util.Log.i("MultiDownloader",
                         "trecho live: metadados adiados "

@@ -1,5 +1,6 @@
 package com.sergio.multidownload.ui.home;
 
+import com.sergio.multidownload.download.engine.ErrorReport;
 import com.sergio.multidownload.download.fetch.LinkResolver;
 import com.sergio.multidownload.download.fetch.VideoLinks;
 import com.sergio.multidownload.utils.Quiet;
@@ -108,6 +109,9 @@ final class ClipboardLink {
 
     private boolean mayHaveLink(ClipDescription description) {
         if (!description.hasMimeType("text/*")) return false;
+        if (description.getLabel() != null
+                && ErrorReport.CLIP_LABEL.contentEquals(
+                        description.getLabel())) return false;
         int status = description.getClassificationStatus();
         if (status == ClipDescription.CLASSIFICATION_COMPLETE) {
             return description.getConfidenceScore(
@@ -132,8 +136,9 @@ final class ClipboardLink {
         CharSequence text = clip.getItemAt(0).coerceToText(context);
         String url = LinkResolver.extractUrl(
                 text == null ? null : text.toString());
-        // So se sugere o que e de certeza um video.
-        return VideoLinks.check(url) == VideoLinks.Kind.VIDEO
-                ? url : null;
+        // So se sugere o que e de certeza um video ou playlist.
+        VideoLinks.Kind kind = VideoLinks.check(url);
+        return kind == VideoLinks.Kind.VIDEO
+                || kind == VideoLinks.Kind.PLAYLIST ? url : null;
     }
 }

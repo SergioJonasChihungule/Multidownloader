@@ -29,6 +29,7 @@ public final class HomeController {
         boolean ensureStorageAccess(Runnable proceed);
         void showDownloadOptions(String url, String cookies,
                                  Runnable afterStart);
+        void showPlaylist(String url);
         void openBrowser(String url);
         void toast(String text);
         void onOpenRecents();
@@ -212,6 +213,11 @@ public final class HomeController {
             return;
         }
         if (!host.ensureStorageAccess(() -> { })) return;
+        if (VideoLinks.check(url) == VideoLinks.Kind.PLAYLIST) {
+            setStatus("");
+            host.showPlaylist(url);
+            return;
+        }
         busy = true;
         downloadButton.setEnabled(false);
         progressBar.setVisibility(View.VISIBLE);

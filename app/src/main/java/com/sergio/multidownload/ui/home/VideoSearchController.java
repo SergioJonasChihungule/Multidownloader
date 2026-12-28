@@ -2,6 +2,7 @@ package com.sergio.multidownload.ui.home;
 
 import com.sergio.multidownload.data.DownloadStore;
 import com.sergio.multidownload.download.fetch.LinkResolver;
+import com.sergio.multidownload.download.fetch.VideoLister;
 
 import android.app.Activity;
 import android.content.Context;
@@ -40,7 +41,7 @@ public final class VideoSearchController {
     private final Activity activity;
     private final Handler handler;
     private final Host host;
-    private final VideoSearch search;
+    private final VideoLister search;
     private final VideoAdapter adapter;
     private final ClipboardLink clipboard;
     private LinkSuggestions suggestions;
@@ -86,8 +87,8 @@ public final class VideoSearchController {
                         }
                     }
                 });
-        search = new VideoSearch(activity, handler,
-                new VideoSearch.Listener() {
+        search = new VideoLister(activity, handler,
+                new VideoLister.Listener() {
                     @Override public void onVideo(JSONObject video) {
                         adapter.add(video);
                     }
@@ -185,7 +186,7 @@ public final class VideoSearchController {
         refreshButtons();
         adapter.reset(true);
         results.setSelection(0);
-        search.start(query);
+        search.search(query);
         shownVersion = -1;
         handler.removeCallbacks(downloadTick);
         handler.post(downloadTick);

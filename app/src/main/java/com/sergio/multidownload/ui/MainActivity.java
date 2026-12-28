@@ -34,6 +34,7 @@ import com.sergio.multidownload.ui.browser.BrowserController;
 import com.sergio.multidownload.ui.browser.MediaRanker;
 import com.sergio.multidownload.ui.browser.PlatformShortcuts;
 import com.sergio.multidownload.ui.download.DownloadOptionsDialog;
+import com.sergio.multidownload.ui.download.PlaylistDialog;
 import com.sergio.multidownload.ui.download.StorageAccessGate;
 import com.sergio.multidownload.ui.home.HomeController;
 import com.sergio.multidownload.ui.home.VideoSearchController;
@@ -87,6 +88,10 @@ public class MainActivity extends Activity {
                         Runnable afterStart) {
                     MainActivity.this.showDownloadOptions(
                             url, cookies, afterStart);
+                }
+                @Override public void showPlaylist(String url) {
+                    PlaylistDialog.show(MainActivity.this, url,
+                            () -> onNavClicked(3), downloadHost());
                 }
                 @Override public void openBrowser(String url) {
                     browser.open(url);
@@ -270,6 +275,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
+        cofre.onActivityStop();
         music.onStop();
         super.onStop();
     }
@@ -303,6 +309,14 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().flush();
         cofre.onActivityPause();
         super.onPause();
+    }
+
+    /** Janela flutuante do video dos Recentes. */
+    @Override
+    public void onPictureInPictureModeChanged(boolean floating,
+            android.content.res.Configuration newConfig) {
+        super.onPictureInPictureModeChanged(floating, newConfig);
+        cofre.onFloatingModeChanged(floating);
     }
 
     @Override
@@ -395,16 +409,19 @@ public class MainActivity extends Activity {
     private void showDownloadOptions(String url, String cookies,
                                      Runnable afterStart) {
         DownloadOptionsDialog.show(this, url, cookies, afterStart,
-                new DownloadOptionsDialog.Host() {
-                    @Override public boolean ensureStorageAccess(
-                            Runnable proceed) {
-                        return MainActivity.this
-                                .ensureStorageAccess(proceed);
-                    }
-                    @Override public void toast(String text) {
-                        MainActivity.this.toast(text);
-                    }
-                });
+                downloadHost());
+    }
+
+    private DownloadOptionsDialog.Host downloadHost() {
+        return new DownloadOptionsDialog.Host() {
+            @Override public boolean ensureStorageAccess(
+                    Runnable proceed) {
+                return MainActivity.this.ensureStorageAccess(proceed);
+            }
+            @Override public void toast(String text) {
+                MainActivity.this.toast(text);
+            }
+        };
     }
 
 

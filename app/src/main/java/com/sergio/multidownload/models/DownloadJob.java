@@ -129,6 +129,23 @@ public final class DownloadJob {
     // de metadados nascia ao enfileirar e extraia/
     // sondava a competir com o arranque dos segmentos.
     public volatile Runnable metadataStarter;
+    // Para o relatorio de erro (ErrorReport): a primeira
+    // falha explica mais do que a da ultima tentativa.
+    public volatile Exception firstError;
+    private final StringBuilder phases = new StringBuilder();
+    public void addPhase(String phase, long ms) {
+        synchronized (phases) {
+            if (phases.length() > 600) return;
+            if (phases.length() > 0) phases.append(", ");
+            phases.append(phase).append(' ')
+                    .append(ms / 1000).append(" s");
+        }
+    }
+    public String phases() {
+        synchronized (phases) {
+            return phases.toString();
+        }
+    }
     private volatile boolean metadataStarterRan;
     public void startDeferredMetadata() {
         Runnable starter;

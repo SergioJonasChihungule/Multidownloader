@@ -1,4 +1,4 @@
-package com.sergio.multidownload.ui.home;
+package com.sergio.multidownload.download.fetch;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -6,10 +6,10 @@ import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
 
-public class VideoSearchTest {
+public class VideoListerTest {
 
     @Test public void readsVideoLine() {
-        org.json.JSONObject video = VideoSearch.parse(
+        org.json.JSONObject video = VideoLister.parse(
                 "{\"id\": \"abc\", \"title\": \"Um vídeo\", "
                         + "\"view_count\": 12, \"live_status\": null}");
         assertNotNull(video);
@@ -17,16 +17,23 @@ public class VideoSearchTest {
     }
 
     @Test public void ignoresOtherLines() {
-        assertNull(VideoSearch.parse(null));
-        assertNull(VideoSearch.parse("[download] Finished"));
-        assertNull(VideoSearch.parse("{\"id\": \"abc\""));
-        assertNull(VideoSearch.parse(
+        assertNull(VideoLister.parse(null));
+        assertNull(VideoLister.parse("[download] Finished"));
+        assertNull(VideoLister.parse("{\"id\": \"abc\""));
+        assertNull(VideoLister.parse(
                 "{\"id\": \"abc\", \"title\": null}"));
     }
 
     @Test public void ignoresUpcomingVideos() {
-        assertNull(VideoSearch.parse("{\"id\": \"abc\", "
+        assertNull(VideoLister.parse("{\"id\": \"abc\", "
                 + "\"title\": \"Estreia\", "
                 + "\"live_status\": \"is_upcoming\"}"));
+    }
+
+    @Test public void ignoresVideosRemovedFromPlaylist() {
+        assertNull(VideoLister.parse("{\"id\": \"abc\", "
+                + "\"title\": \"[Private video]\"}"));
+        assertNull(VideoLister.parse("{\"id\": \"abc\", "
+                + "\"title\": \"[Deleted video]\"}"));
     }
 }

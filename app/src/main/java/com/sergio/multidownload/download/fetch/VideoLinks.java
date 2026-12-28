@@ -12,6 +12,7 @@ public final class VideoLinks {
 
     public enum Kind {
         VIDEO,
+        PLAYLIST,
         /** Perfil, pagina inicial, foto, documento... */
         NOT_VIDEO,
         /** So abrindo se sabe: publicacoes, sites sem regra. */
@@ -44,7 +45,12 @@ public final class VideoLinks {
         }
         String[] p = parts.toArray(new String[0]);
         if (is(host, "youtu.be")) return video(p.length > 0);
-        if (is(host, "youtube.com")) return youtube(p, query);
+        if (is(host, "youtube.com")) {
+            Kind kind = youtube(p, query);
+            return kind == Kind.NOT_VIDEO
+                    && PlaylistLinks.playlistOf(url) != null
+                    ? Kind.PLAYLIST : kind;
+        }
         if (is(host, "fb.watch")) return video(p.length > 0);
         if (is(host, "facebook.com") || is(host, "fb.com")) {
             return facebook(host, p, query);
