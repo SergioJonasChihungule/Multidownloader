@@ -55,14 +55,14 @@ public class PageStreamTest {
             throws Exception {
         JSONObject info = new JSONObject(stream("a", 0).describe(
                 "{\"formats\":["
-                        + "{\"format_id\":\"800\",\"height\":360,"
+                        + "{\"format_id\":\"800\",\"height\":480,"
                         + "\"ext\":\"mp4\",\"protocol\":\"m3u8_native\"},"
                         + "{\"format_id\":\"2000\",\"height\":720,"
                         + "\"ext\":\"mp4\",\"protocol\":\"m3u8_native\"},"
                         + "{\"format_id\":\"som\",\"vcodec\":\"none\"}]}"));
         FormatLevels levels = new FormatLevels(info,
                 info.getJSONArray("formats"));
-        assertArrayEquals(new int[] {720, 360}, levels.allQualities);
+        assertArrayEquals(new int[] {720, 480}, levels.allQualities);
         assertFalse(info.getJSONArray("formats").getJSONObject(2)
                 .has("acodec"));
     }
