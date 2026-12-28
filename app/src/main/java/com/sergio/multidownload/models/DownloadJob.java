@@ -78,6 +78,9 @@ public final class DownloadJob {
     public volatile java.util.List<Integer> stoppedPids;
     public volatile boolean pauseKilled;
     public volatile String executePid;
+    // Trecho do Facebook pela reserva yt-dlp sem bytes novos
+    // durante demasiado tempo: processo morto, nao repetir.
+    public volatile boolean clipStalled;
     // Amostras (instante, bytes carregados mostrados) para a
     // velocidade real total numa janela movel de ~4s: delta
     // de bytes de TODAS as faixas / tempo da janela. Sem

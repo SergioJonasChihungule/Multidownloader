@@ -60,10 +60,15 @@ public final class ClipParallelDownloader {
                 infoFile.toPath()),
                 java.nio.charset.StandardCharsets.UTF_8);
         org.json.JSONObject info = new org.json.JSONObject(text);
-        if (com.sergio.multidownload.utils.LiveInfo.isLive(info)) {
-            if (UrlUtils.facebookVideoId(job.url) != null) {
-                job.facebookLiveClip = true;
-            }
+        boolean live = com.sergio.multidownload.utils.LiveInfo
+                .isLive(info);
+        if (com.sergio.multidownload.download.facebook
+                .FacebookFallback.isFacebookUrl(job.url)) {
+            // Tambem a false: live que entretanto acabou ja e
+            // um video normal e segue o caminho normal.
+            job.facebookLiveClip = live;
+        }
+        if (live) {
             // Live a decorrer: sem sidx nem faixas inteiras
             // (nunca acabam); segmentos HLS do intervalo.
             // Falhar aqui cai para o --download-sections.

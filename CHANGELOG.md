@@ -2,6 +2,12 @@
 
 ## Por lançar
 
+- Trecho de direto do Facebook preso em «A preparar»: o yt-dlp nunca diz
+  que um vídeo do Facebook é um direto, por isso a app tratava-o como vídeo
+  normal e o ffmpeg ficava à procura de segmentos sem acabar. O direto
+  passa a ser reconhecido pelos formatos e o trecho é descarregado pelos
+  segmentos. Se o Facebook não os entregar, aparece um erro em vez de
+  espera sem fim; 90 s sem dados novos também param o trecho.
 - Limite de 6 horas por dia do Android 15 para o serviço de downloads:
   em vez de a app fechar, os downloads ficam Pausados com os parciais
   guardados; abrir a app permite retomá-los.

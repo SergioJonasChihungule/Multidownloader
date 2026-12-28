@@ -38,13 +38,62 @@ public final class LiveInfo {
     public static boolean isLive(org.json.JSONObject info) {
         if (info == null) return false;
         if (info.optBoolean("is_live", false)) return true;
-        return "is_live".equals(info.optString("live_status", ""));
+        String status = info.optString("live_status", "");
+        if ("is_live".equals(status)) return true;
+        // Estado dito pelo extractor manda; so se adivinha
+        // quando ele nao diz nada.
+        if (!status.isEmpty() && !"null".equals(status)) {
+            return false;
+        }
+        return isFacebookLive(info);
+    }
+
+    /** O extractor do Facebook do yt-dlp nunca preenche
+     *  is_live/live_status: a live vinha como video normal,
+     *  a via dos segmentos nem arrancava e o trecho ia para
+     *  o --download-sections, que num manifesto de live
+     *  nunca acaba (preso em «A preparar»). O sinal esta nos
+     *  formatos: um video normal do Facebook e um ficheiro
+     *  por faixa (SegmentBase, no maximo um fragment); so a
+     *  live traz o manifesto partido em muitos segmentos. */
+    private static boolean isFacebookLive(
+            org.json.JSONObject info) {
+        org.json.JSONArray formats =
+                info.optJSONArray("formats");
+        if (formats == null) return false;
+        boolean facebook = info.optString("extractor_key", "")
+                .startsWith("Facebook");
+        for (int i = 0; i < formats.length(); i++) {
+            org.json.JSONObject f = formats.optJSONObject(i);
+            if (f == null || !f.optString("protocol", "")
+                    .startsWith("http_dash_segments")) {
+                continue;
+            }
+            org.json.JSONArray fragments =
+                    f.optJSONArray("fragments");
+            // Init + pelo menos dois segmentos.
+            if (fragments == null || fragments.length() < 3) {
+                continue;
+            }
+            if (facebook || f.optString("url", "")
+                    .contains(".fbcdn.net/")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Inicio da live (epoch s), 0 se nao se souber. */
     public static long startEpochSec(org.json.JSONObject info) {
         if (info == null) return 0;
         long now = System.currentTimeMillis() / 1000;
+        // Facebook: a duracao, quando vem, ja e o decorrido;
+        // o timestamp e a publicacao, que numa repeticao em
+        // segmentos pode ter dias.
+        double known = info.optDouble("duration", 0);
+        if (known > 0 && isFacebookLive(info)) {
+            return now - Math.round(known);
+        }
         long release = info.optLong("release_timestamp", 0);
         if (release > 0 && release <= now) return release;
         long stamp = info.optLong("timestamp", 0);
