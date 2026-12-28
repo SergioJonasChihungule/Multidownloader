@@ -2,6 +2,14 @@
 
 ## Por lançar
 
+- **Transição suave** a sério: a música seguinte começa enquanto a atual
+  ainda toca, durante os segundos escolhidos. Uma música escolhida à mão
+  começa logo com o volume normal.
+- A música nunca toca acelerada, a não ser que se mude a velocidade: saiu
+  a opção «Saltar silêncios», que encurtava as partes calmas, e os
+  efeitos de som só se ligam com o equalizador.
+- O menu ⋮ das músicas funciona em bibliotecas grandes (a barra de rolar
+  depressa apanhava os toques).
 - **Reprodutor de música** próprio: os áudios deixam de abrir no leitor de
   vídeo. Biblioteca com as músicas do telemóvel, listas, favoritas, letra
   sincronizada, fila, equalizador, temporizador, velocidade e transição

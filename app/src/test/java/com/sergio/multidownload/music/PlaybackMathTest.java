@@ -26,15 +26,20 @@ public class PlaybackMathTest {
     }
 
     @Test
-    public void transicaoSoNasPontas() {
-        assertEquals(0f, Fade.volume(0, 100_000, 4000), 0.001f);
-        assertEquals(0.5f, Fade.volume(2000, 100_000, 4000), 0.001f);
-        assertEquals(1f, Fade.volume(50_000, 100_000, 4000), 0.001f);
-        assertEquals(0.25f, Fade.volume(99_000, 100_000, 4000), 0.001f);
-        // Curta, sem duracao ou desligada: volume normal.
-        assertEquals(1f, Fade.volume(0, 10_000, 4000), 0.001f);
-        assertEquals(1f, Fade.volume(0, -1, 4000), 0.001f);
-        assertEquals(1f, Fade.volume(0, 100_000, 0), 0.001f);
+    public void transicaoSobrepoeAsDuas() {
+        assertEquals(10_000, Fade.overlapMs(10_000, 200_000, 180_000));
+        // Uma curta de cada lado, ou a seguinte sem duracao.
+        assertEquals(5_000, Fade.overlapMs(10_000, 200_000, 15_000));
+        assertEquals(4_000, Fade.overlapMs(10_000, 12_000, 200_000));
+        assertEquals(6_000, Fade.overlapMs(6_000, 200_000, -1));
+        assertEquals(0, Fade.overlapMs(0, 200_000, 200_000));
+        assertEquals(0f, Fade.in(0f), 0.001f);
+        assertEquals(1f, Fade.in(2f), 0.001f);
+        assertEquals(0f, Fade.out(1f), 0.001f);
+        for (float p = 0; p <= 1; p += 0.1f) {
+            assertEquals(1f, Fade.in(p) * Fade.in(p)
+                    + Fade.out(p) * Fade.out(p), 0.001f);
+        }
     }
 
     @Test

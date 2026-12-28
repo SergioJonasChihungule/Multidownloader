@@ -99,7 +99,8 @@ navegador interno para usar a sessão do utilizador.
   notificação, no ecrã bloqueado e nos auriculares; pausa em chamadas e ao
   tirar os auriculares. Ecrã «A tocar» no tema da app com capa, letra
   sincronizada, fila reordenável, aleatório, repetir, equalizador,
-  temporizador, velocidade, transição suave e saltar silêncios. Favoritas,
+  temporizador, velocidade e transição suave (as duas músicas
+  sobrepõem-se durante o tempo escolhido). Favoritas,
   listas próprias, mais tocadas e tocadas há pouco. Ao reabrir a app, a
   fila volta ao mesmo sítio.
 - Guarda na raiz do armazenamento interno:

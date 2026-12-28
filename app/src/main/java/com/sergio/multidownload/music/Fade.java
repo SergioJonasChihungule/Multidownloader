@@ -1,18 +1,27 @@
 package com.sergio.multidownload.music;
 
-/** Volume da transicao suave e do fim do temporizador. */
+/** Contas da transicao suave entre duas musicas. */
 public final class Fade {
     private Fade() { }
 
-    /** 0..1: sobe no inicio da musica e desce no fim. */
-    public static float volume(long positionMs, long durationMs,
-                               long fadeMs) {
-        // Musicas curtas (ou de duracao desconhecida): sem fade,
-        // senao passavam a maior parte do tempo baixas.
-        if (fadeMs <= 0 || durationMs < fadeMs * 4) return 1f;
-        float in = positionMs / (float) fadeMs;
-        float out = (durationMs - positionMs) / (float) fadeMs;
-        return clamp(Math.min(in, out));
+    /** Tempo em que as duas tocam juntas: o escolhido, ou menos
+     *  se uma delas for curta. */
+    public static long overlapMs(long chosenMs, long currentMs,
+                                 long nextMs) {
+        long shortest = nextMs > 0 ? Math.min(currentMs, nextMs)
+                : currentMs;
+        return Math.max(0, Math.min(chosenMs, shortest / 3));
+    }
+
+    /** Volume da que entra. Com o seno e o cosseno, a soma ouve-se
+     *  sempre a mesma altura (a meio, linear parecia baixar). */
+    public static float in(float progress) {
+        return (float) Math.sin(clamp(progress) * Math.PI / 2);
+    }
+
+    /** Volume da que sai. */
+    public static float out(float progress) {
+        return (float) Math.cos(clamp(progress) * Math.PI / 2);
     }
 
     public static float clamp(float value) {

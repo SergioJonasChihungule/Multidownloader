@@ -3,6 +3,7 @@ package com.sergio.multidownload.ui.music;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
+import android.widget.AbsListView;
 import android.widget.EditText;
 import android.widget.GridView;
 import android.widget.ImageButton;
@@ -32,6 +33,7 @@ final class LibraryController {
     static final int ARTISTS = 4;
     static final int FOLDERS = 5;
     private static final int AUTO_LIST_MAX = 100;
+    private static final int FAST_SCROLL_MS = 1500;
 
     private final MainActivity activity;
     private final MusicPlayback playback;
@@ -96,7 +98,22 @@ final class LibraryController {
         shuffle = activity.findViewById(R.id.library_shuffle);
         play = activity.findViewById(R.id.library_play);
         grid.setAdapter(adapter);
-        grid.setFastScrollEnabled(true);
+        // Parada, a barra de rolar depressa ficava por cima do ⋮ e
+        // apanhava-lhe os toques: so existe enquanto se rola.
+        Runnable hideBar = () -> grid.setFastScrollEnabled(false);
+        grid.setOnScrollListener(new AbsListView.OnScrollListener() {
+            @Override public void onScrollStateChanged(
+                    AbsListView list, int state) {
+                grid.removeCallbacks(hideBar);
+                if (state == SCROLL_STATE_IDLE) {
+                    grid.postDelayed(hideBar, FAST_SCROLL_MS);
+                } else {
+                    grid.setFastScrollEnabled(true);
+                }
+            }
+            @Override public void onScroll(AbsListView list,
+                    int first, int visible, int total) { }
+        });
         grid.setOnItemClickListener((list, view, position, id) ->
                 onRow(adapter.getItem(position), position));
         grid.setOnItemLongClickListener((list, view, position, id) -> {

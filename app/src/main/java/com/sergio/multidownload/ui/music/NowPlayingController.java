@@ -38,7 +38,6 @@ final class NowPlayingController {
     private static final float[] SPEEDS =
             {0.5f, 0.75f, 0.9f, 1f, 1.1f, 1.25f, 1.5f, 1.75f, 2f};
     private static final int MENU_FADE = 100;
-    private static final int MENU_SILENCE = 101;
     private static final int MENU_STOP = 102;
 
     private final MainActivity activity;
@@ -405,15 +404,10 @@ final class NowPlayingController {
         actions.addListItem(menu);
         actions.addFileItems(menu, track);
         menu.add(0, MENU_FADE, 2, R.string.music_fade);
-        menu.add(0, MENU_SILENCE, 2, R.string.music_skip_silence)
-                .setCheckable(true).setChecked(settings.skipSilence());
         menu.add(0, MENU_STOP, 2, R.string.music_stop);
         popup.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == MENU_FADE) {
                 showFade();
-            } else if (item.getItemId() == MENU_SILENCE) {
-                settings.setSkipSilence(!settings.skipSilence());
-                MusicService.refreshSettings();
             } else if (item.getItemId() == MENU_STOP) {
                 playback.stop();
             } else {

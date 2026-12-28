@@ -146,7 +146,8 @@
                 android:listSelector="@android:color/transparent"
                 android:numColumns="1"
                 android:paddingBottom="16dp"
-                android:scrollbarStyle="outsideOverlay" />
+                android:scrollbarStyle="outsideOverlay"
+                android:theme="@style/MusicList" />
 
             <LinearLayout
                 android:id="@+id/library_empty"

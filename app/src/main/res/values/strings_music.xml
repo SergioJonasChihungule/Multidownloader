@@ -117,6 +117,5 @@
         <item>6 segundos</item>
         <item>10 segundos</item>
     </string-array>
-    <string name="music_skip_silence">Saltar silêncios</string>
     <string name="music_stop">Parar e fechar</string>
 </resources>

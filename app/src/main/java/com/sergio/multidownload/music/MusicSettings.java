@@ -18,9 +18,6 @@ public final class MusicSettings {
     public int fadeSeconds() { return prefs.getInt("fade", 0); }
     public void setFadeSeconds(int value) { put("fade", value); }
 
-    public boolean skipSilence() { return prefs.getBoolean("skip_silence", false); }
-    public void setSkipSilence(boolean on) { put("skip_silence", on); }
-
     public int repeatMode() { return prefs.getInt("repeat", 0); }
     void setRepeatMode(int mode) { put("repeat", mode); }
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sem a calha, so o puxador da barra apanha toques, em vez de
+         toda a faixa da direita (onde estao os menus). -->
+    <style name="MusicList">
+        <item name="android:fastScrollTrackDrawable">@null</item>
+    </style>
+</resources>

@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 
 import androidx.annotation.OptIn;
 import androidx.media3.common.AudioAttributes;
@@ -59,6 +60,14 @@ public final class MusicService extends MediaSessionService {
             new SessionCommand(TOGGLE_FAVOURITE, Bundle.EMPTY);
     private static final int NOTIFICATION_ID = 7300;
     private static final long TICK_MS = 250;
+    // Durante a transicao o volume tem de mudar sem degraus.
+    private static final long FADE_TICK_MS = 30;
+    private static final long SAVE_MS = 10_000;
+    private static final AudioAttributes MUSIC =
+            new AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .build();
     private static final int MAX_ERRORS = 5;
 
     // UI e servico correm no mesmo processo e na mesma thread.
@@ -67,31 +76,40 @@ public final class MusicService extends MediaSessionService {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable favouriteChanged = this::updateButtons;
     private final Runnable saveQueue = this::saveQueue;
+    private final Events events = new Events();
     private MusicSettings settings;
     private MusicStore store;
     private ExoPlayer player;
     private MediaSession session;
     private AudioFx fx;
+    private Crossfader crossfader;
+    private int audioSession;
     private int errors;
     private long heardMs;
     private boolean counted;
-    private int ticks;
+    private long lastTick;
+    private long lastSave;
 
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
             onTick();
-            if (player.isPlaying()) handler.postDelayed(this, TICK_MS);
+            // A troca de leitor pode ja ter pedido outro.
+            handler.removeCallbacks(this);
+            if (player.isPlaying()) {
+                handler.postDelayed(this, crossfader.isRunning()
+                        ? FADE_TICK_MS : TICK_MS);
+            }
         }
     };
 
-    /** Equalizador, transicao, silencios ou temporizador mudaram. */
+    /** Equalizador, transicao ou temporizador mudaram. */
     public static void refreshSettings() {
         if (instance != null) instance.applySettings();
     }
 
     public static boolean equalizerSupported() {
-        return instance == null || instance.fx.supported();
+        return AudioFx.supported();
     }
 
     @Override
@@ -99,10 +117,11 @@ public final class MusicService extends MediaSessionService {
         super.onCreate();
         settings = new MusicSettings(this);
         store = MusicStore.get(this);
-        player = buildPlayer();
-        int audioSession = getSystemService(AudioManager.class)
+        audioSession = getSystemService(AudioManager.class)
                 .generateAudioSessionId();
-        player.setAudioSessionId(audioSession);
+        player = buildPlayer();
+        player.setAudioAttributes(MUSIC, true);
+        crossfader = new Crossfader(this::buildPlayer, this::swap);
         fx = new AudioFx(audioSession);
         List<MediaItem> queue = QueueStore.load(this);
         if (!queue.isEmpty()) {
@@ -112,7 +131,7 @@ public final class MusicService extends MediaSessionService {
                     settings.queuePosition());
         }
         player.setRepeatMode(settings.repeatMode());
-        player.addListener(new Events());
+        player.addListener(events);
 
         session = new MediaSession.Builder(this, player)
                 .setId("music")
@@ -135,6 +154,8 @@ public final class MusicService extends MediaSessionService {
         updateButtons();
     }
 
+    /** Sem pedir o foco do audio: so o pede quem estiver a ser
+     *  o leitor principal, senao um calava o outro. */
     private ExoPlayer buildPlayer() {
         // Musicas online: o endereco so se pede ao tocar (ou ao
         // preparar a seguinte), nao ao construir a fila.
@@ -149,15 +170,50 @@ public final class MusicService extends MediaSessionService {
                         new DefaultExtractorsFactory()
                                 .setConstantBitrateSeekingEnabled(true))
                         .setLoadErrorHandlingPolicy(new RetryPolicy());
-        return new ExoPlayer.Builder(this)
+        ExoPlayer built = new ExoPlayer.Builder(this)
                 .setMediaSourceFactory(sources)
-                .setAudioAttributes(new AudioAttributes.Builder()
-                        .setUsage(C.USAGE_MEDIA)
-                        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                        .build(), true)
+                .setAudioAttributes(MUSIC, false)
                 .setHandleAudioBecomingNoisy(true)
                 .setWakeMode(C.WAKE_MODE_NETWORK)
                 .build();
+        // A mesma sessao nos dois: o equalizador apanha ambos.
+        built.setAudioSessionId(audioSession);
+        return built;
+    }
+
+    /** A musica seguinte ja esta pronta no outro leitor: passa a
+     *  ser ele o principal, com a fila a volta dela. */
+    private void swap(ExoPlayer incoming, int index) {
+        ExoPlayer old = player;
+        List<MediaItem> queue = items();
+        old.removeListener(events);
+        // Primeiro larga o foco: perde-lo para o outro pausava-o.
+        old.setAudioAttributes(MUSIC, false);
+        incoming.setAudioAttributes(MUSIC, true);
+        incoming.setPlaybackParameters(old.getPlaybackParameters());
+        incoming.setRepeatMode(old.getRepeatMode());
+        incoming.addMediaItems(1, queue.subList(index + 1,
+                queue.size()));
+        incoming.addMediaItems(0, queue.subList(0, index));
+        player = incoming;
+        applySettings();
+        incoming.addListener(events);
+        incoming.play();
+        session.setPlayer(incoming);
+        // O que sai acaba a sua musica e mais nenhuma.
+        old.setRepeatMode(Player.REPEAT_MODE_OFF);
+        int current = old.getCurrentMediaItemIndex();
+        old.removeMediaItems(current + 1, old.getMediaItemCount());
+        old.removeMediaItems(0, current);
+        onNewTrack();
+    }
+
+    private void onNewTrack() {
+        heardMs = 0;
+        counted = false;
+        updateVolume();
+        updateButtons();
+        savePosition();
     }
 
     /** Endereco caducado: esquece-o e a repeticao extrai outro. */
@@ -202,6 +258,7 @@ public final class MusicService extends MediaSessionService {
         saveQueue();
         session.release();
         player.release();
+        crossfader.release();
         fx.release();
         super.onDestroy();
     }
@@ -210,31 +267,36 @@ public final class MusicService extends MediaSessionService {
 
     private void applySettings() {
         fx.apply(settings);
-        player.setSkipSilenceEnabled(settings.skipSilence());
         player.setPauseAtEndOfMediaItems(SleepTimer.isEndOfTrack());
         updateVolume();
     }
 
     private void updateVolume() {
-        float volume = Fade.volume(player.getCurrentPosition(),
-                player.getDuration(), settings.fadeSeconds() * 1000L);
-        long sleep = SleepTimer.remainingMs();
-        if (sleep > 0) {
-            volume *= Fade.clamp(sleep / (float) SleepTimer.FADE_MS);
-        }
+        float volume = crossfader.volume() * sleepVolume();
         if (Math.abs(player.getVolume() - volume) > 0.001f) {
             player.setVolume(volume);
         }
     }
 
+    private static float sleepVolume() {
+        long left = SleepTimer.remainingMs();
+        return left <= 0 ? 1f
+                : Fade.clamp(left / (float) SleepTimer.FADE_MS);
+    }
+
     private void onTick() {
+        long now = SystemClock.elapsedRealtime();
+        long passed = now - lastTick;
+        lastTick = now;
         if (SleepTimer.isDue()) {
             player.pause();
             SleepTimer.cancel();
             return;
         }
+        heardMs += passed;
+        crossfader.tick(player, SleepTimer.isEndOfTrack() ? 0
+                : settings.fadeSeconds() * 1000L, sleepVolume());
         updateVolume();
-        heardMs += TICK_MS;
         MediaItem item = player.getCurrentMediaItem();
         // Conta como ouvida com 30 s, ou metade se for curta.
         long needed = player.getDuration() > 0 ? Math.min(30_000,
@@ -243,22 +305,27 @@ public final class MusicService extends MediaSessionService {
             counted = true;
             store.played(Track.fromItem(item));
         }
-        if (++ticks % 40 == 0) savePosition();
+        if (now - lastSave >= SAVE_MS) savePosition();
     }
 
     private void savePosition() {
+        lastSave = SystemClock.elapsedRealtime();
         settings.setQueuePosition(player.getCurrentMediaItemIndex(),
                 player.getCurrentPosition());
     }
 
     private void saveQueue() {
         handler.removeCallbacks(saveQueue);
+        QueueStore.save(this, items());
+        savePosition();
+    }
+
+    private List<MediaItem> items() {
         List<MediaItem> items = new ArrayList<>();
         for (int i = 0; i < player.getMediaItemCount(); i++) {
             items.add(player.getMediaItemAt(i));
         }
-        QueueStore.save(this, items);
-        savePosition();
+        return items;
     }
 
     private final class Events implements Player.Listener {
@@ -269,8 +336,10 @@ public final class MusicService extends MediaSessionService {
                 errors = 0;
                 // Acabou com a musica em pausa: ja nao faz falta.
                 if (SleepTimer.isDue()) SleepTimer.cancel();
+                lastTick = SystemClock.elapsedRealtime();
                 handler.post(tick);
             } else {
+                crossfader.finish();
                 savePosition();
             }
         }
@@ -286,11 +355,18 @@ public final class MusicService extends MediaSessionService {
         @Override
         public void onMediaItemTransition(MediaItem item,
                                           int reason) {
-            heardMs = 0;
-            counted = false;
-            updateVolume();
-            updateButtons();
-            savePosition();
+            crossfader.finish();
+            onNewTrack();
+        }
+
+        @Override
+        public void onPositionDiscontinuity(
+                Player.PositionInfo from, Player.PositionInfo to,
+                int reason) {
+            if (reason == Player.DISCONTINUITY_REASON_SEEK) {
+                crossfader.finish();
+                updateVolume();
+            }
         }
 
         @Override
