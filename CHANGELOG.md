@@ -2,6 +2,16 @@
 
 ## Por lançar
 
+- Separador **Vídeo** com todos os vídeos do telemóvel: Todos, Por acabar e
+  Pastas, em grelha ou lista, com procura, ordenação, partilhar, detalhes e
+  eliminar. Os vídeos do Cofre não aparecem.
+- **Leitor de vídeo** novo nesse separador: retoma onde cada vídeo ficou;
+  legendas do próprio vídeo ou de um ficheiro (.srt, .vtt, .ass, e a que
+  tiver o nome do vídeo entra sozinha); escolha da faixa de áudio;
+  velocidade de 0,25× a 4×; zoom com dois dedos e ajuste da imagem; repetir
+  um trecho; avançar imagem a imagem; imagem do sítio ao arrastar a barra;
+  volume até 200%; capturar imagem; temporizador; ouvir só o som com o ecrã
+  desligado; janela flutuante.
 - Botões da notificação de download (Pausar, Retomar, Cancelar): a app
   deixava de responder com um download a correr. Já não esperam pelas
   gravações do progresso. Tocar na notificação mostra sempre os Recentes,

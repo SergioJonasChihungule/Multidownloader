@@ -255,12 +255,12 @@ public final class MusicLibrary {
         return ordered;
     }
 
-    static String plain(String text) {
+    public static String plain(String text) {
         return Normalizer.normalize(text, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
     }
 
-    private static Collator collator() {
+    public static Collator collator() {
         Collator collator = Collator.getInstance(
                 Locale.forLanguageTag("pt-PT"));
         collator.setStrength(Collator.PRIMARY);

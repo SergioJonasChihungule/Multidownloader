@@ -11,16 +11,18 @@ import com.sergio.multidownload.R;
 
 import java.util.function.IntConsumer;
 
-/** Separadores do ecra Musica. */
-final class MusicTabs {
+/** Separadores do topo dos ecras Musica e Video. */
+public final class MusicTabs {
     private final HorizontalScrollView scroll;
     private final LinearLayout row;
 
-    MusicTabs(Activity activity, IntConsumer onTab) {
-        scroll = activity.findViewById(R.id.music_tabs_scroll);
-        row = activity.findViewById(R.id.music_tabs);
+    /** scroll: tem dentro a fila onde os separadores entram. */
+    public MusicTabs(Activity activity, HorizontalScrollView scroll,
+                     int namesRes, IntConsumer onTab) {
+        this.scroll = scroll;
+        row = (LinearLayout) scroll.getChildAt(0);
         String[] names = activity.getResources().getStringArray(
-                R.array.music_tabs);
+                namesRes);
         for (int i = 0; i < names.length; i++) {
             final int tab = i;
             TextView chip = chip(activity, names[i]);
@@ -29,7 +31,7 @@ final class MusicTabs {
         }
     }
 
-    void select(int tab) {
+    public void select(int tab) {
         for (int i = 0; i < row.getChildCount(); i++) {
             select((TextView) row.getChildAt(i), i == tab);
         }

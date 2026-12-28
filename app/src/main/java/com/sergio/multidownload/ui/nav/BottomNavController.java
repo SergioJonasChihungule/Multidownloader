@@ -61,7 +61,8 @@ public final class BottomNavController {
             // Icone vetorial tingido com a mesma cor do rotulo.
             int[] navIcons = {R.drawable.ic_home,
                     R.drawable.ic_more_horiz,
-                    R.drawable.ic_music_note, R.drawable.ic_menu};
+                    R.drawable.ic_music_note, R.drawable.ic_menu,
+                    R.drawable.ic_video};
             android.graphics.drawable.Drawable icon =
                     activity.getDrawable(navIcons[i]);
             if (icon != null) {
@@ -74,7 +75,7 @@ public final class BottomNavController {
             navItems[i].setCompoundDrawables(null, icon, null, null);
             navItems[i].setTypeface(i == index
                     ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-            navItems[i].setTextSize(16);
+            navItems[i].setTextSize(14);
         }
     }
 
@@ -108,7 +109,8 @@ public final class BottomNavController {
                 R.drawable.ic_share, R.drawable.ic_lock};
         int[] colors = {R.color.error, R.color.nav_unselected,
                 R.color.nav_unselected, R.color.nav_selected};
-        for (int i = 0; i < navItems.length; i++) {
+        navItems[4].setVisibility(View.GONE);
+        for (int i = 0; i < actions.length; i++) {
             // So indisponiveis/eliminados selecionados: a
             // unica opcao e Remover (Eliminar/Partilhar/
             // Trancar escondidos). Mista: as 4, para os
@@ -161,6 +163,7 @@ public final class BottomNavController {
         int[] colors = {R.color.error, R.color.nav_selected};
         navItems[1].setVisibility(View.GONE);
         navItems[2].setVisibility(View.GONE);
+        navItems[4].setVisibility(View.GONE);
         for (int k = 0; k < slots.length; k++) {
             int i = slots[k];
             final Runnable action = actions[k];
@@ -203,7 +206,8 @@ public final class BottomNavController {
         selectionActive = false;
         selectionOwner = 0;
         int[] labels = {R.string.nav_home, R.string.nav_browser,
-                R.string.nav_music, R.string.nav_recents};
+                R.string.nav_music, R.string.nav_recents,
+                R.string.nav_videos};
         for (int i = 0; i < navItems.length; i++) {
             final int index = i;
             navItems[i].setVisibility(View.VISIBLE);

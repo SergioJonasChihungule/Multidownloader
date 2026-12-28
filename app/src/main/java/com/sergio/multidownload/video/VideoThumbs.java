@@ -1,0 +1,94 @@
+package com.sergio.multidownload.video;
+
+import android.content.ContentUris;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.media.ThumbnailUtils;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.MediaStore;
+import android.util.LruCache;
+import android.util.Size;
+import android.widget.ImageView;
+
+import com.sergio.multidownload.R;
+import com.sergio.multidownload.utils.Quiet;
+
+import java.io.File;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** Miniaturas dos videos do telemovel. As do indice do Android
+ *  ficam guardadas por ele; aqui so ha a cache em memoria. */
+public final class VideoThumbs {
+    private static final Size SIZE = new Size(512, 384);
+    private static final LruCache<String, Bitmap> CACHE =
+            new LruCache<String, Bitmap>(24 * 1024 * 1024) {
+                @Override
+                protected int sizeOf(String key, Bitmap value) {
+                    return value.getByteCount();
+                }
+            };
+    // Ficheiros sem imagem: nao os reabrir a cada passagem.
+    private static final Set<String> NONE =
+            Collections.synchronizedSet(new HashSet<>());
+    private static final ExecutorService POOL =
+            Executors.newFixedThreadPool(3);
+    private static final Handler MAIN =
+            new Handler(Looper.getMainLooper());
+
+    private VideoThumbs() { }
+
+    public static void into(ImageView view, Video video) {
+        String key = video.path + ":" + video.size;
+        // A mesma linha redesenhada nao pisca.
+        if (key.equals(view.getTag()) && CACHE.get(key) != null) return;
+        view.setTag(key);
+        Bitmap known = CACHE.get(key);
+        if (known != null) {
+            view.setImageBitmap(known);
+            return;
+        }
+        view.setImageResource(R.drawable.video_thumb_empty);
+        if (NONE.contains(key)) return;
+        Context app = view.getContext().getApplicationContext();
+        POOL.execute(() -> {
+            // A linha ja mostra outro video (lista a rolar).
+            if (!key.equals(view.getTag())) return;
+            Bitmap bitmap = load(app, video);
+            if (bitmap == null) {
+                NONE.add(key);
+                return;
+            }
+            CACHE.put(key, bitmap);
+            MAIN.post(() -> {
+                if (key.equals(view.getTag())) {
+                    view.setImageBitmap(bitmap);
+                }
+            });
+        });
+    }
+
+    private static Bitmap load(Context context, Video video) {
+        try {
+            if (video.mediaId >= 0) {
+                return context.getContentResolver().loadThumbnail(
+                        ContentUris.withAppendedId(MediaStore.Video.Media
+                                .EXTERNAL_CONTENT_URI, video.mediaId),
+                        SIZE, null);
+            }
+        } catch (Exception | OutOfMemoryError missing) {
+            Quiet.note(missing);
+        }
+        try {
+            return ThumbnailUtils.createVideoThumbnail(
+                    new File(video.path), SIZE, null);
+        } catch (Exception | OutOfMemoryError unreadable) {
+            Quiet.note(unreadable);
+            return null;
+        }
+    }
+}
