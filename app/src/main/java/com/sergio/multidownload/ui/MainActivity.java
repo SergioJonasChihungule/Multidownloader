@@ -35,6 +35,7 @@ import com.sergio.multidownload.ui.browser.PlatformShortcuts;
 import com.sergio.multidownload.ui.download.DownloadOptionsDialog;
 import com.sergio.multidownload.ui.download.StorageAccessGate;
 import com.sergio.multidownload.ui.home.HomeController;
+import com.sergio.multidownload.ui.home.VideoSearchController;
 import com.sergio.multidownload.ui.nav.BottomNavController;
 
 import java.util.concurrent.ExecutorService;
@@ -96,7 +97,35 @@ public class MainActivity extends Activity {
                     browser.close();
                     recents.showRecents();
                 }
+                @Override public void onLinkReceived() {
+                    videos.close();
+                }
             });
+    // Video da pesquisa aberto no navegador: voltar regressa
+    // aos resultados.
+    private boolean openedFromSearch;
+    private final VideoSearchController videos =
+            new VideoSearchController(this, uiHandler,
+                    new VideoSearchController.Host() {
+                        @Override public void showDownloadOptions(
+                                String url, String cookies) {
+                            MainActivity.this.showDownloadOptions(
+                                    url, cookies, null);
+                        }
+                        @Override public void openVideo(String url) {
+                            browser.open(url);
+                            openedFromSearch = true;
+                        }
+                        @Override public void openRecents() {
+                            onNavClicked(3);
+                        }
+                        @Override public void onLink(String url) {
+                            home.downloadLink(url);
+                        }
+                        @Override public void toast(String text) {
+                            MainActivity.this.toast(text);
+                        }
+                    });
     private final BrowserController browser =
             new BrowserController(this, uiHandler, executor,
                     new BrowserController.Host() {
@@ -300,6 +329,7 @@ public class MainActivity extends Activity {
         // voltar); destruida a Activity, tem de libertar
         // o MediaPlayer ou o som fica sem UI.
         cofre.onActivityDestroy();
+        videos.destroy();
         uiHandler.removeCallbacksAndMessages(null);
         music.stopMusic();
         executor.shutdownNow();
@@ -373,6 +403,7 @@ public class MainActivity extends Activity {
                 findViewById(R.id.progress_bar),
                 findViewById(R.id.status_text),
                 findViewById(R.id.history_text), preferences);
+        videos.bind();
         LinearLayout browserPanel = findViewById(R.id.browser_panel);
         TextView browserStatus = findViewById(R.id.browser_status);
         View shortcutsPanel = findViewById(R.id.shortcuts_panel);
@@ -483,7 +514,10 @@ public class MainActivity extends Activity {
     private void onNavClicked(int index) {
         // Nenhuma aba (incl. a primeira tela do Mais) nega captura.
         applyScreenshotPolicy(false);
+        openedFromSearch = false;
         if (index == 0) {
+            // Inicio tocado ja no Inicio: sai da pesquisa.
+            if (nav.selected() == 0) videos.close();
             browser.close();
             recents.hideRecents();
             music.hidePanel();
@@ -540,7 +574,16 @@ public class MainActivity extends Activity {
             selectNav(0);
             return;
         }
+        if (openedFromSearch && browser.isPanelVisible()) {
+            openedFromSearch = false;
+            browser.close();
+            return;
+        }
         if (browser.onBack()) return;
+        if (videos.isOpen()) {
+            videos.close();
+            return;
+        }
         super.onBackPressed();
     }
 }

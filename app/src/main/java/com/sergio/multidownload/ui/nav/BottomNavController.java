@@ -45,6 +45,8 @@ public final class BottomNavController {
                 .getDisplayMetrics().density);
     }
 
+    public int selected() { return selectedIndex; }
+
     public void select(int index) {
         selectedIndex = index;
         if (navItems == null || selectionActive) return;

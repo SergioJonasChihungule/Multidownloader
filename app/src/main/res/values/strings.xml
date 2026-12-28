@@ -223,4 +223,11 @@
     <string name="vault_player_brightness">Brilho %1$d%%</string>
     <string name="vault_player_volume">Volume %1$d%%</string>
     <string name="paused_open_app_suffix">\u0020· limite diário do Android; abre a app para retomar</string>
+    <string name="video_search_hint">Pesquisar vídeos</string>
+    <string name="video_search_close">Fechar pesquisa</string>
+    <string name="video_search_empty">Escreve o que queres ver.</string>
+    <string name="video_search_none">Sem resultados.</string>
+    <string name="video_search_failed">Não consegui pesquisar. Verifica a ligação e tenta outra vez.</string>
+    <string name="video_live">EM DIRETO</string>
+    <string name="video_open">Ver vídeo: %1$s</string>
 </resources>

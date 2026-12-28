@@ -6,6 +6,8 @@ navegador interno para usar a sessão do utilizador.
 
 ## O que faz
 
+- Pesquisa vídeos do YouTube no ecrã **Início** e mostra-os numa lista ao
+  estilo do YouTube, cada um com o botão **Descarregar**.
 - Cola um link ou partilha um link a partir de outra app (Facebook, Instagram,
   TikTok, X, navegador, etc.) para o MultiDownloader. Ao partilhar, a app
   não abre: aparece só o diálogo Baixar vídeo / Baixar áudio e o download
