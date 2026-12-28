@@ -30,7 +30,8 @@ public class PreviewStreamsTest {
                 .put("acodec", "mp4a.40.5").put("tbr", 64);
     }
 
-    private static JSONObject info(JSONObject... formats) {
+    private static JSONObject info(JSONObject... formats)
+            throws Exception {
         JSONArray list = new JSONArray();
         for (JSONObject f : formats) list.put(f);
         return new JSONObject().put("formats", list);
