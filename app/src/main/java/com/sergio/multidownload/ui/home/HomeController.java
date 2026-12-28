@@ -34,6 +34,8 @@ public final class HomeController {
         void openBrowser(String url);
         void toast(String text);
         void onOpenRecents();
+        /** O link recebido tem de ficar a vista. */
+        void onLinkReceived();
     }
 
     private final Activity activity;
@@ -175,6 +177,7 @@ public final class HomeController {
         }
         String url = LinkResolver.extractUrl(shared);
         if (url != null) {
+            host.onLinkReceived();
             linkInput.setText(url);
             setStatus("Link recebido. Prime «Descarregar vídeo» quando estiveres pronto.");
         }
@@ -210,6 +213,11 @@ public final class HomeController {
         } catch (Exception e) {
             host.toast("Abre a Galeria e procura o álbum MultiDownloader.");
         }
+    }
+
+    public void downloadLink(String url) {
+        linkInput.setText(url);
+        startDownload();
     }
 
     public void startDownload() {

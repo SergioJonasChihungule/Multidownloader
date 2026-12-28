@@ -22,10 +22,11 @@ public final class ThumbLoader {
     private ThumbLoader() {
     }
 
-    // ~8 MB de capas descodificadas: rolar/reconstruir listas nao
+    // ~24 MB de capas descodificadas (as da pesquisa de videos
+    // tem ~0,9 MB cada): rolar/reconstruir listas nao
     // volta a descarregar nem a descodificar a mesma capa.
     private static final LruCache<String, Bitmap> CACHE =
-            new LruCache<String, Bitmap>(8 * 1024 * 1024) {
+            new LruCache<String, Bitmap>(24 * 1024 * 1024) {
                 @Override
                 protected int sizeOf(String key, Bitmap value) {
                     return value.getByteCount();
@@ -77,6 +78,16 @@ public final class ThumbLoader {
     }
 
     public static void load(ImageView view, String url) {
+        // Nem todos os videos tem hqdefault: cai para mq.
+        load(view, url, url != null && url.contains("hqdefault")
+                        ? url.replace("hqdefault", "mqdefault") : null,
+                targetPx(view));
+    }
+
+    /** fallback: capa a usar se url nao existir, ou null.
+     *  target: lado menor pretendido, em px. */
+    public static void load(ImageView view, String url,
+                            String fallback, int target) {
         if (url == null || url.isEmpty()) return;
         view.setTag(url);
         Bitmap cached = CACHE.get(url);
@@ -85,14 +96,10 @@ public final class ThumbLoader {
             return;
         }
         if (!await(url, view)) return;
-        // Alvo lido na UI, nao na thread do pool.
-        final int target = targetPx(view);
         POOL.execute(() -> {
             Bitmap bitmap = fetch(url, target);
-            if (bitmap == null && url.contains("hqdefault")) {
-                // Nem todos os videos tem hqdefault: cai para mq.
-                bitmap = fetch(url.replace("hqdefault", "mqdefault"),
-                        target);
+            if (bitmap == null && fallback != null) {
+                bitmap = fetch(fallback, target);
             }
             if (bitmap != null) CACHE.put(url, bitmap);
             deliver(url, bitmap);

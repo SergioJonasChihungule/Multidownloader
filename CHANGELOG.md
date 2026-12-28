@@ -2,6 +2,11 @@
 
 ## Por lançar
 
+- Pesquisa de vídeos no **Início**: os resultados aparecem como no YouTube
+  (capa grande com a duração, canal, título, visualizações e data), cada um
+  com o botão **Descarregar**, que abre o diálogo de qualidade/áudio/trecho
+  e depois mostra o progresso. Tocar na capa abre o vídeo no navegador da
+  app; voltar regressa aos resultados.
 - Trecho de direto do Facebook preso em «A preparar»: o yt-dlp nunca diz
   que um vídeo do Facebook é um direto, por isso a app tratava-o como vídeo
   normal e o ffmpeg ficava à procura de segmentos sem acabar. O direto
