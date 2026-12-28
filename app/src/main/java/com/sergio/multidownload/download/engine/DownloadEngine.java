@@ -2,6 +2,7 @@ package com.sergio.multidownload.download.engine;
 
 import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.facebook.FacebookFallback;
+import com.sergio.multidownload.download.subtitle.VideoSubtitles;
 
 import com.sergio.multidownload.download.fetch.LinkResolver;
 
@@ -206,6 +207,8 @@ public final class DownloadEngine {
             // terceira extraccao a competir durante o «A preparar»,
             // e ela so e precisa no «A guardar». Com o JSON ja
             // extraido, nem sequer volta a extrair.
+            final VideoSubtitles subtitles =
+                    new VideoSubtitles(s, job);
             final Thread[] lyricsBox = new Thread[1];
             final boolean[] lyricsStarted = {false};
             Runnable startLyrics = () -> {
@@ -217,6 +220,7 @@ public final class DownloadEngine {
                     // em paralelo com o download.
                     job.startDeferredMetadata();
                 }
+                subtitles.start();
                 synchronized (lyricsStarted) {
                     if (!audioOnly || job.isClip()
                             || lyricsStarted[0]) return;
@@ -395,6 +399,14 @@ public final class DownloadEngine {
             if (YtDlpService.cancelledTokens.contains(jobToken)) {
                 throw new DownloadCancelledException();
             }
+            // Depois da capa e antes do tamanho final, que ja as
+            // inclui. So espera se o video tiver legendas.
+            subtitles.addTo(newest,
+                    System.currentTimeMillis() + 30000);
+            DownloadLog.phaseLog(job, "legendas");
+            if (YtDlpService.cancelledTokens.contains(jobToken)) {
+                throw new DownloadCancelledException();
+            }
             // Tamanho final antes de guardar: o guardar MOVE
             // o ficheiro, newest deixa de existir no sitio.
             long sizeBytes = newest.length();
@@ -420,6 +432,7 @@ public final class DownloadEngine {
                 }
                 throw new DownloadCancelledException();
             }
+            subtitles.saveBeside(job.savedPath);
             String size = FormatUtils.formatSize(sizeBytes);
             newest.delete();
             if (YtDlpService.currentJobs.get(downloadId) == jobToken) {
@@ -439,7 +452,8 @@ public final class DownloadEngine {
                                     : StoragePaths.VIDEO_LABEL) + "."
                             + (lyricsFolder != null
                                     ? " Letra .lrc em " + lyricsFolder + "."
-                                    : ""));
+                                    : "")
+                            + subtitles.summary());
         } catch (DownloadCancelledException e) {
             if (job.suspended) {
                 keepPartials = true;

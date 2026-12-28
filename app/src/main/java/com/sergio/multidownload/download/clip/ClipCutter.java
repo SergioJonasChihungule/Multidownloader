@@ -1,7 +1,7 @@
 package com.sergio.multidownload.download.clip;
 
-import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.engine.DownloadCancelledException;
+import com.sergio.multidownload.download.engine.Ffmpeg;
 
 import com.sergio.multidownload.download.engine.YtDlpService;
 import com.sergio.multidownload.utils.ProgressUtils;
@@ -176,78 +176,16 @@ public final class ClipCutter {
         }
     }
 
-    /** M4A cortado -> MP3 192 kbps com o ffmpeg embutido
-     *  (libffmpeg.so na pasta nativa + libs extraidas, o
-     *  mesmo ambiente que a biblioteca yt-dlp monta). */
+    /** M4A cortado -> MP3 192 kbps com o ffmpeg embutido. */
     public void convertToMp3(DownloadJob job, File in, File out)
             throws Exception {
-        File ffmpeg = new File(s.getApplicationInfo()
-                .nativeLibraryDir, "libffmpeg.so");
-        if (!ffmpeg.isFile()) {
-            throw new java.io.IOException("ffmpeg nao encontrado");
-        }
-        File packages = new File(new File(
-                s.getNoBackupFilesDir(), "youtubedl-android"),
-                "packages");
-        String ld = new File(packages, "python/usr/lib")
-                .getAbsolutePath() + ":"
-                + new File(packages, "ffmpeg/usr/lib")
-                        .getAbsolutePath() + ":"
-                + new File(packages, "aria2c/usr/lib")
-                        .getAbsolutePath();
-        ProcessBuilder pb = new ProcessBuilder(
-                ffmpeg.getAbsolutePath(), "-y", "-v", "error",
+        Ffmpeg.run(s, job, 120_000,
                 "-i", in.getAbsolutePath(),
                 "-vn", "-codec:a", "libmp3lame",
                 "-b:a", "192k", "-compression_level", "7",
                 out.getAbsolutePath());
-        pb.environment().put("LD_LIBRARY_PATH", ld);
-        pb.redirectErrorStream(true);
-        Process proc = pb.start();
-        StringBuilder log = new StringBuilder();
-        Thread reader = new Thread(() -> {
-            try (java.io.BufferedReader br =
-                         new java.io.BufferedReader(
-                                 new java.io.InputStreamReader(
-                                         proc.getInputStream()))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    synchronized (log) {
-                        if (log.length() < 4000) {
-                            log.append(line).append('\n');
-                        }
-                    }
-                }
-            } catch (Exception ignored) {
-                Quiet.note(ignored);
-            }
-        });
-        reader.setDaemon(true);
-        reader.start();
-        long deadline = System.currentTimeMillis() + 120_000;
-        while (true) {
-            if (YtDlpService.cancelledTokens.contains(job.token)) {
-                proc.destroy();
-                throw new DownloadCancelledException();
-            }
-            try {
-                int code = proc.exitValue();
-                reader.join(1000);
-                if (code != 0 || !out.isFile()
-                        || out.length() <= 10_000) {
-                    throw new java.io.IOException(
-                            "ffmpeg mp3 falhou (" + code + ") "
-                                    + log.toString().trim());
-                }
-                return;
-            } catch (IllegalThreadStateException running) {
-                if (System.currentTimeMillis() > deadline) {
-                    proc.destroy();
-                    throw new java.io.IOException(
-                            "ffmpeg mp3 demorou demais");
-                }
-                Thread.sleep(100);
-            }
+        if (!out.isFile() || out.length() <= 10_000) {
+            throw new java.io.IOException("ffmpeg mp3 sem ficheiro");
         }
     }
 }

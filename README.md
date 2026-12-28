@@ -100,6 +100,10 @@ navegador interno para usar a sessão do utilizador.
   um vídeo aberto dentro dela) mostra até 200 vídeos para escolher, com um
   formato para todos. Entram na fila e cada um só procura os metadados
   quando chega a sua vez.
+- **Legendas nos vídeos descarregados**, dentro do ficheiro, quando o site
+  as tem: português ou, na falta, a língua original (sem as traduções
+  automáticas do YouTube). Também nos trechos; não nos diretos. Se não der
+  para as juntar, fica um `.srt` com o nome do vídeo ao lado.
 - **Reprodutor de música** próprio, separado do leitor de vídeo (separador
   **Música**): biblioteca com todas as músicas do telemóvel (músicas,
   listas, álbuns, artistas, pastas; procura e ordenação) e o separador

@@ -51,6 +51,24 @@
         android:scaleType="matrix"
         android:visibility="gone" />
 
+    <TextView
+        android:id="@+id/vault_player_subtitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="28dp"
+        android:background="@drawable/bg_video_badge"
+        android:gravity="center"
+        android:paddingStart="8dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="3dp"
+        android:textColor="#FFFFFF"
+        android:textSize="20sp"
+        android:visibility="gone" />
+
     <!-- Gestos do video: toque, duplo toque +-10s, arrastar
          vertical brilho (esquerda) / volume (direita). -->
     <View
@@ -342,6 +360,19 @@
                 android:layout_width="0dp"
                 android:layout_height="1dp"
                 android:layout_weight="1" />
+
+            <!-- So nos videos com legendas. -->
+            <ImageButton
+                android:id="@+id/vault_player_subtitles"
+                android:layout_width="31dp"
+                android:layout_height="31dp"
+                android:layout_marginEnd="16dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/video_subtitles"
+                android:padding="7dp"
+                android:src="@drawable/ic_player_subtitles"
+                android:tint="#FFFFFF"
+                android:visibility="gone" />
 
             <!-- So nos videos dos Recentes. -->
             <ImageButton

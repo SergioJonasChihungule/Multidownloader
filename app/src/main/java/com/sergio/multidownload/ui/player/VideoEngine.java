@@ -70,6 +70,7 @@ public final class VideoEngine {
     private ImageButton playPause;
     private ImageButton repeatButton;
     private MediaPlayer player;
+    private TimedSubtitles subtitles;
     private boolean surfaceReady;
     private boolean prepared;
     private boolean seeking;
@@ -99,6 +100,7 @@ public final class VideoEngine {
                     hideCurtain();
                 }
                 updateTimes();
+                subtitles.place();
                 handler.postDelayed(this, 250);
             }
         };
@@ -110,7 +112,11 @@ public final class VideoEngine {
                      TextView timeCurrent, TextView timeTotal,
                      TextView repeatLabel, SeekBar seekBar,
                      ImageButton playPause,
-                     ImageButton repeatButton) {
+                     ImageButton repeatButton, View bottomBar,
+                     TextView subtitleText,
+                     ImageButton subtitleButton) {
+        subtitles = new TimedSubtitles(panel, bottomBar,
+                subtitleText, subtitleButton);
         this.panel = panel;
         this.surface = surface;
         this.curtain = curtain;
@@ -499,6 +505,7 @@ public final class VideoEngine {
                 }
                 videoSurface.resizeSurface();
                 applySpeed();
+                subtitles.attach(mp);
                 host.setDecryptLoading(false);
                 loadingView.setVisibility(View.GONE);
                 host.setControlsVisible(true);
@@ -585,6 +592,7 @@ public final class VideoEngine {
         stopTick();
         abandonAudioFocus();
         prepared = false;
+        if (subtitles != null) subtitles.release();
         if (player != null) {
             try {
                 player.stop();

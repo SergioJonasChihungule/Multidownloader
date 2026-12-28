@@ -21,6 +21,7 @@ import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.PlayerMessage;
 
+import com.sergio.multidownload.download.engine.StoragePaths;
 import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.video.SubtitleFiles;
 
@@ -75,6 +76,7 @@ final class VideoPlayback {
     private long loopStart = -1;
     private long loopEnd = -1;
     private PlayerMessage loopMessage;
+    private boolean ownSubtitles;
 
     private final Player.Listener events = new Player.Listener() {
         @Override public void onPlaybackStateChanged(int state) {
@@ -110,6 +112,7 @@ final class VideoPlayback {
             } else if (lacksDecoder(tracks, C.TRACK_TYPE_AUDIO)) {
                 host.onUnsupported(true);
             }
+            showOwnSubtitles();
         }
         @Override public void onAudioSessionIdChanged(int id) {
             applyBoost();
@@ -143,6 +146,8 @@ final class VideoPlayback {
                         .clearOverrides()
                         .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
                         .build());
+        ownSubtitles = beside == null && path.startsWith(
+                StoragePaths.videoDir().getAbsolutePath());
         load(new MediaItem.Builder()
                 .setUri(Uri.fromFile(new File(path))).build(),
                 beside, positionMs);
@@ -388,6 +393,20 @@ final class VideoPlayback {
                                 choice.group.getMediaTrackGroup(),
                                 choice.index))
                         .build());
+    }
+
+    /** Nos videos descarregados pela app, as legendas de dentro
+     *  aparecem sozinhas: o ExoPlayer nao le do MP4 a marca de
+     *  faixa por omissao. So ao abrir, para nao contrariar quem as
+     *  desligou. */
+    private void showOwnSubtitles() {
+        if (!ownSubtitles) return;
+        ownSubtitles = false;
+        List<Choice> found = subtitles();
+        for (Choice choice : found) {
+            if (choice.selected) return;
+        }
+        if (!found.isEmpty()) select(found.get(0));
     }
 
     void hideSubtitles() {

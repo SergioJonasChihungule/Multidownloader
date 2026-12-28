@@ -407,7 +407,9 @@ public final class VaultPlayerController {
                 activity.findViewById(R.id.vault_player_curtain),
                 loadingView, speedText,
                 timeCurrent, timeTotal, repeatLabel, seekBar,
-                playPause, repeatButton);
+                playPause, repeatButton, bottomBar,
+                activity.findViewById(R.id.vault_player_subtitle),
+                activity.findViewById(R.id.vault_player_subtitles));
         viewer.bind(panel, imageView, imageBehind, loadingView,
                 imagePrev, imageNext);
 
