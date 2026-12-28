@@ -36,10 +36,14 @@ public class PlaybackMathTest {
         assertEquals(0f, Fade.in(0f), 0.001f);
         assertEquals(1f, Fade.in(2f), 0.001f);
         assertEquals(0f, Fade.out(1f), 0.001f);
+        assertEquals(0.5f, Fade.in(0.5f), 0.001f);
         for (float p = 0; p <= 1; p += 0.1f) {
-            assertEquals(1f, Fade.in(p) * Fade.in(p)
-                    + Fade.out(p) * Fade.out(p), 0.001f);
+            assertEquals(1f, Fade.in(p) + Fade.out(p), 0.001f);
         }
+        // Os graves passam a meio: nunca estao inteiros nas duas.
+        assertEquals(0f, Fade.bass(0.3f), 0.001f);
+        assertEquals(0.5f, Fade.bass(0.5f), 0.001f);
+        assertEquals(1f, Fade.bass(0.7f), 0.001f);
     }
 
     @Test

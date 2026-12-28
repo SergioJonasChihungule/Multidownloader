@@ -3,7 +3,6 @@ package com.sergio.multidownload.data;
 import com.sergio.multidownload.utils.Quiet;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -14,6 +13,16 @@ public final class DownloadStore {
     private static final String KEY = "downloads_json";
 
     private static final int MAX_FINISHED = 100;
+
+    private static final long SAVE_DELAY_MS = 500;
+    private static final java.util.concurrent.ScheduledExecutorService
+            SAVER = java.util.concurrent.Executors
+                    .newSingleThreadScheduledExecutor();
+    private static final java.util.concurrent.atomic.AtomicBoolean
+            SAVE_PENDING =
+                    new java.util.concurrent.atomic.AtomicBoolean();
+    /** O registo atual, a frente do que ja esta em disco. */
+    private static volatile String latest;
 
     private DownloadStore() {
     }
@@ -544,10 +553,14 @@ public final class DownloadStore {
         }
     }
 
-    public static synchronized JSONArray read(Context context) {
-        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    /** Sem cadeado: o ecra le varias vezes por segundo e nao pode
+     *  esperar por quem esta a gravar. */
+    public static JSONArray read(Context context) {
+        String text = latest;
         try {
-            return new JSONArray(prefs.getString(KEY, "[]"));
+            return new JSONArray(text != null ? text : context
+                    .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .getString(KEY, "[]"));
         } catch (Exception e) {
             return new JSONArray();
         }
@@ -565,13 +578,32 @@ public final class DownloadStore {
 
     // sync=true (commit) para add/remove/terminais: com apply(), uma
     // morte do processo logo a seguir perdia o registo/estado final.
-    // Progresso continua apply(), que e frequente.
+    // O progresso, que e frequente, grava-se a parte e sem apply():
+    // ao tocar num botao da notificacao (ou ao sair da app), o
+    // Android faz a thread do ecra esperar por todos os apply()
+    // por gravar, e a app ficava «nao esta a responder».
     private static void write(Context context, JSONArray list,
                               boolean sync) {
-        android.content.SharedPreferences.Editor editor = context
-                .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit().putString(KEY, list.toString());
+        latest = list.toString();
         version++;
-        if (sync) editor.commit(); else editor.apply();
+        if (sync) {
+            save(context);
+        } else if (SAVE_PENDING.compareAndSet(false, true)) {
+            Context app = context.getApplicationContext();
+            SAVER.schedule(() -> {
+                SAVE_PENDING.set(false);
+                save(app);
+            }, SAVE_DELAY_MS, java.util.concurrent.TimeUnit
+                    .MILLISECONDS);
+        }
+    }
+
+    /** Grava sempre o mais recente: uma gravacao atrasada nunca
+     *  volta atras no registo. */
+    private static void save(Context context) {
+        synchronized (SAVER) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .edit().putString(KEY, latest).commit();
+        }
     }
 }

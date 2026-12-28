@@ -20,12 +20,22 @@ import android.app.Notification;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import com.yausername.youtubedl_android.YoutubeDL;
 import java.io.File;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 /** Comandos recebidos pelo servico (onStartCommand). Extraido de YtDlpService sem mudar comportamento. */
 public final class ServiceCommands {
     private final YtDlpService s;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    // Uma so thread: Pausar e Retomar seguidos ficam por ordem. As
+    // playlists, demoradas, nao fazem esperar os botoes.
+    private final Executor buttons =
+            Executors.newSingleThreadExecutor();
+    private final Executor batches = Executors.newCachedThreadPool();
 
     public ServiceCommands(YtDlpService s) {
         this.s = s;
@@ -33,17 +43,24 @@ public final class ServiceCommands {
 
     public int handle(Intent intent, int flags, int startId) {
         String action = intent == null ? null : intent.getAction();
-        if ("restore_paused".equals(action)) return restorePaused();
-        if ("pause".equals(action) || "resume".equals(action)) {
-            return pauseOrResume(intent);
+        if ("restore_paused".equals(action)) {
+            return inBackground(buttons,
+                    s.pausedJobs::restoreDormantPausedJobs);
         }
-        if ("prioritize".equals(action)) return prioritize(intent);
-        if ("cancel".equals(action)) return cancel(intent);
+        if ("pause".equals(action) || "resume".equals(action)) {
+            return inBackground(buttons, () -> pauseOrResume(intent));
+        }
+        if ("prioritize".equals(action)) {
+            return inBackground(buttons, () -> prioritize(intent));
+        }
+        if ("cancel".equals(action)) {
+            return inBackground(buttons, () -> cancel(intent));
+        }
         if ("cancel_pending".equals(action)) {
-            return inBackground(this::cancelPending);
+            return inBackground(batches, this::cancelPending);
         }
         if ("playlist".equals(action)) {
-            return inBackground(() -> startPlaylist(intent));
+            return inBackground(batches, () -> startPlaylist(intent));
         }
         return startDownload(intent);
     }
@@ -51,7 +68,7 @@ public final class ServiceCommands {
     /** Obrigatorio em cada startForegroundService: sem
      *  startForeground o Android fecha a app. */
     private void enterForeground() {
-        Notification summary = s.notifications.buildSummaryNotification();
+        Notification summary = s.notifications.quickForeground();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             s.startForeground(DownloadNotifications.NOTIFICATION_ID, summary,
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
@@ -67,20 +84,26 @@ public final class ServiceCommands {
         }
     }
 
-    /** Muitos downloads de uma vez: cada um escreve no registo, e
-     *  dezenas seguidos prendiam o ecra. O servico conta com mais
-     *  um trabalho ate acabar, para nao parar a meio. */
-    private int inBackground(Runnable work) {
+    /** Fora da thread do ecra: parar processos, apagar parciais e
+     *  gravar o registo, com um download a correr, deixavam a app
+     *  «nao esta a responder». O servico conta com mais um trabalho
+     *  ate acabar, para nao parar a meio. */
+    private int inBackground(Executor thread, Runnable work) {
         enterForeground();
         s.activeJobs.incrementAndGet();
-        new Thread(() -> {
+        thread.execute(() -> {
             try {
                 work.run();
+                s.notifications.refreshSummaryNotification();
+            } catch (RuntimeException failed) {
+                Quiet.note(failed);
             } finally {
                 s.activeJobs.decrementAndGet();
-                stopIfIdle();
+                // Na thread dos comandos do servico: um download
+                // acabado de pedir ja foi contado.
+                main.post(this::stopIfIdle);
             }
-        }, "download-batch").start();
+        });
         return Service.START_NOT_STICKY;
     }
 
@@ -122,15 +145,7 @@ public final class ServiceCommands {
         }
     }
 
-    private int restorePaused() {
-        // Boot/abertura da app: pausados voltam como
-        // Pausado com \u25b6 pronto, sem descarregar sozinhos.
-        s.pausedJobs.restoreDormantPausedJobs();
-        s.notifications.startForegroundSummary();
-        return Service.START_NOT_STICKY;
-    }
-
-    private int pauseOrResume(Intent intent) {
+    private void pauseOrResume(Intent intent) {
         long pauseId = intent.getLongExtra("pause_id", -1);
         DownloadJob job = YtDlpService.jobsById.get(pauseId);
         if ("pause".equals(intent.getAction())) {
@@ -146,11 +161,9 @@ public final class ServiceCommands {
             }
             s.queue.resumeJob(job);
         }
-        s.notifications.startForegroundSummary();
-        return Service.START_NOT_STICKY;
     }
 
-    private int prioritize(Intent intent) {
+    private void prioritize(Intent intent) {
         long prioritizeId = intent.getLongExtra("prioritize_id", -1);
         synchronized (s.pendingQueue) {
             DownloadJob found = null;
@@ -165,13 +178,10 @@ public final class ServiceCommands {
                 s.pendingQueue.addFirst(found);
             }
         }
-        enterForeground();
         s.queue.pumpQueue();
-        stopIfIdle();
-        return Service.START_NOT_STICKY;
     }
 
-    private int cancel(Intent intent) {
+    private void cancel(Intent intent) {
         long cancelId = intent.getLongExtra("cancel_id", -1);
         String cancelStatus = DownloadStore.statusOf(s, cancelId);
         if (cancelStatus.startsWith("Guardado")
@@ -179,9 +189,7 @@ public final class ServiceCommands {
             // Cancelar tardio (notificacao/menu ja desatualizado):
             // nao transformar um Guardado em Cancelado com o
             // ficheiro na galeria.
-            enterForeground();
-            stopIfIdle();
-            return Service.START_NOT_STICKY;
+            return;
         }
         org.json.JSONObject cancelRecord =
                 DownloadStore.item(s, cancelId);
@@ -291,12 +299,6 @@ public final class ServiceCommands {
             s.jobPaths.deleteJobDir(dir);
         }
         s.queue.pumpQueue();
-        // O Cancelar da notificacao chega como foreground service:
-        // sem startForeground aqui o Android mata a app. Se ja nao
-        // ha downloads, fecha logo a seguir.
-        enterForeground();
-        stopIfIdle();
-        return Service.START_NOT_STICKY;
     }
 
     private boolean resumeSamePaused(org.json.JSONArray existingRecords,

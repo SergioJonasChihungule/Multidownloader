@@ -9,7 +9,6 @@ import com.sergio.multidownload.ui.MainActivity;
 import com.sergio.multidownload.utils.ProgressUtils;
 import android.app.Notification;
 import android.content.Intent;
-import android.content.pm.ServiceInfo;
 import android.os.Build;
 
 /** Notificacoes de progresso/terminal. A notificacao do
@@ -38,6 +37,9 @@ public final class DownloadNotifications {
     private final java.util.Map<Long, Notification> jobNotifications =
             new java.util.LinkedHashMap<>();
     private long foregroundJobId = -1;
+    // A que esta na notificacao foreground, para a voltar a dar ao
+    // sistema sem esperar pelo cadeado (ver quickForeground).
+    private volatile Notification shownForeground;
 
     private static int jobNotificationId(long downloadId) {
         return NOTIFICATION_ID + 1 + (int) (downloadId % 100000);
@@ -124,6 +126,7 @@ public final class DownloadNotifications {
             }
         }
         foregroundJobId = downloadId;
+        shownForeground = notification;
         if (s.notificationManager != null) {
             s.notificationManager.notify(NOTIFICATION_ID, notification);
             s.notificationManager.cancel(jobNotificationId(downloadId));
@@ -253,20 +256,6 @@ public final class DownloadNotifications {
         });
         ticker.setDaemon(true);
         ticker.start();
-    }
-
-    public void startForegroundSummary() {
-        Notification summary = buildSummaryNotification();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            s.startForeground(NOTIFICATION_ID, summary,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
-        } else {
-            s.startForeground(NOTIFICATION_ID, summary);
-        }
-        if (s.activeJobs.get() <= 0) {
-            stopForegroundAndClearSummary();
-            s.stopSelf();
-        }
     }
 
     public android.app.PendingIntent recentsIntent() {
@@ -567,6 +556,17 @@ public final class DownloadNotifications {
             }
             foregroundJobId = -1;
         }
+        return placeholder();
+    }
+
+    /** Para o startForeground imediato: nunca espera pelas threads
+     *  de progresso. refreshSummaryNotification() poe a certa. */
+    public Notification quickForeground() {
+        Notification shown = shownForeground;
+        return shown != null ? shown : placeholder();
+    }
+
+    private Notification placeholder() {
         boolean anyPaused = false;
         for (DownloadJob job : YtDlpService.jobsById.values()) {
             if (job.paused || job.dormantPaused) {
@@ -634,6 +634,7 @@ public final class DownloadNotifications {
                 }
             }
             foregroundJobId = -1;
+            shownForeground = null;
             s.stopForeground(true);
             if (s.notificationManager != null) {
                 s.notificationManager.cancel(NOTIFICATION_ID);

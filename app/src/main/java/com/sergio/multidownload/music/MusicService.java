@@ -1,6 +1,7 @@
 package com.sergio.multidownload.music;
 
 import android.app.PendingIntent;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -17,12 +18,16 @@ import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.common.audio.AudioProcessor;
 import androidx.media3.common.util.BitmapLoader;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.datasource.ResolvingDataSource;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.audio.AudioSink;
+import androidx.media3.exoplayer.audio.DefaultAudioSink;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
 import androidx.media3.extractor.DefaultExtractorsFactory;
@@ -44,7 +49,9 @@ import com.sergio.multidownload.ui.MainActivity;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executors;
 
 /** Reprodutor de musica em servico proprio: continua com a app
@@ -83,6 +90,8 @@ public final class MusicService extends MediaSessionService {
     private MediaSession session;
     private AudioFx fx;
     private Crossfader crossfader;
+    private final Map<ExoPlayer, BassCut> bassCuts =
+            new IdentityHashMap<>();
     private int audioSession;
     private int errors;
     private long heardMs;
@@ -121,7 +130,8 @@ public final class MusicService extends MediaSessionService {
                 .generateAudioSessionId();
         player = buildPlayer();
         player.setAudioAttributes(MUSIC, true);
-        crossfader = new Crossfader(this::buildPlayer, this::swap);
+        crossfader = new Crossfader(this::buildPlayer,
+                bassCuts::get, this::swap);
         fx = new AudioFx(audioSession);
         List<MediaItem> queue = QueueStore.load(this);
         if (!queue.isEmpty()) {
@@ -170,7 +180,18 @@ public final class MusicService extends MediaSessionService {
                         new DefaultExtractorsFactory()
                                 .setConstantBitrateSeekingEnabled(true))
                         .setLoadErrorHandlingPolicy(new RetryPolicy());
-        ExoPlayer built = new ExoPlayer.Builder(this)
+        BassCut bass = new BassCut();
+        ExoPlayer built = new ExoPlayer.Builder(this,
+                new DefaultRenderersFactory(this) {
+                    @Override
+                    protected AudioSink buildAudioSink(Context context,
+                            boolean floatOutput, boolean trackSpeed) {
+                        return new DefaultAudioSink.Builder(context)
+                                .setAudioProcessors(
+                                        new AudioProcessor[]{bass})
+                                .build();
+                    }
+                })
                 .setMediaSourceFactory(sources)
                 .setAudioAttributes(MUSIC, false)
                 .setHandleAudioBecomingNoisy(true)
@@ -178,6 +199,7 @@ public final class MusicService extends MediaSessionService {
                 .build();
         // A mesma sessao nos dois: o equalizador apanha ambos.
         built.setAudioSessionId(audioSession);
+        bassCuts.put(built, bass);
         return built;
     }
 

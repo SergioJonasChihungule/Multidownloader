@@ -100,8 +100,13 @@ public class MainActivity extends Activity {
                     MainActivity.this.toast(text);
                 }
                 @Override public void onOpenRecents() {
-                    browser.close();
-                    recents.showRecents();
+                    // Nada por cima dos Recentes: um leitor aberto
+                    // tapava-os e o toque parecia nao fazer nada.
+                    music.closePlayer();
+                    if (cofre.isRecentPlayerVisible()) {
+                        recents.onBack();
+                    }
+                    onNavClicked(3);
                 }
                 @Override public void onLinkReceived() {
                     videos.closeResults();

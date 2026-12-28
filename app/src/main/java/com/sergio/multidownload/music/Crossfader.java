@@ -9,11 +9,13 @@ import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.ExoPlayer;
 
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /** Transicao suave: um segundo leitor prepara a musica seguinte
  *  e comeca-a enquanto a atual ainda toca. Nessa altura os dois
- *  trocam de papel e o que sai so acaba a sua musica. */
+ *  trocam de papel e o que sai so acaba a sua musica, a baixar
+ *  de volume a medida que a outra sobe. */
 @OptIn(markerClass = UnstableApi.class)
 final class Crossfader {
     interface Host {
@@ -26,15 +28,19 @@ final class Crossfader {
     private static final long TOO_LATE_MS = 300;
 
     private final Supplier<ExoPlayer> factory;
+    private final Function<ExoPlayer, BassCut> bass;
     private final Host host;
     private ExoPlayer spare;
     private String preparedId;
     private ExoPlayer outgoing;
+    private ExoPlayer entering;
     private long startedAt;
     private long lengthMs;
 
-    Crossfader(Supplier<ExoPlayer> factory, Host host) {
+    Crossfader(Supplier<ExoPlayer> factory,
+               Function<ExoPlayer, BassCut> bass, Host host) {
         this.factory = factory;
+        this.bass = bass;
         this.host = host;
     }
 
@@ -57,6 +63,9 @@ final class Crossfader {
                 finish();
             } else {
                 outgoing.setVolume(Fade.out(progress()) * masterVolume);
+                float moved = Fade.bass(progress());
+                bass.apply(outgoing).set(moved);
+                bass.apply(entering).set(1 - moved);
             }
             return;
         }
@@ -85,6 +94,7 @@ final class Crossfader {
         startedAt = SystemClock.elapsedRealtime();
         lengthMs = left;
         ExoPlayer incoming = spare;
+        entering = incoming;
         spare = null;
         preparedId = null;
         host.swap(incoming, next);
@@ -94,6 +104,8 @@ final class Crossfader {
         if (spare == null) spare = factory.get();
         preparedId = item.mediaId;
         spare.setPlayWhenReady(false);
+        // Antes de preparar: o inicio ja sai sem graves.
+        bass.apply(spare).set(1);
         spare.setMediaItem(item);
         spare.prepare();
     }
@@ -108,6 +120,8 @@ final class Crossfader {
     /** Pausa, salto ou fim da transicao: a que sai cala-se. */
     void finish() {
         if (outgoing == null) return;
+        bass.apply(entering).set(0);
+        entering = null;
         spare = outgoing;
         outgoing = null;
         empty(spare);
@@ -123,5 +137,6 @@ final class Crossfader {
         if (outgoing != null) outgoing.release();
         spare = null;
         outgoing = null;
+        entering = null;
     }
 }
