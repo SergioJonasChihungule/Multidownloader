@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 14
     strategy:
       fail-fast: false
-      matrix: {parte: [c, w]}
+      matrix: {parte: [w]}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}

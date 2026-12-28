@@ -84,7 +84,7 @@ def play():
     n=find('clip_play'); 
     if n is None: say('sem play'); return
     say('botao',n.get('content-desc')); sh('input tap %d %d'%c(n)); time.sleep(3)
-sh('logcat -c')
+say(sh('pm disable com.google.android.gms; pm disable com.android.vending')); time.sleep(8); sh('logcat -c')
 try:
   sh(f"am start -n {P}/.ui.ShareActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT http://10.0.2.2:8000/v.html")
   for k in range(15):
@@ -103,4 +103,4 @@ try:
     time.sleep(1); shot(f'{V}-vel{k}'); a=time.time(); t1=find('clip_play'); time.sleep(4); shot(f'{V}-vel{k}b')
   audio('com velocidade'); hang(); audio('depois de desligar'); call(); audio('segunda chamada'); accept(); sh(f'am start -n {P}/.ui.ShareActivity -f 0x20020000'); time.sleep(2); play(); audio('play na segunda'); flinger('segunda'); play(); audio('pausa na segunda'); hang(); audio('fim, pausado')
 finally:
-  g=sh('logcat -d -v time'); say('MORTE'); [print('LOG   ',l[:260]) for l in g.split('\n') if re.search(r'has died|Killing|lowmemorykiller|F/DEBUG|F/libc|Fatal signal|clip: |RenderProcess|crash_dump|chromium',l) and ('ultidownload' in l or 'webview' in l or 'chromium' in l or 'DEBUG' in l)][-45:]; open('out/logcat.txt','w').write(g); say('crash' if 'FATAL EXCEPTION' in g else 'sem crash',[l[-200:] for l in g.split('\n') if 'E/AndroidRuntime' in l][:12])
+  g=sh('logcat -d -v time'); say('MORTE'); [print('LOG   ',l[:260]) for l in g.split('\n') if re.search(r'has died|Killing|lowmemorykiller|F/DEBUG|F/libc|Fatal signal|clip: |RenderProcess|crash_dump|CONSOLE',l) and ('ultidownload' in l or 'webview' in l or 'chromium' in l or 'DEBUG' in l)][-45:]; open('out/logcat.txt','w').write(g); say('crash' if 'FATAL EXCEPTION' in g else 'sem crash',[l[-200:] for l in g.split('\n') if 'E/AndroidRuntime' in l][:12])
