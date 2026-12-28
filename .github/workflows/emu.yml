@@ -1,0 +1,47 @@
+name: Emulador
+on:
+  push:
+    branches: ['claude/project-thread-p5h6fp']
+permissions:
+  contents: read
+jobs:
+  emu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix: {parte: [c, w]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - run: sed -i 's/<application/<application android:usesCleartextTraffic="true"/' app/src/main/AndroidManifest.xml
+      - if: matrix.parte == 'w'
+        run: |
+          sed -i 's/startExoPreview(stream);/startWebPreview("abcdefghijk", true);/' app/src/main/java/com/sergio/multidownload/ui/clip/ClipController.java
+          sed -i 's#https://m.youtube.com/watch?v=#http://10.0.2.2:8000/w.html?v=#' app/src/main/java/com/sergio/multidownload/ui/clip/ClipWatchPreview.java
+      - if: matrix.parte == 'b' || matrix.parte == 'd'
+        run: rm -rf app/src && git checkout 672ab78 -- app/src
+      - run: sed -i "s/abiFilters 'arm64-v8a'/abiFilters 'x86_64'/" app/build.gradle; grep abiFilters app/build.gradle
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17', cache: gradle}
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          (yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "emulator" "platform-tools" "system-images;android-34;google_apis;x86_64" > /tmp/sdk.log 2>&1) &
+          for i in 1 2 3; do sh ./gradlew app:assembleDebug -q && break; sleep 15; done
+          sudo apt-get install -y -q ffmpeg > /dev/null
+          wait
+      - run: |
+          mkdir -p out
+          export ANDROID_AVD_HOME=$HOME/.android/avd PATH=$PATH:$ANDROID_HOME/platform-tools
+          mkdir -p $ANDROID_AVD_HOME
+          echo no | $ANDROID_HOME/cmdline-tools/latest/bin/avdmanager create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_6 > /dev/null
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -memory 4096 > out/emu.log 2>&1 &
+          sleep 15; grep -iE 'error|fatal|panic|warn' out/emu.log | head -20 || true
+          timeout 60 adb wait-for-device || { cat out/emu.log; exit 1; }
+          timeout 180 adb shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done'
+          timeout 540 python3 .github/emu.py ${{ matrix.parte }}
+      - if: always()
+        run: |
+          cd out; for f in *.png; do ffmpeg -v error -y -i "$f" -vf scale=iw/2:-1 -q:v 5 "${f%.png}.jpg" && echo "IMG ${f%.png} $(base64 -w0 "${f%.png}.jpg")"; done
+          grep -E 'FATAL|AndroidRuntime|MultiDownloader|ExoPlayer|MediaSession' logcat.txt | tail -60 | cut -c1-220 || true
