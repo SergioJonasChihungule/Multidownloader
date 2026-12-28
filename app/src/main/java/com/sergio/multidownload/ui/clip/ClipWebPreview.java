@@ -67,6 +67,7 @@ final class ClipWebPreview implements ClipPreviewPlayer {
     private boolean pendingPlay;
     private int playRetries;
     private float volume = 1f;
+    private float speed = 1f;
 
     private final Runnable readyTimeout = () -> {
         if (!closed && !ready) deliverError();
@@ -202,6 +203,9 @@ final class ClipWebPreview implements ClipPreviewPlayer {
                 + "if(player&&player.setVolume)"
                 + "try{player.setVolume(Math.round(v*100));}"
                 + "catch(e){}}"
+                + "function clipSpeed(v){if(player"
+                + "&&player.setPlaybackRate)"
+                + "try{player.setPlaybackRate(v);}catch(e){}}"
                 + "function clipSeek(s){if(player&&player.seekTo)"
                 + "try{player.seekTo(s,true);}catch(e){}}"
                 + "function clipPos(){try{return player"
@@ -275,6 +279,12 @@ final class ClipWebPreview implements ClipPreviewPlayer {
     public void setVolume(float volume) {
         this.volume = volume;
         if (!closed) evaluate("clipVolume(" + volume + ")");
+    }
+
+    @Override
+    public void setSpeed(float speed) {
+        this.speed = speed;
+        if (ready && !closed) evaluate("clipSpeed(" + speed + ")");
     }
 
     @Override
@@ -358,6 +368,7 @@ final class ClipWebPreview implements ClipPreviewPlayer {
                 if (durationMs > 0) readyDurationMs = durationMs;
                 if (first) {
                     evaluate("clipVolume(" + volume + ")");
+                    evaluate("clipSpeed(" + speed + ")");
                     if (pendingSeekMs >= 0) {
                         evaluate("clipSeek("
                                 + (pendingSeekMs / 1000.0) + ")");

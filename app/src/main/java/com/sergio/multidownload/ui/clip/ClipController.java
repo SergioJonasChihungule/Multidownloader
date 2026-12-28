@@ -95,6 +95,9 @@ public final class ClipController {
     private int selectedQuality;
     private ProgressBar loading;
     private ImageButton playButton;
+    private TextView speedButton;
+    /** So da pre-visualizacao; o trecho baixado nao muda. */
+    private float speed = 1f;
     private SurfaceView surfaceView;
 
     // Leitor de pre-visualizacao activo: ExoPlayer/Media3
@@ -301,6 +304,8 @@ public final class ClipController {
             updateTypeSelection();
         });
         playButton.setOnClickListener(v -> togglePlay());
+        speedButton = view.findViewById(R.id.clip_speed);
+        speedButton.setOnClickListener(v -> nextSpeed());
         view.findViewById(R.id.clip_player_frame)
                 .setOnClickListener(v -> togglePlay());
         view.findViewById(R.id.clip_preview).setOnClickListener(v -> {
@@ -397,6 +402,13 @@ public final class ClipController {
                     }
 
                     @Override
+                    public void reopenAudio() {
+                        if (webPreview != null) {
+                            webPreview.reopenAudio();
+                        }
+                    }
+
+                    @Override
                     public boolean isClosed() {
                         return closed;
                     }
@@ -490,6 +502,7 @@ public final class ClipController {
                         ? staticPreviewOffsetMs : Long.MIN_VALUE,
                 previewListener());
         applyPreviewVolume(currentVolume());
+        webPreview.setSpeed(speed);
     }
 
     private void startWebPreview(String videoId, boolean watch) {
@@ -502,6 +515,7 @@ public final class ClipController {
         surfaceView.setVisibility(View.GONE);
         playerFrame.addView(webPreview.view(), 0);
         applyPreviewVolume(currentVolume());
+        webPreview.setSpeed(speed);
     }
 
     // Listener comum ao ExoPlayer e as reservas web: pronto/
@@ -514,7 +528,7 @@ public final class ClipController {
             public void onReady(long durationMs) {
                 if (closed || webPreview == null) return;
                 loading.setVisibility(View.GONE);
-                playButton.setVisibility(View.VISIBLE);
+                showControls(true);
                 setHintStatus();
                 if (durationMs > 0
                         && timeline.getDurationMs() <= 0) {
@@ -536,7 +550,7 @@ public final class ClipController {
                     playWhenReady = false;
                     webPreview.play();
                 }
-                // Sem foco (chamada): playWhenReady fica em
+                // Sem foco: playWhenReady fica em
                 // fila e o ganho do foco retoma.
                 updatePlayButton();
             }
@@ -562,7 +576,7 @@ public final class ClipController {
                 // Play morto sobre rectangulo preto era
                 // o sintoma na captura: sem leitor, sem
                 // botao, ate uma reserva ficar pronta.
-                playButton.setVisibility(View.GONE);
+                showControls(false);
                 if (wasExo) {
                     if (!triedFallback && fallbackUrl != null
                             && !fallbackUrl.isEmpty()
@@ -655,7 +669,7 @@ public final class ClipController {
             // stream novo fica guardado para as reservas.
             if (webPreview.isReady()) {
                 loading.setVisibility(View.GONE);
-                playButton.setVisibility(View.VISIBLE);
+                showControls(true);
                 setHintStatus();
             }
         } else if (stream != null && !stream.isEmpty()
@@ -698,7 +712,7 @@ public final class ClipController {
     private void showPreviewFailed() {
         previewFailed = true;
         loading.setVisibility(View.GONE);
-        playButton.setVisibility(View.GONE);
+        showControls(false);
         statusView.setText(R.string.clip_preview_failed);
     }
 
@@ -717,6 +731,21 @@ public final class ClipController {
         statusView.setText(R.string.clip_loading_preview);
         ClipPreviewFetcher.fetchClipPreview(activity, url, cookies,
                 this::applyPreview, true);
+    }
+
+    private void showControls(boolean visible) {
+        int visibility = visible ? View.VISIBLE : View.GONE;
+        playButton.setVisibility(visibility);
+        speedButton.setVisibility(visibility);
+    }
+
+    /** 1x, 1,5x, 2x e volta a 1x, como nos audios do WhatsApp. */
+    private void nextSpeed() {
+        speed = speed == 1f ? 1.5f : speed == 1.5f ? 2f : 1f;
+        speedButton.setText(speed == 1f ? R.string.clip_speed_1
+                : speed == 1.5f ? R.string.clip_speed_15
+                : R.string.clip_speed_2);
+        if (webPreview != null) webPreview.setSpeed(speed);
     }
 
     private float currentVolume() {
@@ -783,8 +812,8 @@ public final class ClipController {
                 playWhenReady = false;
                 webPreview.play();
             } else {
-                // Chamada em curso: em fila, sem tocar
-                // por cima; o ganho retoma.
+                // Foco recusado (telefone a tocar): em fila,
+                // o ganho retoma.
                 playWhenReady = true;
             }
             updatePlayButton();
@@ -802,7 +831,7 @@ public final class ClipController {
                     playWhenReady = false;
                     webPreview.play();
                 } else if (play) {
-                    // Sem foco (chamada): fotograma certo
+                    // Sem foco: fotograma certo
                     // ja, som so quando o foco voltar.
                     playWhenReady = true;
                 }

@@ -25,6 +25,11 @@ interface ClipPreviewPlayer {
     /** Volume 0..1 (duck do audio focus). Guardado e
      *  aplicado mesmo antes de o leitor ficar pronto. */
     void setVolume(float volume);
+    /** Guardada e aplicada mesmo antes de ficar pronto. */
+    void setSpeed(float speed);
+    /** Ao entrar uma chamada, o Android cala de vez as saidas de som
+     *  abertas: abrir outra antes de tocar durante a chamada. */
+    default void reopenAudio() { }
     void seek(long ms);
     void close();
 }

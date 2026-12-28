@@ -45,6 +45,9 @@
   mesmo com um leitor aberto.
 - Durante uma chamada já se pode ouvir música e ver vídeos: a chamada
   continua a pôr o leitor em pausa, mas carregar em play toca na mesma.
+- Baixar só um trecho: a pré-visualização também toca durante uma chamada
+  e tem um botão de velocidade (1×, 1,5×, 2×). O trecho baixado fica
+  sempre à velocidade normal.
 - Transição suave mais limpa: uma música desce aos poucos enquanto a outra
   começa a metade do volume e sobe até ao normal, e os graves passam de uma para a outra a meio, para as duas
   batidas não chocarem.
