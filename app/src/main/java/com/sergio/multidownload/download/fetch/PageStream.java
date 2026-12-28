@@ -8,6 +8,7 @@ import com.sergio.multidownload.utils.Watchdog;
 import com.yausername.youtubedl_android.YoutubeDL;
 import com.yausername.youtubedl_android.YoutubeDLRequest;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -122,6 +123,16 @@ public final class PageStream {
         if (durationSec > 0 && info.optDouble("duration", 0) <= 0
                 && !info.optBoolean("is_live", false)) {
             info.put("duration", durationSec);
+        }
+        // Manifesto que nao diz os codecs: tem video e som. Sem
+        // isto a app tomava-o por vazio e nao dava qualidades.
+        JSONArray formats = info.optJSONArray("formats");
+        for (int i = 0; formats != null && i < formats.length(); i++) {
+            JSONObject f = formats.optJSONObject(i);
+            if (f != null && f.isNull("vcodec") && f.isNull("acodec")) {
+                f.put("vcodec", "unknown");
+                f.put("acodec", "unknown");
+            }
         }
         return info.toString();
     }

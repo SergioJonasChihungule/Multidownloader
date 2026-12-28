@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.fetch;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -48,6 +49,22 @@ public class PageStreamTest {
                 .describe("{\"is_live\":true}")).has("duration"));
         assertEquals("master", new JSONObject(stream("", 0)
                 .describe("{\"title\":\"master\"}")).getString("title"));
+    }
+
+    @Test public void playlistWithoutCodecsHasQualities()
+            throws Exception {
+        JSONObject info = new JSONObject(stream("a", 0).describe(
+                "{\"formats\":["
+                        + "{\"format_id\":\"800\",\"height\":360,"
+                        + "\"ext\":\"mp4\",\"protocol\":\"m3u8_native\"},"
+                        + "{\"format_id\":\"2000\",\"height\":720,"
+                        + "\"ext\":\"mp4\",\"protocol\":\"m3u8_native\"},"
+                        + "{\"format_id\":\"som\",\"vcodec\":\"none\"}]}"));
+        FormatLevels levels = new FormatLevels(info,
+                info.getJSONArray("formats"));
+        assertArrayEquals(new int[] {720, 360}, levels.allQualities);
+        assertFalse(info.getJSONArray("formats").getJSONObject(2)
+                .has("acodec"));
     }
 
     @Test public void eachPageHasItsOwnStream() {
