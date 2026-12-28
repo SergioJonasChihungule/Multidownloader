@@ -227,7 +227,4 @@
     <string name="video_search_failed">Não consegui pesquisar. Verifica a ligação e tenta outra vez.</string>
     <string name="video_live">EM DIRETO</string>
     <string name="video_open">Ver vídeo: %1$s</string>
-    <string name="clipboard_link">Tens um link copiado</string>
-    <string name="clipboard_paste">Colar</string>
-    <string name="clipboard_no_link">Não encontrei um link no texto copiado.</string>
 </resources>

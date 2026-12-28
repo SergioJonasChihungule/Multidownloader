@@ -3,47 +3,49 @@ package com.sergio.multidownload.ui.home;
 import com.sergio.multidownload.download.fetch.LinkResolver;
 import com.sergio.multidownload.utils.Quiet;
 
-import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
-import android.view.View;
 import android.view.textclassifier.TextClassifier;
 
-import com.sergio.multidownload.R;
-
-/** Sugere colar quando ha um link na area de transferencia.
+/** Link que esteja na area de transferencia, para o campo do
+ *  Inicio o sugerir.
  *
- *  O Android ja classifica o texto copiado: basta perguntar-lhe
- *  se e um link, sem ler o conteudo (ler mostra o aviso «colou da
- *  area de transferencia»). So se le ao tocar em Colar, ou quando
- *  o sistema nao classificou (texto com mais de 400 caracteres,
- *  como alguns links do Facebook). */
+ *  Ler o texto copiado mostra o aviso «colou da area de
+ *  transferencia» do Android. Por isso pergunta-se primeiro ao
+ *  sistema, que ja classificou o texto, se e um link, e so nesse
+ *  caso se le (uma vez por copia). */
 final class ClipboardLink {
 
     interface Host {
-        void onPaste(String url);
-        void onNoLink();
+        /** So se procura com o Inicio a vista. */
+        boolean isHomeVisible();
+        /** Link por usar, ou null se nao houver. isNew: acabado
+         *  de encontrar. */
+        void onLink(String url, boolean isNew);
     }
 
     private static final String HANDLED = "clipboard_handled";
     private static final int MAX_TRIES = 6;
 
-    private final Activity activity;
+    private final Context context;
     private final Handler handler;
     private final Host host;
     private final ClipboardManager.OnPrimaryClipChangedListener
             changed = this::check;
+    private final Runnable inspect = this::inspect;
     private ClipboardManager clipboard;
     private SharedPreferences preferences;
-    private View card;
     private int tries;
+    // Ultima copia lida e o link que tinha (ou null).
+    private long readStamp = -1;
+    private String readLink;
 
-    ClipboardLink(Activity activity, Handler handler, Host host) {
-        this.activity = activity;
+    ClipboardLink(Context context, Handler handler, Host host) {
+        this.context = context;
         this.handler = handler;
         this.host = host;
     }
@@ -51,50 +53,59 @@ final class ClipboardLink {
     void bind(SharedPreferences preferences) {
         this.preferences = preferences;
         clipboard = (ClipboardManager)
-                activity.getSystemService(Context.CLIPBOARD_SERVICE);
-        card = activity.findViewById(R.id.clipboard_card);
-        activity.findViewById(R.id.clipboard_paste)
-                .setOnClickListener(v -> paste());
-        activity.findViewById(R.id.clipboard_dismiss)
-                .setOnClickListener(v -> dismiss());
+                context.getSystemService(Context.CLIPBOARD_SERVICE);
         if (clipboard != null) {
             clipboard.addPrimaryClipChangedListener(changed);
         }
     }
 
     void destroy() {
-        handler.removeCallbacks(retry);
+        handler.removeCallbacks(inspect);
         if (clipboard != null) {
             clipboard.removePrimaryClipChangedListener(changed);
         }
     }
 
-    /** Chamar quando a janela ganha foco: antes disso o Android
-     *  nao deixa ver a area de transferencia. */
+    /** Chamar quando a janela ganha foco (antes disso o Android
+     *  nao mostra a area de transferencia) e ao voltar ao Inicio. */
     void check() {
+        if (clipboard == null) return;
         tries = 0;
-        handler.removeCallbacks(retry);
-        inspect();
+        handler.removeCallbacks(inspect);
+        handler.post(inspect);
     }
 
-    private final Runnable retry = this::inspect;
+    /** O link ja foi usado: so se volta a sugerir o proximo. */
+    void markUsed() {
+        preferences.edit().putLong(HANDLED, readStamp).apply();
+    }
 
     private void inspect() {
-        if (card == null || clipboard == null) return;
-        boolean link = false;
+        if (!host.isHomeVisible()) return;
+        String link = null;
+        boolean isNew = false;
         try {
             ClipDescription description =
                     clipboard.getPrimaryClipDescription();
-            link = description != null
-                    && description.getTimestamp() != handled()
-                    && hasLink(description);
+            if (description != null && description.getTimestamp()
+                    != preferences.getLong(HANDLED, -1)) {
+                if (description.getTimestamp() != readStamp
+                        && mayHaveLink(description)) {
+                    readLink = read();
+                    readStamp = description.getTimestamp();
+                    isNew = readLink != null;
+                }
+                if (description.getTimestamp() == readStamp) {
+                    link = readLink;
+                }
+            }
         } catch (Exception ignored) {
             Quiet.note(ignored);
         }
-        card.setVisibility(link ? View.VISIBLE : View.GONE);
+        host.onLink(link, isNew);
     }
 
-    private boolean hasLink(ClipDescription description) {
+    private boolean mayHaveLink(ClipDescription description) {
         if (!description.hasMimeType("text/*")) return false;
         int status = description.getClassificationStatus();
         if (status == ClipDescription.CLASSIFICATION_COMPLETE) {
@@ -103,53 +114,22 @@ final class ClipboardLink {
         }
         if (status == ClipDescription.CLASSIFICATION_NOT_COMPLETE) {
             // Acabado de copiar: a resposta chega logo a seguir.
-            if (++tries < MAX_TRIES) handler.postDelayed(retry, 400);
+            if (++tries < MAX_TRIES) handler.postDelayed(inspect, 400);
             return false;
         }
-        // Palavras-passe e codigos: nunca se leem.
-        if (description.getExtras() != null
-                && description.getExtras().getBoolean(
-                        ClipDescription.EXTRA_IS_SENSITIVE)) {
-            return false;
-        }
-        if (readLink() != null) return true;
-        // Nao ha link: nao voltar a ler o mesmo texto.
-        remember(description);
-        return false;
+        // Por classificar: textos com mais de 400 caracteres, como
+        // alguns links do Facebook. Le-se, exceto palavras-passe e
+        // codigos.
+        return description.getExtras() == null
+                || !description.getExtras().getBoolean(
+                        ClipDescription.EXTRA_IS_SENSITIVE);
     }
 
-    private String readLink() {
+    private String read() {
         ClipData clip = clipboard.getPrimaryClip();
         if (clip == null || clip.getItemCount() == 0) return null;
-        CharSequence text = clip.getItemAt(0).coerceToText(activity);
+        CharSequence text = clip.getItemAt(0).coerceToText(context);
         return LinkResolver.extractUrl(
                 text == null ? null : text.toString());
-    }
-
-    private void paste() {
-        String url = null;
-        try {
-            url = readLink();
-        } catch (Exception ignored) {
-            Quiet.note(ignored);
-        }
-        dismiss();
-        if (url == null) host.onNoLink();
-        else host.onPaste(url);
-    }
-
-    /** Nao volta a sugerir este link; o proximo copiado sim. */
-    void dismiss() {
-        card.setVisibility(View.GONE);
-        ClipDescription description = clipboard == null ? null
-                : clipboard.getPrimaryClipDescription();
-        if (description != null) remember(description);
-    }
-
-    private long handled() { return preferences.getLong(HANDLED, -1); }
-
-    private void remember(ClipDescription description) {
-        preferences.edit().putLong(HANDLED,
-                description.getTimestamp()).apply();
     }
 }

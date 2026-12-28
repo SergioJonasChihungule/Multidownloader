@@ -125,6 +125,9 @@ public class MainActivity extends Activity {
                         @Override public void onPaste(String url) {
                             home.pasteLink(url);
                         }
+                        @Override public boolean isHomeVisible() {
+                            return nav.selected() == 0;
+                        }
                         @Override public void toast(String text) {
                             MainActivity.this.toast(text);
                         }
@@ -273,7 +276,7 @@ public class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) videos.onWindowFocus();
+        if (hasFocus) videos.checkClipboard();
         // Samsung/A26: a camada segura pode sobreviver ao
         // clearFlags feito na mesma frame em que o painel do
         // Cofre saiu; ao recuperar foco fora do Cofre, limpa
@@ -349,6 +352,7 @@ public class MainActivity extends Activity {
 
     public void selectNav(int index) {
         nav.select(index);
+        if (index == 0) videos.checkClipboard();
     }
 
     /** Barra inferior em modo selecao dos Recentes. */
