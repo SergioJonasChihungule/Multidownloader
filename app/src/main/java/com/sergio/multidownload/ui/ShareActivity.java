@@ -1,5 +1,6 @@
 package com.sergio.multidownload.ui;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.ui.download.DownloadOptionsDialog;
 
 import android.app.Activity;
@@ -47,6 +48,7 @@ public class ShareActivity extends Activity {
                                     android.net.Uri.parse("package:"
                                             + getPackageName())));
                         } catch (Exception ignored) {
+                            Quiet.note(ignored);
                         }
                         finish();
                     })

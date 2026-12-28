@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.clip;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.engine.DownloadCancelledException;
 import com.sergio.multidownload.download.engine.StoragePaths;
 import com.sergio.multidownload.download.engine.YtDlpService;
@@ -1117,7 +1118,9 @@ final class LiveClipDownloader {
             // com 12, ligacoes alem do pool fechavam no fim
             // de cada bloco e pagavam handshake TLS novo.
             System.setProperty("http.maxConnections", "24");
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) {
+            Quiet.note(ignored);
+        }
         List<Chunk> chunks = new ArrayList<>();
         for (int i = 0; i < wanted.size(); i++) {
             if (sizes[i] > 0) {
@@ -1341,6 +1344,7 @@ final class LiveClipDownloader {
                             if (len > 0) sizes[idx] = len;
                         }
                     } catch (Exception ignored) {
+                        Quiet.note(ignored);
                     } finally {
                         if (conn != null) conn.disconnect();
                     }
@@ -1741,6 +1745,7 @@ final class LiveClipDownloader {
                     }
                 }
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             }
         });
         reader.setDaemon(true);

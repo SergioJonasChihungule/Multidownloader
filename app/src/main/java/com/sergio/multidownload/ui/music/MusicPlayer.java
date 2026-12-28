@@ -1,5 +1,6 @@
 package com.sergio.multidownload.ui.music;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.services.YtDlpRuntime;
 
 import com.sergio.multidownload.utils.FormatUtils;
@@ -59,6 +60,7 @@ public final class MusicPlayer {
                                 + " / " + FormatUtils.formatDuration(dur / 1000));
                     }
                 } catch (Exception ignored) {
+                    Quiet.note(ignored);
                 }
             }
             host.uiHandler().postDelayed(this, 500);
@@ -94,6 +96,7 @@ public final class MusicPlayer {
                 // O botao play/pause da linha acompanha a barra.
                 refreshMusicRows();
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             }
         });
         seek.setOnSeekBarChangeListener(
@@ -110,6 +113,7 @@ public final class MusicPlayer {
                                             * (long) dur / 1000));
                                 }
                             } catch (Exception ignored) {
+                                Quiet.note(ignored);
                             }
                         }
                     }
@@ -136,6 +140,7 @@ public final class MusicPlayer {
             try {
                 player.stop();
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             }
             player.release();
             player = null;
@@ -171,6 +176,7 @@ public final class MusicPlayer {
                                 System.currentTimeMillis());
                     }
                 } catch (Exception ignored) {
+                    Quiet.note(ignored);
                 }
             }
         }).start();
@@ -252,6 +258,7 @@ public final class MusicPlayer {
                             activity.getString(R.string.menu_pause));
                 }
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             }
             refreshMusicRows();
         } else {
@@ -347,6 +354,7 @@ public final class MusicPlayer {
                     try {
                         mp.release();
                     } catch (Exception ignored) {
+                        Quiet.note(ignored);
                     }
                     if (player == mp) player = null;
                     playerReady = false;

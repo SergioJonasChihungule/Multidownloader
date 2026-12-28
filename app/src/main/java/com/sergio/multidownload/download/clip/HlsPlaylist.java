@@ -58,90 +58,96 @@ final class HlsPlaylist {
                 }
             }
             if (conn.getResponseCode() != 200) return null;
-            HlsPlaylist playlist = new HlsPlaylist();
-            double pendingDuration = -1;
-            long pendingDateMs = 0;
-            // Relogio absoluto da playlist: um
-            // PROGRAM-DATE-TIME explicito fixa-o e cada
-            // segmento seguinte avanca-o pela sua duracao
-            // (ideia do HlsPlaylist que o Sergio mandou).
-            // Antes so o segmento com a etiqueta levava
-            // data e os seguintes ficavam a 0, o que
-            // impedia ancorar a seleccao em hora real.
-            long clockMs = 0;
-            Variant pendingVariant = null;
             try (InputStream in = conn.getInputStream();
                  BufferedReader reader = new BufferedReader(
                          new InputStreamReader(in,
                                  StandardCharsets.UTF_8))) {
-                String line;
-                boolean sawHeader = false;
-                while ((line = reader.readLine()) != null) {
-                    line = line.trim();
-                    if (line.isEmpty()) continue;
-                    if (!sawHeader) {
-                        if (!line.startsWith("#EXTM3U")) return null;
-                        sawHeader = true;
-                        continue;
-                    }
-                    if (line.startsWith("#EXT-X-STREAM-INF:")) {
-                        pendingVariant = new Variant();
-                        pendingVariant.height = intAttr(line,
-                                "RESOLUTION=", 1);
-                        pendingVariant.bandwidth = longAttr(line,
-                                "BANDWIDTH=");
-                    } else if (line.startsWith("#EXTINF:")) {
-                        String value = line.substring(8);
-                        int comma = value.indexOf(',');
-                        if (comma >= 0) {
-                            value = value.substring(0, comma);
-                        }
-                        try {
-                            pendingDuration =
-                                    Double.parseDouble(value.trim());
-                        } catch (Exception ignored) {
-                            pendingDuration = -1;
-                        }
-                    } else if (line.startsWith(
-                            "#EXT-X-PROGRAM-DATE-TIME:")) {
-                        pendingDateMs = parseDateMs(
-                                line.substring(25).trim());
-                    } else if (line.startsWith("#EXT-X-ENDLIST")) {
-                        playlist.endList = true;
-                    } else if (!line.startsWith("#")) {
-                        String resolved = new URL(new URL(url), line)
-                                .toString();
-                        if (pendingVariant != null) {
-                            pendingVariant.url = resolved;
-                            playlist.variants.add(pendingVariant);
-                            pendingVariant = null;
-                        } else if (pendingDuration > 0) {
-                            Segment segment = new Segment();
-                            segment.url = resolved;
-                            segment.durationSec = pendingDuration;
-                            if (pendingDateMs > 0) {
-                                clockMs = pendingDateMs;
-                            }
-                            segment.programDateMs = clockMs;
-                            if (clockMs > 0) {
-                                clockMs += Math.round(
-                                        pendingDuration * 1000);
-                            }
-                            if (playlist.segments.size()
-                                    >= 30000) {
-                                break;
-                            }
-                            playlist.segments.add(segment);
-                            pendingDuration = -1;
-                            pendingDateMs = 0;
-                        }
-                    }
-                }
+                return parse(reader, url);
             }
-            return playlist;
         } finally {
             conn.disconnect();
         }
+    }
+
+    /** So interpretacao, sem rede; null se nao for HLS. */
+    static HlsPlaylist parse(BufferedReader reader, String url)
+            throws java.io.IOException {
+        HlsPlaylist playlist = new HlsPlaylist();
+        double pendingDuration = -1;
+        long pendingDateMs = 0;
+        // Relogio absoluto da playlist: um
+        // PROGRAM-DATE-TIME explicito fixa-o e cada
+        // segmento seguinte avanca-o pela sua duracao
+        // (ideia do HlsPlaylist que o Sergio mandou).
+        // Antes so o segmento com a etiqueta levava
+        // data e os seguintes ficavam a 0, o que
+        // impedia ancorar a seleccao em hora real.
+        long clockMs = 0;
+        Variant pendingVariant = null;
+        String line;
+        boolean sawHeader = false;
+        while ((line = reader.readLine()) != null) {
+            line = line.trim();
+            if (line.isEmpty()) continue;
+            if (!sawHeader) {
+                if (!line.startsWith("#EXTM3U")) return null;
+                sawHeader = true;
+                continue;
+            }
+            if (line.startsWith("#EXT-X-STREAM-INF:")) {
+                pendingVariant = new Variant();
+                pendingVariant.height = intAttr(line,
+                        "RESOLUTION=", 1);
+                pendingVariant.bandwidth = longAttr(line,
+                        "BANDWIDTH=");
+            } else if (line.startsWith("#EXTINF:")) {
+                String value = line.substring(8);
+                int comma = value.indexOf(',');
+                if (comma >= 0) {
+                    value = value.substring(0, comma);
+                }
+                try {
+                    pendingDuration =
+                            Double.parseDouble(value.trim());
+                } catch (Exception ignored) {
+                    pendingDuration = -1;
+                }
+            } else if (line.startsWith(
+                    "#EXT-X-PROGRAM-DATE-TIME:")) {
+                pendingDateMs = parseDateMs(
+                        line.substring(25).trim());
+            } else if (line.startsWith("#EXT-X-ENDLIST")) {
+                playlist.endList = true;
+            } else if (!line.startsWith("#")) {
+                String resolved = new URL(new URL(url), line)
+                        .toString();
+                if (pendingVariant != null) {
+                    pendingVariant.url = resolved;
+                    playlist.variants.add(pendingVariant);
+                    pendingVariant = null;
+                } else if (pendingDuration > 0) {
+                    Segment segment = new Segment();
+                    segment.url = resolved;
+                    segment.durationSec = pendingDuration;
+                    if (pendingDateMs > 0) {
+                        clockMs = pendingDateMs;
+                    }
+                    segment.programDateMs = clockMs;
+                    if (clockMs > 0) {
+                        clockMs += Math.round(
+                                pendingDuration * 1000);
+                    }
+                    if (playlist.segments.size()
+                            >= 30000) {
+                        break;
+                    }
+                    playlist.segments.add(segment);
+                    pendingDuration = -1;
+                    pendingDateMs = 0;
+                }
+            }
+        }
+        return playlist;
     }
 
     private static final java.util.regex.Pattern SEQUENCE =

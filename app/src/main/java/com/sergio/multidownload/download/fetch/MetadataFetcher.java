@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.fetch;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.fetch.SizeProbe;
 
 import com.sergio.multidownload.download.fetch.SizeFetcher;
@@ -86,6 +87,7 @@ public final class MetadataFetcher {
             fetchMetadata(job, true,
                     CookieHelper.sessionCookies(job.url) != null);
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
         return usableInfo(job);
     }
@@ -274,6 +276,7 @@ public final class MetadataFetcher {
                         infoSourceAt = job.infoAt;
                     }
                 } catch (Exception ignored) {
+                    Quiet.note(ignored);
                 }
             }
             // Guardar a extraccao para o download a reutilizar.
@@ -288,6 +291,7 @@ public final class MetadataFetcher {
                 job.infoAt = infoSourceAt > 0 ? infoSourceAt
                         : System.currentTimeMillis();
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             }
             org.json.JSONObject json = new org.json.JSONObject(out);
             com.sergio.multidownload.download.clip
@@ -630,6 +634,7 @@ public final class MetadataFetcher {
             }
         } catch (Exception ignored) {
             // Sem metadados: o download continua na mesma.
+            Quiet.note(ignored);
         }
     }
 
@@ -666,6 +671,7 @@ public final class MetadataFetcher {
                     return;
                 }
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             } finally { if (conn != null) conn.disconnect(); }
         }
     }
@@ -704,6 +710,7 @@ public final class MetadataFetcher {
                     return;
                 }
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             } finally { if (conn != null) conn.disconnect(); }
         }
     }

@@ -1,5 +1,6 @@
 package com.sergio.multidownload.ui.clip;
 
+import com.sergio.multidownload.utils.Quiet;
 import android.app.Activity;
 import android.content.Context;
 import android.media.AudioAttributes;
@@ -132,6 +133,7 @@ final class ClipAudioFocus {
                 audio.abandonAudioFocusRequest(request);
             }
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
     }
 

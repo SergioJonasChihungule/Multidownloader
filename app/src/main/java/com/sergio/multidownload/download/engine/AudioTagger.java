@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.engine;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.data.models.Mp4Box;
 import com.sergio.multidownload.services.Id3Tags;
 import com.sergio.multidownload.services.Mp4Boxes;
@@ -188,6 +189,7 @@ public final class AudioTagger {
                 }
             }
         } catch (Throwable ignored) {
+            Quiet.note(ignored);
         }
         return "";
     }
@@ -232,6 +234,7 @@ public final class AudioTagger {
                 }
             }
         } catch (Throwable ignored) {
+            Quiet.note(ignored);
         }
         return null;
     }

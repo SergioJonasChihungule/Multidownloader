@@ -5,6 +5,7 @@ import com.sergio.multidownload.download.engine.YtDlpService;
 import com.sergio.multidownload.data.DownloadStore;
 import com.sergio.multidownload.models.DownloadJob;
 import com.sergio.multidownload.utils.ProgressUtils;
+import com.sergio.multidownload.utils.Quiet;
 import com.yausername.youtubedl_android.YoutubeDL;
 import java.io.File;
 
@@ -116,6 +117,91 @@ public final class DownloadQueue {
         pumpQueue();
     }
 
+    /** Limite diario do servico (onTimeout): tudo o que esta a
+     *  preparar/descarregar/pausado/pendente passa a Pausado
+     *  persistido, como depois de um reinicio do telemovel, e
+     *  as threads saem. O Retomar reconstroi o job dos
+     *  parciais (PausedJobs.restorePausedJob). Quem ja esta a
+     *  converter/guardar acaba sozinho: falta pouco e pausar
+     *  aqui podia perder o ficheiro final. */
+    public void suspendAllForTimeout() {
+        java.util.List<DownloadJob> withThread =
+                new java.util.ArrayList<>();
+        java.util.List<DownloadJob> withoutThread =
+                new java.util.ArrayList<>();
+        synchronized (s.pendingQueue) {
+            for (DownloadJob job : YtDlpService.jobsById.values()) {
+                if (YtDlpService.cancelledTokens.contains(job.token)) {
+                    continue;
+                }
+                boolean queued = s.pendingQueue.contains(job);
+                boolean parked = job.resumeWaiting && !job.dormantPaused;
+                if (job.dormantPaused || (queued && !parked)) {
+                    withoutThread.add(job);
+                } else if (job.slotHeld || job.paused || parked) {
+                    withThread.add(job);
+                } else {
+                    continue;
+                }
+                job.suspended = true;
+                // Antes de gravar o Pausado: nenhum progresso
+                // tardio pode voltar a escrever por cima.
+                YtDlpService.cancelledTokens.add(job.token);
+            }
+            // Vazia antes de as threads sairem: libertar o lugar
+            // delas nao pode arrancar o pendente seguinte.
+            s.pendingQueue.removeAll(withThread);
+            s.pendingQueue.removeAll(withoutThread);
+        }
+        for (DownloadJob job : withThread) {
+            s.pausedJobs.persistPaused(job);
+            stopForSuspend(job);
+        }
+        for (DownloadJob job : withoutThread) {
+            s.pausedJobs.persistPaused(job);
+            s.notifications.cancelJobNotification(job, job.downloadId);
+            if (job.cookieFile != null) job.cookieFile.delete();
+            destroyProcess("vd-info-" + job.downloadId + "-" + job.seq);
+            if (YtDlpService.currentJobs.remove(job.downloadId,
+                    job.token)) {
+                YtDlpService.titles.remove(job.downloadId);
+                YtDlpService.currentSeq.remove(job.downloadId, job.seq);
+            }
+            YtDlpService.jobsById.remove(job.downloadId, job);
+            s.activeJobs.decrementAndGet();
+        }
+        PausedJobs.postPausedNotifications(s, false);
+    }
+
+    /** Acorda a thread do job e mata os processos dele, para
+     *  ela sair ja pelo caminho do cancelamento. */
+    private void stopForSuspend(DownloadJob job) {
+        java.util.List<Integer> stopped = job.stoppedPids;
+        job.stoppedPids = null;
+        if (stopped != null) {
+            for (int pid : stopped) {
+                android.os.Process.sendSignal(pid, 18); // SIGCONT
+            }
+        }
+        job.resumeWaiting = false;
+        job.paused = false;
+        synchronized (job.pauseLock) {
+            job.pauseLock.notifyAll();
+        }
+        String suffix = job.downloadId + "-" + job.seq;
+        destroyProcess("vd-" + suffix);
+        destroyProcess("vd-info-" + suffix);
+        destroyProcess("vd-lrc-" + suffix);
+    }
+
+    private static void destroyProcess(String processId) {
+        try {
+            YoutubeDL.getInstance().destroyProcessById(processId);
+        } catch (Exception e) {
+            Quiet.note(e);
+        }
+    }
+
     /** Pausar: nativo para de ler e retoma com Range; yt-dlp
      *  fica suspenso (SIGSTOP na arvore) ou, sem PID acessivel,
      *  o processo e morto e o retomar usa --continue. Liberta
@@ -138,6 +224,7 @@ public final class DownloadQueue {
                     YoutubeDL.getInstance()
                             .destroyProcessById(job.executePid);
                 } catch (Exception ignored) {
+                    Quiet.note(ignored);
                 }
             }
         }
@@ -222,6 +309,7 @@ public final class DownloadQueue {
                 try {
                     android.os.Process.sendSignal(pid, 18); // SIGCONT
                 } catch (Exception ignored) {
+                    Quiet.note(ignored);
                 }
             }
         }

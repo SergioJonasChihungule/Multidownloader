@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.direct;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.engine.DownloadCancelledException;
 
 import com.sergio.multidownload.download.engine.YtDlpService;
@@ -268,6 +269,7 @@ public final class SegmentedDownloader {
             try {
                 assemble(segFiles, segStarts, segEnds, out, true);
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             }
             throw failure[0];
         }
@@ -280,6 +282,7 @@ public final class SegmentedDownloader {
             try {
                 assemble(segFiles, segStarts, segEnds, out, true);
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             }
             throw new java.io.IOException(
                     "segmentos nao fecharam o tamanho da faixa");

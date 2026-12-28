@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.facebook;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.fetch.LinkResolver;
 
 import android.content.Context;
@@ -99,6 +100,7 @@ public final class FacebookFallback {
                         + (query != null ? "?" + query : ""));
             }
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
         return out;
     }
@@ -126,6 +128,7 @@ public final class FacebookFallback {
                     "/(?:videos|reel|reels|watch)/(\\d+)").matcher(path);
             if (m.find()) return m.group(1);
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
         return null;
     }
@@ -172,6 +175,7 @@ public final class FacebookFallback {
                 }
             } catch (Exception ignored) {
                 // Host seguinte.
+                Quiet.note(ignored);
             }
         }
         return null;
@@ -197,6 +201,7 @@ public final class FacebookFallback {
                 connection.setRequestProperty("Cookie", cookie);
             }
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
         try {
             int code = connection.getResponseCode();

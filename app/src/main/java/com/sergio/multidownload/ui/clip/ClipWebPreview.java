@@ -1,5 +1,6 @@
 package com.sergio.multidownload.ui.clip;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.services.CookieHelper;
 
 import android.annotation.SuppressLint;
@@ -296,6 +297,7 @@ final class ClipWebPreview implements ClipPreviewPlayer {
             webView.removeJavascriptInterface("AndroidClip");
             webView.destroy();
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
     }
 
@@ -303,6 +305,7 @@ final class ClipWebPreview implements ClipPreviewPlayer {
         try {
             webView.evaluateJavascript(script, null);
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
     }
 

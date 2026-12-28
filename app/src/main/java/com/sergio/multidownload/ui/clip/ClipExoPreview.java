@@ -1,5 +1,6 @@
 package com.sergio.multidownload.ui.clip;
 
+import com.sergio.multidownload.utils.Quiet;
 import android.app.Activity;
 import android.net.Uri;
 import android.os.Handler;
@@ -164,6 +165,7 @@ final class ClipExoPreview implements ClipPreviewPlayer {
                         surfaceView.getHolder().setFixedSize(
                                 size.width, size.height);
                     } catch (Exception ignored) {
+                        Quiet.note(ignored);
                     }
                 }
             }
@@ -203,6 +205,7 @@ final class ClipExoPreview implements ClipPreviewPlayer {
                 return Math.max(0, elapsed - duration);
             }
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
         return 0;
     }
@@ -263,6 +266,7 @@ final class ClipExoPreview implements ClipPreviewPlayer {
             try {
                 player.clearVideoSurfaceView(surfaceView);
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             }
             player.release();
             player = null;

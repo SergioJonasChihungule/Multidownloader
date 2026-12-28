@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.engine;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.fetch.SizeProbe;
 
 import com.sergio.multidownload.download.fetch.SizeFetcher;
@@ -31,236 +32,212 @@ public final class ServiceCommands {
     }
 
     public int handle(Intent intent, int flags, int startId) {
-        if (intent != null
-                && "restore_paused".equals(intent.getAction())) {
-            // Boot/abertura da app: pausados voltam como
-            // Pausado com \u25b6 pronto, sem descarregar sozinhos.
-            s.pausedJobs.restoreDormantPausedJobs();
-            s.notifications.startForegroundSummary();
-            return Service.START_NOT_STICKY;
+        String action = intent == null ? null : intent.getAction();
+        if ("restore_paused".equals(action)) return restorePaused();
+        if ("pause".equals(action) || "resume".equals(action)) {
+            return pauseOrResume(intent);
         }
-        if (intent != null && ("pause".equals(intent.getAction())
-                || "resume".equals(intent.getAction()))) {
-            long pauseId = intent.getLongExtra("pause_id", -1);
-            DownloadJob job = YtDlpService.jobsById.get(pauseId);
-            if ("pause".equals(intent.getAction())) {
-                s.queue.pauseJob(job);
-            } else {
-                if (job == null) {
-                    // Servico/processo novo depois do reinicio:
-                    // reconstruir dos parciais persistidos, sem
-                    // duplicar o registo.
-                    job = s.pausedJobs.restorePausedJob(
-                            DownloadStore.item(s, pauseId));
-                    if (job != null) s.activeJobs.incrementAndGet();
-                }
-                s.queue.resumeJob(job);
-            }
-            s.notifications.startForegroundSummary();
-            return Service.START_NOT_STICKY;
-        }
-        if (intent != null && "prioritize".equals(intent.getAction())) {
-            long prioritizeId = intent.getLongExtra("prioritize_id", -1);
-            synchronized (s.pendingQueue) {
-                DownloadJob found = null;
-                for (DownloadJob job : s.pendingQueue) {
-                    if (job.downloadId == prioritizeId) { found = job; break; }
-                }
-                if (found != null) {
-                    // Salta para a frente dos pendentes: e o proximo a
-                    // preparar, sem duplicar o download nem perder
-                    // audio/altura/cookies originais.
-                    s.pendingQueue.remove(found);
-                    s.pendingQueue.addFirst(found);
-                }
-            }
-            Notification summary = s.notifications.buildSummaryNotification();
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                s.startForeground(DownloadNotifications.NOTIFICATION_ID, summary,
-                        ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
-            } else {
-                s.startForeground(DownloadNotifications.NOTIFICATION_ID, summary);
-            }
-            s.queue.pumpQueue();
-            if (s.activeJobs.get() <= 0) {
-                s.notifications.stopForegroundAndClearSummary();
-                s.stopSelf();
-            }
-            return Service.START_NOT_STICKY;
-        }
-        if (intent != null && "cancel".equals(intent.getAction())) {
-            long cancelId = intent.getLongExtra("cancel_id", -1);
-            String cancelStatus = DownloadStore.statusOf(s, cancelId);
-            if (cancelStatus.startsWith("Guardado")
-                    || cancelStatus.startsWith("Falhou")) {
-                // Cancelar tardio (notificacao/menu ja desatualizado):
-                // nao transformar um Guardado em Cancelado com o
-                // ficheiro na galeria.
-                Notification summary = s.notifications.buildSummaryNotification();
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    s.startForeground(DownloadNotifications.NOTIFICATION_ID, summary,
-                            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
-                } else {
-                    s.startForeground(DownloadNotifications.NOTIFICATION_ID, summary);
-                }
-                if (s.activeJobs.get() <= 0) {
-                    s.notifications.stopForegroundAndClearSummary();
-                    s.stopSelf();
-                }
-                return Service.START_NOT_STICKY;
-            }
-            org.json.JSONObject cancelRecord =
-                    DownloadStore.item(s, cancelId);
-            YtDlpService.cancelledIds.add(cancelId);
-            Object token = YtDlpService.currentJobs.get(cancelId);
-            if (token != null) YtDlpService.cancelledTokens.add(token);
-            // Pausado pode cancelar: acordar a thread parada
-            // (nativo a espera, yt-dlp suspenso ou morto a espera
-            // do retomar) para ela sair pelo cancelamento.
-            DownloadJob cancelJob = YtDlpService.jobsById.get(cancelId);
-            if (cancelJob != null && cancelJob.token == token) {
-                cancelJob.paused = false;
-                java.util.List<Integer> stopped = cancelJob.stoppedPids;
-                cancelJob.stoppedPids = null;
-                if (stopped != null) {
-                    for (int pid : stopped) {
-                        try {
-                            android.os.Process.sendSignal(pid, 18);
-                        } catch (Exception ignored) {
-                        }
-                    }
-                }
-                synchronized (cancelJob.pauseLock) {
-                    cancelJob.pauseLock.notifyAll();
-                }
-            }
-            // Matar tambem metadados e letra deste download; se ainda
-            // estiver em fila, o s.engine.download() ve o cancelamento e nao
-            // arranca.
-            Long seq = YtDlpService.currentSeq.get(cancelId);
-            String suffix = seq == null ? "" : "-" + seq;
-            for (String pid : new String[] {"vd-" + cancelId + suffix,
-                    "vd-info-" + cancelId + suffix,
-                    "vd-lrc-" + cancelId + suffix}) {
-                try {
-                    YoutubeDL.getInstance().destroyProcessById(pid);
-                } catch (Exception ignored) {
-                }
-            }
-            s.notifications.updateTerminalStore(cancelId, "Cancelado", 0, null, null);
-            s.notifications.cancelJobNotification(cancelJob, cancelId);
-            // Cancelado ainda pendente: sai ja da fila (antes ficava
-            // la ate um lugar libertar, e um Repetir imediato punha
-            // duas execucoes do mesmo id na fila).
-            synchronized (s.pendingQueue) {
-                java.util.Iterator<DownloadJob> it = s.pendingQueue.iterator();
-                while (it.hasNext()) {
-                    DownloadJob queued = it.next();
-                    if (queued.downloadId == cancelId
-                            && queued.token == token) {
-                        it.remove();
-                        if (queued.resumeWaiting) {
-                            // Thread parada a espera de lugar: ja
-                            // foi acordada acima e limpa no finally
-                            // dela; decrementar aqui era a dobrar.
-                            queued.resumeWaiting = false;
-                            break;
-                        }
-                        if (YtDlpService.currentJobs.remove(cancelId, token)) {
-                            YtDlpService.cancelledIds.remove(cancelId);
-                            YtDlpService.titles.remove(cancelId);
-                            YtDlpService.jobsById.remove(cancelId);
-                            if (seq != null) {
-                                YtDlpService.currentSeq.remove(cancelId, seq);
-                            }
-                        }
-                        YtDlpService.cancelledTokens.remove(token);
-                        s.activeJobs.decrementAndGet();
-                        break;
-                    }
-                }
-            }
-            // Pausado restaurado cancelado: nao ha thread para
-            // limpar no finally, por isso apaga-se ja a pasta
-            // com os parciais e desregista-se o job. Sem job
-            // vivo (so registo, ex.: boot sem servico), limpa-se
-            // a pasta do snapshot/legada na mesma.
-            if (cancelJob != null && cancelJob.dormantPaused) {
-                synchronized (s.pendingQueue) {
-                    s.pendingQueue.remove(cancelJob);
-                }
-                if (cancelJob.cookieFile != null) {
-                    cancelJob.cookieFile.delete();
-                }
-                s.jobPaths.deleteJobDir(cancelJob.dir);
-                if (YtDlpService.currentJobs.remove(cancelId, cancelJob.token)) {
-                    YtDlpService.cancelledIds.remove(cancelId);
-                    YtDlpService.titles.remove(cancelId);
-                    YtDlpService.currentSeq.remove(cancelId, cancelJob.seq);
-                }
-                YtDlpService.jobsById.remove(cancelId, cancelJob);
-                YtDlpService.cancelledTokens.remove(cancelJob.token);
-                s.activeJobs.decrementAndGet();
-            } else if (cancelJob == null
-                    && cancelStatus.startsWith("Pausado")
-                    && cancelRecord != null) {
-                File dir = s.jobPaths.validatedJobDir(cancelRecord
-                        .optString("paused_dir", ""));
-                if (dir == null) dir = s.jobPaths.findLegacyJobDir(cancelId);
-                s.jobPaths.deleteJobDir(dir);
-            }
-            s.queue.pumpQueue();
-            // O Cancelar da notificacao chega como foreground service:
-            // sem startForeground aqui o Android mata a app. Se ja nao
-            // ha downloads, fecha logo a seguir.
-            Notification summary = s.notifications.buildSummaryNotification();
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                s.startForeground(DownloadNotifications.NOTIFICATION_ID, summary,
-                        ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
-            } else {
-                s.startForeground(DownloadNotifications.NOTIFICATION_ID, summary);
-            }
-            if (s.activeJobs.get() <= 0) {
-                s.notifications.stopForegroundAndClearSummary();
-                s.stopSelf();
-            }
-            return Service.START_NOT_STICKY;
-        }
-        String url = intent == null ? null : intent.getStringExtra("url");
-        String cookies = intent == null ? null : intent.getStringExtra("cookies");
-        if ((cookies == null || cookies.trim().isEmpty())
-                && url != null) {
-            cookies = CookieHelper.sessionCookies(url);
-        }
-        boolean audioOnly = intent != null && intent.getBooleanExtra("audio", false);
-        boolean mp3 = audioOnly && intent != null
-                && intent.getBooleanExtra("mp3", false);
-        long clipStartMs = intent == null ? 0
-                : Math.max(0, intent.getLongExtra("clip_start", 0));
-        long clipEndMs = intent == null ? 0
-                : Math.max(0, intent.getLongExtra("clip_end", 0));
-        if (clipEndMs <= clipStartMs) {
-            clipStartMs = 0;
-            clipEndMs = 0;
-        }
-        Notification notification = s.notifications.buildSummaryNotification();
+        if ("prioritize".equals(action)) return prioritize(intent);
+        if ("cancel".equals(action)) return cancel(intent);
+        return startDownload(intent);
+    }
+
+    /** Obrigatorio em cada startForegroundService: sem
+     *  startForeground o Android fecha a app. */
+    private void enterForeground() {
+        Notification summary = s.notifications.buildSummaryNotification();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            s.startForeground(DownloadNotifications.NOTIFICATION_ID, notification,
+            s.startForeground(DownloadNotifications.NOTIFICATION_ID, summary,
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
         } else {
-            s.startForeground(DownloadNotifications.NOTIFICATION_ID, notification);
+            s.startForeground(DownloadNotifications.NOTIFICATION_ID, summary);
         }
-        if (url == null) {
-            if (s.activeJobs.get() <= 0) {
-                s.notifications.stopForegroundAndClearSummary();
-                s.stopSelf();
+    }
+
+    private void stopIfIdle() {
+        if (s.activeJobs.get() <= 0) {
+            s.notifications.stopForegroundAndClearSummary();
+            s.stopSelf();
+        }
+    }
+
+    private int restorePaused() {
+        // Boot/abertura da app: pausados voltam como
+        // Pausado com \u25b6 pronto, sem descarregar sozinhos.
+        s.pausedJobs.restoreDormantPausedJobs();
+        s.notifications.startForegroundSummary();
+        return Service.START_NOT_STICKY;
+    }
+
+    private int pauseOrResume(Intent intent) {
+        long pauseId = intent.getLongExtra("pause_id", -1);
+        DownloadJob job = YtDlpService.jobsById.get(pauseId);
+        if ("pause".equals(intent.getAction())) {
+            s.queue.pauseJob(job);
+        } else {
+            if (job == null) {
+                // Servico/processo novo depois do reinicio:
+                // reconstruir dos parciais persistidos, sem
+                // duplicar o registo.
+                job = s.pausedJobs.restorePausedJob(
+                        DownloadStore.item(s, pauseId));
+                if (job != null) s.activeJobs.incrementAndGet();
             }
+            s.queue.resumeJob(job);
+        }
+        s.notifications.startForegroundSummary();
+        return Service.START_NOT_STICKY;
+    }
+
+    private int prioritize(Intent intent) {
+        long prioritizeId = intent.getLongExtra("prioritize_id", -1);
+        synchronized (s.pendingQueue) {
+            DownloadJob found = null;
+            for (DownloadJob job : s.pendingQueue) {
+                if (job.downloadId == prioritizeId) { found = job; break; }
+            }
+            if (found != null) {
+                // Salta para a frente dos pendentes: e o proximo a
+                // preparar, sem duplicar o download nem perder
+                // audio/altura/cookies originais.
+                s.pendingQueue.remove(found);
+                s.pendingQueue.addFirst(found);
+            }
+        }
+        enterForeground();
+        s.queue.pumpQueue();
+        stopIfIdle();
+        return Service.START_NOT_STICKY;
+    }
+
+    private int cancel(Intent intent) {
+        long cancelId = intent.getLongExtra("cancel_id", -1);
+        String cancelStatus = DownloadStore.statusOf(s, cancelId);
+        if (cancelStatus.startsWith("Guardado")
+                || cancelStatus.startsWith("Falhou")) {
+            // Cancelar tardio (notificacao/menu ja desatualizado):
+            // nao transformar um Guardado em Cancelado com o
+            // ficheiro na galeria.
+            enterForeground();
+            stopIfIdle();
             return Service.START_NOT_STICKY;
         }
-        int maxHeightArg = intent.getIntExtra("height", 1080);
+        org.json.JSONObject cancelRecord =
+                DownloadStore.item(s, cancelId);
+        YtDlpService.cancelledIds.add(cancelId);
+        Object token = YtDlpService.currentJobs.get(cancelId);
+        if (token != null) YtDlpService.cancelledTokens.add(token);
+        // Pausado pode cancelar: acordar a thread parada
+        // (nativo a espera, yt-dlp suspenso ou morto a espera
+        // do retomar) para ela sair pelo cancelamento.
+        DownloadJob cancelJob = YtDlpService.jobsById.get(cancelId);
+        if (cancelJob != null && cancelJob.token == token) {
+            cancelJob.paused = false;
+            java.util.List<Integer> stopped = cancelJob.stoppedPids;
+            cancelJob.stoppedPids = null;
+            if (stopped != null) {
+                for (int pid : stopped) {
+                    try {
+                        android.os.Process.sendSignal(pid, 18);
+                    } catch (Exception ignored) {
+                        Quiet.note(ignored);
+                    }
+                }
+            }
+            synchronized (cancelJob.pauseLock) {
+                cancelJob.pauseLock.notifyAll();
+            }
+        }
+        // Matar tambem metadados e letra deste download; se ainda
+        // estiver em fila, o s.engine.download() ve o cancelamento e nao
+        // arranca.
+        Long seq = YtDlpService.currentSeq.get(cancelId);
+        String suffix = seq == null ? "" : "-" + seq;
+        for (String pid : new String[] {"vd-" + cancelId + suffix,
+                "vd-info-" + cancelId + suffix,
+                "vd-lrc-" + cancelId + suffix}) {
+            try {
+                YoutubeDL.getInstance().destroyProcessById(pid);
+            } catch (Exception ignored) {
+                Quiet.note(ignored);
+            }
+        }
+        s.notifications.updateTerminalStore(cancelId, "Cancelado", 0, null, null);
+        s.notifications.cancelJobNotification(cancelJob, cancelId);
+        // Cancelado ainda pendente: sai ja da fila (antes ficava
+        // la ate um lugar libertar, e um Repetir imediato punha
+        // duas execucoes do mesmo id na fila).
+        synchronized (s.pendingQueue) {
+            java.util.Iterator<DownloadJob> it = s.pendingQueue.iterator();
+            while (it.hasNext()) {
+                DownloadJob queued = it.next();
+                if (queued.downloadId == cancelId
+                        && queued.token == token) {
+                    it.remove();
+                    if (queued.resumeWaiting) {
+                        // Thread parada a espera de lugar: ja
+                        // foi acordada acima e limpa no finally
+                        // dela; decrementar aqui era a dobrar.
+                        queued.resumeWaiting = false;
+                        break;
+                    }
+                    if (YtDlpService.currentJobs.remove(cancelId, token)) {
+                        YtDlpService.cancelledIds.remove(cancelId);
+                        YtDlpService.titles.remove(cancelId);
+                        YtDlpService.jobsById.remove(cancelId);
+                        if (seq != null) {
+                            YtDlpService.currentSeq.remove(cancelId, seq);
+                        }
+                    }
+                    YtDlpService.cancelledTokens.remove(token);
+                    s.activeJobs.decrementAndGet();
+                    break;
+                }
+            }
+        }
+        // Pausado restaurado cancelado: nao ha thread para
+        // limpar no finally, por isso apaga-se ja a pasta
+        // com os parciais e desregista-se o job. Sem job
+        // vivo (so registo, ex.: boot sem servico), limpa-se
+        // a pasta do snapshot/legada na mesma.
+        if (cancelJob != null && cancelJob.dormantPaused) {
+            synchronized (s.pendingQueue) {
+                s.pendingQueue.remove(cancelJob);
+            }
+            if (cancelJob.cookieFile != null) {
+                cancelJob.cookieFile.delete();
+            }
+            s.jobPaths.deleteJobDir(cancelJob.dir);
+            if (YtDlpService.currentJobs.remove(cancelId, cancelJob.token)) {
+                YtDlpService.cancelledIds.remove(cancelId);
+                YtDlpService.titles.remove(cancelId);
+                YtDlpService.currentSeq.remove(cancelId, cancelJob.seq);
+            }
+            YtDlpService.jobsById.remove(cancelId, cancelJob);
+            YtDlpService.cancelledTokens.remove(cancelJob.token);
+            s.activeJobs.decrementAndGet();
+        } else if (cancelJob == null
+                && cancelStatus.startsWith("Pausado")
+                && cancelRecord != null) {
+            File dir = s.jobPaths.validatedJobDir(cancelRecord
+                    .optString("paused_dir", ""));
+            if (dir == null) dir = s.jobPaths.findLegacyJobDir(cancelId);
+            s.jobPaths.deleteJobDir(dir);
+        }
+        s.queue.pumpQueue();
+        // O Cancelar da notificacao chega como foreground service:
+        // sem startForeground aqui o Android mata a app. Se ja nao
+        // ha downloads, fecha logo a seguir.
+        enterForeground();
+        stopIfIdle();
+        return Service.START_NOT_STICKY;
+    }
+
+    private boolean resumeSamePaused(org.json.JSONArray existingRecords,
+            String url, boolean audioOnly, boolean mp3, int maxHeight,
+            long clipStartMs, long clipEndMs) {
         // Mesmo download pausado (ex.: depois do reinicio):
         // retomar esse registo/parciais em vez de duplicar.
-        org.json.JSONArray existingRecords = DownloadStore.read(s);
         for (int i = 0; i < existingRecords.length(); i++) {
             org.json.JSONObject record =
                     existingRecords.optJSONObject(i);
@@ -272,7 +249,7 @@ public final class ServiceCommands {
                     || (audioOnly
                             && record.optBoolean("mp3") != mp3)
                     || (!audioOnly && record.optInt("height", 1080)
-                            != maxHeightArg)
+                            != maxHeight)
                     || record.optLong("clip_start", 0) != clipStartMs
                     || record.optLong("clip_end", 0) != clipEndMs) {
                 continue;
@@ -285,84 +262,90 @@ public final class ServiceCommands {
             }
             if (pausedJob != null) {
                 s.queue.resumeJob(pausedJob);
-                if (s.activeJobs.get() <= 0) {
-                    s.notifications.stopForegroundAndClearSummary();
-                    s.stopSelf();
-                }
-                return Service.START_NOT_STICKY;
+                stopIfIdle();
+                return true;
             }
             break;
         }
+        return false;
+    }
+
+    private boolean isAlreadyActive(org.json.JSONArray existingRecords,
+            String url, boolean audioOnly, boolean mp3, int maxHeight,
+            long clipStartMs, long clipEndMs) {
         // Mesmo download ja activo (mesmo link canonico, tipo e
         // qualidade): nao duplicar registo nem job. Toque duplo
         // no «Baixar» da musica criava dois registos iguais, um
         // deles a falhar com os URLs do outro.
-        {
-            String newKey = UrlUtils.canonicalSizesKey(url);
-            for (int i = 0; i < existingRecords.length(); i++) {
-                org.json.JSONObject record =
-                        existingRecords.optJSONObject(i);
-                if (record == null) continue;
-                String status = record.optString("status", "");
-                if (status.startsWith("Guardado")
-                        || status.startsWith("Falhou")
-                        || status.startsWith("Cancelado")
-                        || status.startsWith("Pausado")) {
-                    continue;
-                }
-                boolean sameAudio = record.has("audio")
-                        ? record.optBoolean("audio") == audioOnly
-                        : record.optString("detail", "")
-                                .startsWith("\u00c1udio") == audioOnly;
-                if (!sameAudio
-                        || (audioOnly
-                                && record.optBoolean("mp3") != mp3)
-                        || (!audioOnly
-                                && record.optInt("height", 1080)
-                                        != maxHeightArg)
-                        || record.optLong("clip_start", 0) != clipStartMs
-                        || record.optLong("clip_end", 0) != clipEndMs) {
-                    continue;
-                }
-                String oldUrl = record.optString("url", "");
-                if (!url.equals(oldUrl)
-                        && (newKey == null
-                                || !newKey.equals(
-                                        UrlUtils.canonicalSizesKey(oldUrl)))) {
-                    continue;
-                }
-                if (YtDlpService.jobsById.containsKey(record.optLong("id", -1))) {
-                    if (s.activeJobs.get() <= 0) {
-                        s.notifications.stopForegroundAndClearSummary();
-                        s.stopSelf();
+        String newKey = UrlUtils.canonicalSizesKey(url);
+        for (int i = 0; i < existingRecords.length(); i++) {
+            org.json.JSONObject record =
+                    existingRecords.optJSONObject(i);
+            if (record == null) continue;
+            String status = record.optString("status", "");
+            if (status.startsWith("Guardado")
+                    || status.startsWith("Falhou")
+                    || status.startsWith("Cancelado")
+                    || status.startsWith("Pausado")) {
+                continue;
+            }
+            boolean sameAudio = record.has("audio")
+                    ? record.optBoolean("audio") == audioOnly
+                    : record.optString("detail", "")
+                            .startsWith("\u00c1udio") == audioOnly;
+            if (!sameAudio
+                    || (audioOnly
+                            && record.optBoolean("mp3") != mp3)
+                    || (!audioOnly
+                            && record.optInt("height", 1080)
+                                    != maxHeight)
+                    || record.optLong("clip_start", 0) != clipStartMs
+                    || record.optLong("clip_end", 0) != clipEndMs) {
+                continue;
+            }
+            String oldUrl = record.optString("url", "");
+            if (!url.equals(oldUrl)
+                    && (newKey == null
+                            || !newKey.equals(
+                                    UrlUtils.canonicalSizesKey(oldUrl)))) {
+                continue;
+            }
+            if (YtDlpService.jobsById.containsKey(record.optLong("id", -1))) {
+                stopIfIdle();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void reuseDialogExtraction(DownloadJob job, String url) {
+        // Extraccao do dialogo ainda fresca para este link: o
+        // download arranca directo dela, sem «A preparar» longo.
+        if (UrlUtils.canonicalSizesKey(url).equals(SizeFetcher.cachedInfoKey)
+                && System.currentTimeMillis() - SizeFetcher.cachedInfoAt
+                        < SizeFetcher.INFO_MAX_AGE_MS) {
+            synchronized (SizeFetcher.INFO_CACHE_LOCK) {
+                try {
+                    File src = new File(s.getCacheDir(),
+                            "vd-info-cache.json");
+                    if (src.isFile() && src.length() > 0) {
+                        File dest = new File(job.dir, "info.json");
+                        java.nio.file.Files.copy(src.toPath(),
+                                dest.toPath(),
+                                java.nio.file.StandardCopyOption
+                                        .REPLACE_EXISTING);
+                        job.infoFile = dest;
+                        job.infoAt = SizeFetcher.cachedInfoAt;
                     }
-                    return Service.START_NOT_STICKY;
+                } catch (Exception ignored) {
+                    Quiet.note(ignored);
                 }
             }
         }
-        long downloadId = DownloadStore.add(s, url, audioOnly,
-                maxHeightArg, mp3, clipStartMs, clipEndMs);
-        YtDlpService.cancelledIds.remove(downloadId);
-        String knownTitle = intent.getStringExtra("known_title");
-        long knownDuration = intent.getLongExtra("known_duration", 0);
-        // Metadados ja obtidos para o dialogo de opcoes: reutilizar
-        // em vez de consultar o yt-dlp outra vez.
-        if ((knownTitle == null || knownTitle.isEmpty())
-                && (UrlUtils.canonicalSizesKey(url).equals(SizeFetcher.cachedUrl)
-                        || UrlUtils.canonicalSizesKey(url).equals(SizeFetcher.cachedInfoKey))
-                && SizeFetcher.cachedTitle != null
-                && !SizeFetcher.cachedTitle.isEmpty()) {
-            knownTitle = SizeFetcher.cachedTitle;
-            if (SizeFetcher.cachedDuration > 0) {
-                knownDuration = SizeFetcher.cachedDuration;
-            }
-        }
-        if (knownDuration <= 0 && clipEndMs > clipStartMs) {
-            // Trecho sem duracao no intent (Repetir antigo):
-            // o decorrido conhecido do dialogo ancora a
-            // janela de fragments da live.
-            knownDuration = SizeFetcher.durationSecondsFor(url);
-        }
+    }
+
+    private static String dialogSelector(String url, boolean audioOnly,
+            boolean mp3, int maxHeightArg) {
         // Formatos exactos do dialogo para este link (frescos):
         // segunda/terceira qualidade se foi essa a
         // escolhida, senao a principal; audio M4A o seu. MP3 nao precisa (tamanho
@@ -388,6 +371,186 @@ public final class ServiceCommands {
                 chosenSelector = SizeFetcher.selectorFor(maxHeightArg);
             }
         }
+        return chosenSelector;
+    }
+
+    /** Tamanho exacto da escolha, quando as sondas do dialogo
+     *  ainda estavam a correr no clique. */
+    private void fetchChosenSize(DownloadJob jobRef) {
+        final String url = jobRef.url;
+        final String cookies = jobRef.cookies;
+        final long downloadId = jobRef.downloadId;
+        final boolean audioOnly = jobRef.audioOnly;
+        final boolean mp3 = jobRef.mp3;
+        final boolean isClip = jobRef.isClip();
+        final int maxHeightArg = jobRef.maxHeight;
+        final String keyRef = UrlUtils.canonicalSizesKey(url);
+        SizeFetcher.fetchSizes(s, url, cookies,
+                (qualities, videoBytes, a, mp3Bytes, complete) -> {
+                    if (!complete) return;
+                    if (YtDlpService.currentJobs.get(downloadId) != jobRef.token
+                            || (!isClip && jobRef.knownSize > 0)
+                            || (isClip
+                                    && jobRef.clipExpectedBytes > 0)) {
+                        return;
+                    }
+                    // Os selectores actuais tem de ser os desta
+                    // escolha; senao o tamanho e de outros
+                    // formatos e nao se mostra.
+                    if (!mp3) {
+                        String nowSelector = audioOnly
+                                ? SizeFetcher.selectorAudio
+                                : SizeFetcher.selectorFor(
+                                        maxHeightArg);
+                        if (!keyRef.equals(SizeFetcher.selectorKey)
+                                || nowSelector == null
+                                || !nowSelector.equals(
+                                        jobRef.formatSelector)) {
+                            return;
+                        }
+                    }
+                    long chosenBytes = audioOnly
+                            ? (mp3 ? mp3Bytes : a)
+                            : SizeFetcher.cachedBytesFor(
+                                    maxHeightArg);
+                    if (chosenBytes <= 0) return;
+                    if (isClip) {
+                        // So o esperado do trecho
+                        // (proporcao do inteiro desta
+                        // escolha); duracao do inteiro do
+                        // intent/cache, nunca a do trecho
+                        // que os metadados gravam no registo.
+                        long fullDuration =
+                                jobRef.knownDuration > 0
+                                        ? jobRef.knownDuration
+                                        : SizeFetcher
+                                                .durationSecondsFor(
+                                                        jobRef.url);
+                        if (fullDuration > 0) {
+                            jobRef.clipExpectedBytes =
+                                    Math.max(1, chosenBytes
+                                            * Math.max(1, Math.round(
+                                                    jobRef.clipDurationMs()
+                                                            / 1000.0))
+                                            / fullDuration);
+                        }
+                        return;
+                    }
+                    jobRef.knownSize = chosenBytes;
+                    long dur = jobRef.knownDuration > 0
+                            ? jobRef.knownDuration
+                            : DownloadStore.durationOf(s,
+                                    downloadId);
+                    String detail = (audioOnly ? "Áudio" : "Vídeo")
+                            + " · " + FormatUtils.formatSize(chosenBytes)
+                            + (dur > 0 ? " · "
+                                    + FormatUtils.formatDuration(dur) : "");
+                    DownloadStore.setKnownMetadata(s,
+                            downloadId, null, dur, detail);
+                });
+    }
+
+    private void startMetadata(DownloadJob job) {
+        final String url = job.url;
+        final boolean audioOnly = job.audioOnly;
+        job.metadataStarted = true;
+        new Thread(() -> {
+            try {
+                try {
+                    YtDlpRuntime.ensureInit(s);
+                } catch (Exception ignored) {
+                    Quiet.note(ignored);
+                }
+                // Dialogo ainda a extrair este link: esperar
+                // por essa extraccao (fetchMetadata le-a do
+                // cache) em vez de lancar outra a competir
+                // por CPU/rede com ela e com o download.
+                String key = UrlUtils.canonicalSizesKey(url);
+                long waitUntil = System.currentTimeMillis() + 15000;
+                while (key != null && key.equals(SizeFetcher.sizesInFlightUrl)
+                        && !key.equals(SizeFetcher.cachedInfoKey)
+                        && System.currentTimeMillis() < waitUntil
+                        && !YtDlpService.cancelledTokens.contains(job.token)) {
+                    try { Thread.sleep(200); }
+                    catch (InterruptedException e) { break; }
+                }
+                s.metadata.fetchMetadata(job);
+            } finally {
+                // Metadados falharam/sem titulo na extraccao:
+                // LRCLIB pelo titulo conhecido na mesma.
+                if (audioOnly && !job.isClip()
+                        && job.lrclibThread == null
+                        && job.knownTitle != null
+                        && !job.knownTitle.isEmpty()
+                        && !YtDlpService.cancelledTokens.contains(job.token)) {
+                    Thread lrclib = new Thread(() ->
+                            s.lyrics().fetchLrclib(job.dir,
+                                    job.knownTitle, "", "",
+                                    job.knownDuration));
+                    job.lrclibThread = lrclib;
+                    lrclib.start();
+                }
+                job.metadataDone.countDown();
+            }
+        }).start();
+    }
+
+    private int startDownload(Intent intent) {
+        String url = intent == null ? null : intent.getStringExtra("url");
+        String cookies = intent == null ? null : intent.getStringExtra("cookies");
+        if ((cookies == null || cookies.trim().isEmpty())
+                && url != null) {
+            cookies = CookieHelper.sessionCookies(url);
+        }
+        boolean audioOnly = intent != null && intent.getBooleanExtra("audio", false);
+        boolean mp3 = audioOnly && intent != null
+                && intent.getBooleanExtra("mp3", false);
+        long clipStartMs = intent == null ? 0
+                : Math.max(0, intent.getLongExtra("clip_start", 0));
+        long clipEndMs = intent == null ? 0
+                : Math.max(0, intent.getLongExtra("clip_end", 0));
+        if (clipEndMs <= clipStartMs) {
+            clipStartMs = 0;
+            clipEndMs = 0;
+        }
+        enterForeground();
+        if (url == null) {
+            stopIfIdle();
+            return Service.START_NOT_STICKY;
+        }
+        int maxHeightArg = intent.getIntExtra("height", 1080);
+        org.json.JSONArray existingRecords = DownloadStore.read(s);
+        if (resumeSamePaused(existingRecords, url, audioOnly, mp3,
+                        maxHeightArg, clipStartMs, clipEndMs)
+                || isAlreadyActive(existingRecords, url, audioOnly, mp3,
+                        maxHeightArg, clipStartMs, clipEndMs)) {
+            return Service.START_NOT_STICKY;
+        }
+        long downloadId = DownloadStore.add(s, url, audioOnly,
+                maxHeightArg, mp3, clipStartMs, clipEndMs);
+        YtDlpService.cancelledIds.remove(downloadId);
+        String knownTitle = intent.getStringExtra("known_title");
+        long knownDuration = intent.getLongExtra("known_duration", 0);
+        // Metadados ja obtidos para o dialogo de opcoes: reutilizar
+        // em vez de consultar o yt-dlp outra vez.
+        if ((knownTitle == null || knownTitle.isEmpty())
+                && (UrlUtils.canonicalSizesKey(url).equals(SizeFetcher.cachedUrl)
+                        || UrlUtils.canonicalSizesKey(url).equals(SizeFetcher.cachedInfoKey))
+                && SizeFetcher.cachedTitle != null
+                && !SizeFetcher.cachedTitle.isEmpty()) {
+            knownTitle = SizeFetcher.cachedTitle;
+            if (SizeFetcher.cachedDuration > 0) {
+                knownDuration = SizeFetcher.cachedDuration;
+            }
+        }
+        if (knownDuration <= 0 && clipEndMs > clipStartMs) {
+            // Trecho sem duracao no intent (Repetir antigo):
+            // o decorrido conhecido do dialogo ancora a
+            // janela de fragments da live.
+            knownDuration = SizeFetcher.durationSecondsFor(url);
+        }
+        String chosenSelector = dialogSelector(url, audioOnly, mp3,
+                maxHeightArg);
         long knownSize = 0;
         boolean isClip = clipEndMs > clipStartMs && clipEndMs > 0;
         {
@@ -557,71 +720,7 @@ public final class ServiceCommands {
                                 && job.clipExpectedBytes <= 0)
                 && (mp3 || (chosenSelector != null
                         && !chosenSelector.isEmpty()))) {
-            final DownloadJob jobRef = job;
-            final String keyRef = UrlUtils.canonicalSizesKey(url);
-            SizeFetcher.fetchSizes(s, url, cookies,
-                    (qualities, videoBytes, a, mp3Bytes, complete) -> {
-                        if (!complete) return;
-                        if (YtDlpService.currentJobs.get(downloadId) != jobRef.token
-                                || (!isClip && jobRef.knownSize > 0)
-                                || (isClip
-                                        && jobRef.clipExpectedBytes > 0)) {
-                            return;
-                        }
-                        // Os selectores actuais tem de ser os desta
-                        // escolha; senao o tamanho e de outros
-                        // formatos e nao se mostra.
-                        if (!mp3) {
-                            String nowSelector = audioOnly
-                                    ? SizeFetcher.selectorAudio
-                                    : SizeFetcher.selectorFor(
-                                            maxHeightArg);
-                            if (!keyRef.equals(SizeFetcher.selectorKey)
-                                    || nowSelector == null
-                                    || !nowSelector.equals(
-                                            jobRef.formatSelector)) {
-                                return;
-                            }
-                        }
-                        long chosenBytes = audioOnly
-                                ? (mp3 ? mp3Bytes : a)
-                                : SizeFetcher.cachedBytesFor(
-                                        maxHeightArg);
-                        if (chosenBytes <= 0) return;
-                        if (isClip) {
-                            // So o esperado do trecho
-                            // (proporcao do inteiro desta
-                            // escolha); duracao do inteiro do
-                            // intent/cache, nunca a do trecho
-                            // que os metadados gravam no registo.
-                            long fullDuration =
-                                    jobRef.knownDuration > 0
-                                            ? jobRef.knownDuration
-                                            : SizeFetcher
-                                                    .durationSecondsFor(
-                                                            jobRef.url);
-                            if (fullDuration > 0) {
-                                jobRef.clipExpectedBytes =
-                                        Math.max(1, chosenBytes
-                                                * Math.max(1, Math.round(
-                                                        jobRef.clipDurationMs()
-                                                                / 1000.0))
-                                                / fullDuration);
-                            }
-                            return;
-                        }
-                        jobRef.knownSize = chosenBytes;
-                        long dur = jobRef.knownDuration > 0
-                                ? jobRef.knownDuration
-                                : DownloadStore.durationOf(s,
-                                        downloadId);
-                        String detail = (audioOnly ? "Áudio" : "Vídeo")
-                                + " · " + FormatUtils.formatSize(chosenBytes)
-                                + (dur > 0 ? " · "
-                                        + FormatUtils.formatDuration(dur) : "");
-                        DownloadStore.setKnownMetadata(s,
-                                downloadId, null, dur, detail);
-                    });
+            fetchChosenSize(job);
         }
         job.knownTitle = knownTitle;
         job.knownDuration = knownDuration;
@@ -637,28 +736,7 @@ public final class ServiceCommands {
         if (audioOnly) s.lyrics().cleanStaleLyrics(job.dir);
         job.cookieFile = s.writeCookies(url, cookies,
                 downloadId + "-" + job.seq);
-        // Extraccao do dialogo ainda fresca para este link: o
-        // download arranca directo dela, sem «A preparar» longo.
-        if (UrlUtils.canonicalSizesKey(url).equals(SizeFetcher.cachedInfoKey)
-                && System.currentTimeMillis() - SizeFetcher.cachedInfoAt
-                        < SizeFetcher.INFO_MAX_AGE_MS) {
-            synchronized (SizeFetcher.INFO_CACHE_LOCK) {
-                try {
-                    File src = new File(s.getCacheDir(),
-                            "vd-info-cache.json");
-                    if (src.isFile() && src.length() > 0) {
-                        File dest = new File(job.dir, "info.json");
-                        java.nio.file.Files.copy(src.toPath(),
-                                dest.toPath(),
-                                java.nio.file.StandardCopyOption
-                                        .REPLACE_EXISTING);
-                        job.infoFile = dest;
-                        job.infoAt = SizeFetcher.cachedInfoAt;
-                    }
-                } catch (Exception ignored) {
-                }
-            }
-        }
+        reuseDialogExtraction(job, url);
         // Pendentes buscam os metadados enquanto esperam, com os
         // cookies da sessao e na pasta propria do s.engine.download (a letra
         // LRCLIB fica la pronta); uma so busca, nao se repete quando
@@ -685,47 +763,7 @@ public final class ServiceCommands {
                             || com.sergio.multidownload
                                     .download.clip.LiveStreamCache
                                     .hasFresh(url));
-            Runnable metadataStarter = () -> {
-            job.metadataStarted = true;
-            new Thread(() -> {
-                try {
-                    try {
-                        YtDlpRuntime.ensureInit(s);
-                    } catch (Exception ignored) {
-                    }
-                    // Dialogo ainda a extrair este link: esperar
-                    // por essa extraccao (fetchMetadata le-a do
-                    // cache) em vez de lancar outra a competir
-                    // por CPU/rede com ela e com o download.
-                    String key = UrlUtils.canonicalSizesKey(url);
-                    long waitUntil = System.currentTimeMillis() + 15000;
-                    while (key != null && key.equals(SizeFetcher.sizesInFlightUrl)
-                            && !key.equals(SizeFetcher.cachedInfoKey)
-                            && System.currentTimeMillis() < waitUntil
-                            && !YtDlpService.cancelledTokens.contains(job.token)) {
-                        try { Thread.sleep(200); }
-                        catch (InterruptedException e) { break; }
-                    }
-                    s.metadata.fetchMetadata(job);
-                } finally {
-                    // Metadados falharam/sem titulo na extraccao:
-                    // LRCLIB pelo titulo conhecido na mesma.
-                    if (audioOnly && !job.isClip()
-                            && job.lrclibThread == null
-                            && job.knownTitle != null
-                            && !job.knownTitle.isEmpty()
-                            && !YtDlpService.cancelledTokens.contains(job.token)) {
-                        Thread lrclib = new Thread(() ->
-                                s.lyrics().fetchLrclib(job.dir,
-                                        job.knownTitle, "", "",
-                                        job.knownDuration));
-                        job.lrclibThread = lrclib;
-                        lrclib.start();
-                    }
-                    job.metadataDone.countDown();
-                }
-            }).start();
-            };
+            Runnable metadataStarter = () -> startMetadata(job);
             if (liveClip) {
                 job.metadataStarter = metadataStarter;
                 android.util.Log.i("MultiDownloader",

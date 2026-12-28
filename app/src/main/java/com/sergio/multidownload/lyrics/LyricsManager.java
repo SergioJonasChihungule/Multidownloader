@@ -1,5 +1,6 @@
 package com.sergio.multidownload.lyrics;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.engine.StoragePaths;
 
 import android.content.Context;
@@ -103,6 +104,7 @@ public final class LyricsManager {
             } catch (Exception ignored) {
                 // Falha nesta tentativa (ex.: 429): tenta a seguinte;
                 // o MP3 já está guardado e não é afetado.
+                Quiet.note(ignored);
             }
         }
         return hasSubtitleFiles(dir, base);
@@ -209,6 +211,7 @@ public final class LyricsManager {
                 try {
                     context.getContentResolver().delete(uri, null, null);
                 } catch (Exception ignored2) {
+                    Quiet.note(ignored2);
                 }
             }
         } finally {

@@ -1,5 +1,6 @@
 package com.sergio.multidownload.ui.clip;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.utils.UrlUtils;
 
 import com.sergio.multidownload.download.fetch.ClipPreviewFetcher;
@@ -387,6 +388,7 @@ public final class ClipController {
                     try {
                         player.setSurface(holder.getSurface());
                     } catch (Exception ignored) {
+                        Quiet.note(ignored);
                     }
                 }
                 preparePlayerIfPossible();
@@ -404,6 +406,7 @@ public final class ClipController {
                     try {
                         player.setSurface(null);
                     } catch (Exception ignored) {
+                        Quiet.note(ignored);
                     }
                 }
             }
@@ -842,6 +845,7 @@ public final class ClipController {
             surfaceView.getHolder()
                     .setFixedSize(videoWidth, videoHeight);
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
     }
 
@@ -857,6 +861,7 @@ public final class ClipController {
             try {
                 player.setVolume(volume, volume);
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             }
         }
     }
@@ -886,6 +891,7 @@ public final class ClipController {
             try {
                 player.start();
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             }
         } else {
             // Leitor ainda a preparar/reserva a caminho:
@@ -957,6 +963,7 @@ public final class ClipController {
                 }
             }
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
         updatePlayButton();
     }
@@ -991,6 +998,7 @@ public final class ClipController {
                     playWhenReady = true;
                 }
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             }
             updatePlayButton();
         } else {
@@ -1208,6 +1216,7 @@ public final class ClipController {
             try {
                 player.release();
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             }
             player = null;
         }

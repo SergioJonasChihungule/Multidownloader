@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.fetch;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.engine.StoragePaths;
 
 import com.sergio.multidownload.utils.FileUtils;
@@ -376,6 +377,7 @@ public final class LinkResolver {
                 retriever.release();
             } catch (Exception ignored) {
                 // nada a fazer
+                Quiet.note(ignored);
             }
         }
     }
@@ -396,6 +398,7 @@ public final class LinkResolver {
             }
         } catch (Exception ignored) {
             // Sem cookies, o pedido segue na mesma.
+            Quiet.note(ignored);
         }
         return connection;
     }

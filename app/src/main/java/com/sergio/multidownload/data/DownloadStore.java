@@ -1,5 +1,6 @@
 package com.sergio.multidownload.data;
 
+import com.sergio.multidownload.utils.Quiet;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -95,6 +96,7 @@ public final class DownloadStore {
                         removePausedFields(item);
                         write(context, existing, true);
                     } catch (Exception ignored) {
+                        Quiet.note(ignored);
                     }
                     update(context, id, "Pendente", 0, null, "");
                     return id;
@@ -157,6 +159,7 @@ public final class DownloadStore {
             }
             write(context, next, true);
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
         return id;
     }
@@ -205,6 +208,7 @@ public final class DownloadStore {
             }
             write(context, list);
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
     }
 
@@ -264,6 +268,7 @@ public final class DownloadStore {
                         status != null && isFinished(status));
             }
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
     }
 
@@ -307,6 +312,7 @@ public final class DownloadStore {
             }
             write(context, list);
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
     }
 
@@ -324,6 +330,7 @@ public final class DownloadStore {
                 }
             }
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
     }
 
@@ -337,6 +344,7 @@ public final class DownloadStore {
             }
             write(context, next, true);
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
     }
 
@@ -354,6 +362,7 @@ public final class DownloadStore {
                 }
             }
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
     }
 
@@ -380,6 +389,7 @@ public final class DownloadStore {
             }
             if (changed) write(context, list);
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
     }
 
@@ -398,6 +408,7 @@ public final class DownloadStore {
                 }
             }
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
     }
 
@@ -453,6 +464,7 @@ public final class DownloadStore {
             }
             if (changed) write(context, list, true);
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
     }
 
@@ -508,6 +520,7 @@ public final class DownloadStore {
             }
             write(context, list, true);
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
     }
 
@@ -529,6 +542,7 @@ public final class DownloadStore {
             }
             if (changed) write(context, list, true);
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
     }
 

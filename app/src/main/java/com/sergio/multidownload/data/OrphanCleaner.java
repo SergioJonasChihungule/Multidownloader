@@ -1,5 +1,6 @@
 package com.sergio.multidownload.data;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.engine.StoragePaths;
 import com.sergio.multidownload.utils.FileUtils;
 import android.content.Context;
@@ -33,6 +34,7 @@ public final class OrphanCleaner {
             try {
                 cleanupOrphans(app, keepIdsSupplier);
             } catch (Throwable ignored) {
+                Quiet.note(ignored);
             }
         }).start();
     }

@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.fetch;
 
+import com.sergio.multidownload.utils.Quiet;
 
 import com.sergio.multidownload.utils.FileUtils;
 
@@ -229,6 +230,7 @@ public final class SizeFetcher {
                 cachedInfoAt = System.currentTimeMillis();
                 cachedInfoKey = key;
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             }
         }
     }
@@ -244,6 +246,107 @@ public final class SizeFetcher {
         if (levelHasAudio[idx]) return levelSize[idx];
         long audioPart = levelUseM4a[idx] ? bestM4a : bestAudio;
         return audioPart > 0 ? levelSize[idx] + audioPart : 0;
+    }
+
+    private static boolean hasCookies(String cookies) {
+        return cookies != null && !cookies.isEmpty();
+    }
+
+    /** Formato Netscape, na cache privada; quem chama apaga. */
+    private static void writeSessionCookies(java.io.File file, String url,
+            String cookies) throws java.io.IOException {
+        try (java.io.FileWriter writer = new java.io.FileWriter(file)) {
+            writer.write("# Netscape HTTP Cookie File\n");
+            String domain = UrlUtils.cookieDomain(url);
+            for (String pair : cookies.split(";")) {
+                String[] kv = pair.trim().split("=", 2);
+                if (kv.length == 2 && domain != null) {
+                    writer.write("." + domain
+                            + "\tTRUE\t/\tTRUE\t4102444800\t"
+                            + kv[0].trim() + "\t"
+                            + kv[1].trim() + "\n");
+                }
+            }
+        }
+    }
+
+    /** JSON da extraccao: anonima no YouTube e, se for recusada,
+     *  outra vez com a sessao. */
+    private static String extractInfo(String url, String sessionCookies,
+            java.io.File cookieFile) throws Exception {
+        com.yausername.youtubedl_android.YoutubeDLRequest request =
+                new com.yausername.youtubedl_android
+                        .YoutubeDLRequest(url);
+        request.addOption("--dump-single-json");
+        request.addOption("--no-playlist");
+        request.addOption("--no-warnings");
+        request.addOption("--no-check-formats");
+        // Facebook: a extraccao inclui buscar o
+        // manifesto DASH (todas as qualidades); com
+        // 3 s em rede lenta essa busca falhava sem
+        // erro (fatal=False no extractor) e sobravam
+        // so os progressivos hd/sd sem resolucao --
+        // uma so opcao no spinner, muitas vezes mas
+        // nao sempre. 8 s da tempo ao manifesto.
+        String sizesHost = LinkResolver.hostOf(url);
+        boolean facebookSizes =
+                LinkResolver.hostIs(sizesHost, "facebook.com")
+                || LinkResolver.hostIs(sizesHost, "fb.watch")
+                || LinkResolver.hostIs(sizesHost, "fb.com");
+        request.addOption("--socket-timeout",
+                facebookSizes ? "8" : "3");
+        request.addOption("--retries", "0");
+        request.addOption("--extractor-retries", "0");
+        if (UrlUtils.isYouTubeUrl(url)) {
+            request.addOption("--extractor-args",
+                    "youtube:player_client=visionos");
+        }
+        // YouTube anonimo primeiro (visionos): cookies
+        // mudam para clientes mais lentos e nao sao precisos
+        // para video publico.
+        // Ficheiro de cookies da sessao dentro da app
+        // (cache privada, apagado no fim): texto simples
+        // na pasta partilhada era a sessao ao alcance de
+        // qualquer app com acesso ao armazenamento.
+        if (hasCookies(sessionCookies)
+                && !UrlUtils.isYouTubeUrl(url)) {
+            writeSessionCookies(cookieFile, url, sessionCookies);
+            request.addOption("--cookies",
+                    cookieFile.getAbsolutePath());
+        }
+        String sizesPid = "vd-sizes-" + System.nanoTime();
+        Watchdog.watchdog(sizesPid, 25000);
+        try {
+            return com.yausername.youtubedl_android.YoutubeDL
+                    .getInstance().execute(request, sizesPid,
+                            null).getOut();
+        } catch (Exception anonFail) {
+            // Extraccao anonima recusada (403/bot check da
+            // app nova sem sessao): repetir cliente por
+            // omissao COM cookies, se houver sessao.
+            if (!hasCookies(sessionCookies)) {
+                throw anonFail;
+            }
+            writeSessionCookies(cookieFile, url, sessionCookies);
+            com.yausername.youtubedl_android.YoutubeDLRequest
+                    retry = new com.yausername
+                            .youtubedl_android.YoutubeDLRequest(url);
+            retry.addOption("--dump-single-json");
+            retry.addOption("--no-playlist");
+            retry.addOption("--no-warnings");
+            retry.addOption("--no-check-formats");
+            retry.addOption("--socket-timeout",
+                    facebookSizes ? "8" : "5");
+            retry.addOption("--retries", "0");
+            retry.addOption("--extractor-retries", "0");
+            retry.addOption("--cookies",
+                    cookieFile.getAbsolutePath());
+            String retryPid = "vd-sizes-" + System.nanoTime();
+            Watchdog.watchdog(retryPid, 25000);
+            return com.yausername.youtubedl_android.YoutubeDL
+                    .getInstance().execute(retry, retryPid,
+                            null).getOut();
+        }
     }
 
     public static void fetchSizes(Context context, String url,
@@ -323,117 +426,12 @@ public final class SizeFetcher {
             long[] allVideoBytes = new long[0];
             try {
                 YtDlpRuntime.ensureYtDlpInit(context);
-                final String resolvedUrl = url;
-                com.yausername.youtubedl_android.YoutubeDLRequest request =
-                        new com.yausername.youtubedl_android
-                                .YoutubeDLRequest(resolvedUrl);
-                request.addOption("--dump-single-json");
-                request.addOption("--no-playlist");
-                request.addOption("--no-warnings");
-                request.addOption("--no-check-formats");
-                // Facebook: a extraccao inclui buscar o
-                // manifesto DASH (todas as qualidades); com
-                // 3 s em rede lenta essa busca falhava sem
-                // erro (fatal=False no extractor) e sobravam
-                // so os progressivos hd/sd sem resolucao --
-                // uma so opcao no spinner, muitas vezes mas
-                // nao sempre. 8 s da tempo ao manifesto.
-                String sizesHost = LinkResolver.hostOf(url);
-                boolean facebookSizes =
-                        LinkResolver.hostIs(sizesHost, "facebook.com")
-                        || LinkResolver.hostIs(sizesHost, "fb.watch")
-                        || LinkResolver.hostIs(sizesHost, "fb.com");
-                request.addOption("--socket-timeout",
-                        facebookSizes ? "8" : "3");
-                request.addOption("--retries", "0");
-                request.addOption("--extractor-retries", "0");
-                if (UrlUtils.isYouTubeUrl(url)) {
-                    request.addOption("--extractor-args",
-                            "youtube:player_client=visionos");
-                }
-                // YouTube anonimo primeiro (visionos): cookies
-                // mudam para clientes mais lentos e nao sao precisos
-                // para video publico.
-                // Ficheiro de cookies da sessao dentro da app
-                // (cache privada, apagado no fim): texto simples
-                // na pasta partilhada era a sessao ao alcance de
-                // qualquer app com acesso ao armazenamento.
-                if (sessionCookies != null
-                        && !sessionCookies.isEmpty()
-                        && !UrlUtils.isYouTubeUrl(url)) {
-                    java.io.File cookieFile = new java.io.File(
+                if (hasCookies(sessionCookies)) {
+                    sizesCookieFile = new java.io.File(
                             context.getCacheDir(), "vd-cookies.txt");
-                    sizesCookieFile = cookieFile;
-                    try (java.io.FileWriter writer =
-                                 new java.io.FileWriter(cookieFile)) {
-                        writer.write("# Netscape HTTP Cookie File\n");
-                        String host = UrlUtils.cookieDomain(resolvedUrl);
-                        for (String pair
-                                : sessionCookies.split(";")) {
-                            String[] kv = pair.trim().split("=", 2);
-                            if (kv.length == 2 && host != null) {
-                                writer.write("." + host
-                                        + "\tTRUE\t/\tTRUE\t4102444800\t"
-                                        + kv[0].trim() + "\t"
-                                        + kv[1].trim() + "\n");
-                            }
-                        }
-                    }
-                    request.addOption("--cookies",
-                            cookieFile.getAbsolutePath());
                 }
-                String sizesPid = "vd-sizes-" + System.nanoTime();
-                Watchdog.watchdog(sizesPid, 25000);
-                String out;
-                try {
-                    out = com.yausername.youtubedl_android.YoutubeDL
-                            .getInstance().execute(request, sizesPid,
-                                    null).getOut();
-                } catch (Exception anonFail) {
-                    // Extraccao anonima recusada (403/bot check da
-                    // app nova sem sessao): repetir cliente por
-                    // omissao COM cookies, se houver sessao.
-                    if (sessionCookies == null
-                            || sessionCookies.isEmpty()) {
-                        throw anonFail;
-                    }
-                    java.io.File cookieFile = new java.io.File(
-                            context.getCacheDir(), "vd-cookies.txt");
-                    sizesCookieFile = cookieFile;
-                    String domain = UrlUtils.cookieDomain(resolvedUrl);
-                    try (java.io.FileWriter writer =
-                                 new java.io.FileWriter(cookieFile)) {
-                        writer.write("# Netscape HTTP Cookie File\n");
-                        for (String pair : (sessionCookies == null
-                                ? "" : sessionCookies).split(";")) {
-                            String[] kv = pair.trim().split("=", 2);
-                            if (kv.length == 2 && domain != null) {
-                                writer.write("." + domain
-                                        + "\tTRUE\t/\tTRUE\t4102444800\t"
-                                        + kv[0].trim() + "\t"
-                                        + kv[1].trim() + "\n");
-                            }
-                        }
-                    }
-                    com.yausername.youtubedl_android.YoutubeDLRequest
-                            retry = new com.yausername
-                                    .youtubedl_android.YoutubeDLRequest(resolvedUrl);
-                    retry.addOption("--dump-single-json");
-                    retry.addOption("--no-playlist");
-                    retry.addOption("--no-warnings");
-                    retry.addOption("--no-check-formats");
-                    retry.addOption("--socket-timeout",
-                            facebookSizes ? "8" : "5");
-                    retry.addOption("--retries", "0");
-                    retry.addOption("--extractor-retries", "0");
-                    retry.addOption("--cookies",
-                            cookieFile.getAbsolutePath());
-                    String retryPid = "vd-sizes-" + System.nanoTime();
-                    Watchdog.watchdog(retryPid, 25000);
-                    out = com.yausername.youtubedl_android.YoutubeDL
-                            .getInstance().execute(retry, retryPid,
-                                    null).getOut();
-                }
+                String out = extractInfo(url, sessionCookies,
+                        sizesCookieFile);
                 // Extraccao em cache JA: o clique no dialogo nao
                 // espera pelas sondas para reutilizar isto.
                 writeInfoCache(context, key, out);
@@ -478,291 +476,24 @@ public final class SizeFetcher {
                 });
                 thumbProbe.start();
                 org.json.JSONArray formats = info.optJSONArray("formats");
-                // Melhor formato por nivel (maior altura <= nivel,
-                // depois maior tbr) e altura maxima real. Tamanho
-                // so de filesize real: filesize_approx/tbr davam
-                // numeros errados que corrigiam no fim.
-                int levels = SizeProbe.QUALITY_LEVELS.length;
-                long[] levelSize = new long[levels];
-                int[] levelHeight = new int[levels];
-                double[] levelTbr = new double[levels];
-                boolean[] levelHasAudio = new boolean[levels];
-                org.json.JSONObject[] levelFormat =
-                        new org.json.JSONObject[levels];
-                java.util.Arrays.fill(levelHeight, -1);
-                java.util.Arrays.fill(levelTbr, -1);
-                // Candidatos MP4 por nivel, com as mesmas condicoes
-                // do download nativo (URL direto, sem HLS): o
-                // tamanho do dialogo tem de ser o do ficheiro que
-                // o download vai guardar, nao o de um VP9/AV1/WebM
-                // que o nativo nunca escolheria.
-                org.json.JSONObject[] progFormat =
-                        new org.json.JSONObject[levels];
-                int[] progHeight = new int[levels];
-                double[] progTbr = new double[levels];
-                org.json.JSONObject[] voFormat =
-                        new org.json.JSONObject[levels];
-                int[] voHeight = new int[levels];
-                double[] voTbr = new double[levels];
-                java.util.Arrays.fill(progHeight, -1);
-                java.util.Arrays.fill(progTbr, -1);
-                java.util.Arrays.fill(voHeight, -1);
-                java.util.Arrays.fill(voTbr, -1);
-                // A faixa de audio a somar por nivel: M4A quando o
-                // escolhido e video-only MP4 (como o nativo), a
-                // melhor faixa qualquer no fallback sem MP4.
-                boolean[] levelUseM4a = new boolean[levels];
-                int maxHeightReal = 0;
-                long bestAudio = 0;
-                double bestAudioTbr = -1;
-                long bestM4a = 0;
-                double bestM4aTbr = -1;
-                org.json.JSONObject bestAudioFormat = null;
-                org.json.JSONObject bestM4aFormat = null;
-                // Progressivos hd/sd do Facebook: o extractor
-                // entrega-os SEM resolucao nem codec («sd, hd
-                // formats w/o resolution info»). A escolha por
-                // niveis exige height>0, por isso ficavam de
-                // fora: quando o manifesto DASH nao vem (busca
-                // falhou/reel so com progressivos), o spinner
-                // mostrava uma so opcao (1080p vindo do
-                // info.height) sem formato para sondar --
-                // «tamanho indisponivel». Guardados aqui para
-                // entrarem como opcoes reais nesse caso.
-                org.json.JSONObject hdFormat = null;
-                org.json.JSONObject sdFormat = null;
-                if (formats != null) {
-                    for (int i = 0; i < formats.length(); i++) {
-                        org.json.JSONObject f = formats.optJSONObject(i);
-                        if (f == null) continue;
-                        long size = f.optLong("filesize", 0);
-                        String fid = SizeProbe.formatId(f)
-                                .toLowerCase(java.util.Locale.ROOT);
-                        if (("hd".equals(fid) || "sd".equals(fid))
-                                && f.optInt("height", 0) <= 0
-                                && f.optString("url", "")
-                                        .startsWith("http")
-                                && !f.optString("protocol", "")
-                                        .contains("m3u8")) {
-                            org.json.JSONObject kept =
-                                    "hd".equals(fid)
-                                            ? hdFormat : sdFormat;
-                            if (kept == null
-                                    || size > kept.optLong(
-                                            "filesize", 0)) {
-                                if ("hd".equals(fid)) {
-                                    hdFormat = f;
-                                } else {
-                                    sdFormat = f;
-                                }
-                            }
-                        }
-                        String vcodec = f.optString("vcodec", "none");
-                        String acodec = f.optString("acodec", "none");
-                        int height = f.optInt("height", 0);
-                        double tbr = f.optDouble("tbr", 0);
-                        if (!"none".equals(vcodec) && height > 0) {
-                            if (height > maxHeightReal) {
-                                maxHeightReal = height;
-                            }
-                            for (int li = 0; li < levels; li++) {
-                                if (height <= SizeProbe.QUALITY_LEVELS[li]
-                                        && (height > levelHeight[li]
-                                        || (height == levelHeight[li]
-                                        && tbr > levelTbr[li]))) {
-                                    levelHeight[li] = height;
-                                    levelTbr[li] = tbr;
-                                    levelSize[li] = size;
-                                    levelFormat[li] = f;
-                                    levelHasAudio[li] =
-                                            !"none".equals(acodec);
-                                }
-                            }
-                            if ("mp4".equals(f.optString("ext", ""))
-                                    && f.optString("url", "")
-                                            .startsWith("http")
-                                    && !f.optString("protocol", "")
-                                            .contains("m3u8")) {
-                                for (int li = 0; li < levels; li++) {
-                                    if (height > SizeProbe.QUALITY_LEVELS[li]) {
-                                        continue;
-                                    }
-                                    if ("none".equals(acodec)) {
-                                        if (height > voHeight[li]
-                                                || (height == voHeight[li]
-                                                && tbr > voTbr[li])) {
-                                            voHeight[li] = height;
-                                            voTbr[li] = tbr;
-                                            voFormat[li] = f;
-                                        }
-                                    } else if (height > progHeight[li]
-                                            || (height == progHeight[li]
-                                            && tbr > progTbr[li])) {
-                                        progHeight[li] = height;
-                                        progTbr[li] = tbr;
-                                        progFormat[li] = f;
-                                    }
-                                }
-                            }
-                        }
-                        if ("none".equals(vcodec)
-                                && !"none".equals(acodec)
-                                && tbr > bestAudioTbr) {
-                            bestAudioTbr = tbr;
-                            bestAudio = size;
-                            bestAudioFormat = f;
-                        }
-                        // M4A como o nativo a escolhe: URL direto,
-                        // sem HLS (uma faixa HLS nao tem tamanho
-                        // sondavel nem e a que o nativo guarda).
-                        if ("none".equals(vcodec)
-                                && !"none".equals(acodec)
-                                && "m4a".equals(f.optString("ext", ""))
-                                && f.optString("url", "")
-                                        .startsWith("http")
-                                && !f.optString("protocol", "")
-                                        .contains("m3u8")
-                                && tbr > bestM4aTbr) {
-                            bestM4aTbr = tbr;
-                            bestM4a = size;
-                            bestM4aFormat = f;
-                        }
-                    }
-                }
-                if (maxHeightReal == 0) {
-                    // Sem formato com altura (so hd/sd): a
-                    // qualidade e o lado curto do video
-                    // (1080x1920 = 1080p, 720x1280 = 720p);
-                    // info.height sozinho rotulava um reel
-                    // 720x1280 como 1080p.
-                    int infoW = info.optInt("width", 0);
-                    int infoH = info.optInt("height", 0);
-                    maxHeightReal = infoW > 0 && infoH > 0
-                            ? Math.min(infoW, infoH)
-                            : Math.max(infoW, infoH);
-                }
-                int capped = Math.min(maxHeightReal, 1080);
-                int maxIdx = -1;
-                for (int li = 0; li < levels; li++) {
-                    if (SizeProbe.QUALITY_LEVELS[li] <= capped) {
-                        maxIdx = li;
-                        break;
-                    }
-                }
-                if (maxIdx >= 0) {
-                    maxQuality = SizeProbe.QUALITY_LEVELS[maxIdx];
-                } else if (capped > 0) {
-                    // Abaixo de 144p: so uma opcao, na altura real.
-                    maxQuality = capped;
-                }
-                // Escolha por nivel igual a do download nativo:
-                // progressivo MP4 se nao perder altura face ao
-                // video-only MP4; senao video-only MP4 + M4A; so
-                // sem MP4 cai para o melhor formato qualquer (o
-                // levelFormat de cima) + melhor audio.
-                for (int li = 0; li < levels; li++) {
-                    if (progFormat[li] != null
-                            && (voFormat[li] == null
-                            || progHeight[li] >= voHeight[li])) {
-                        levelFormat[li] = progFormat[li];
-                        levelHeight[li] = progHeight[li];
-                        levelSize[li] = progFormat[li]
-                                .optLong("filesize", 0);
-                        levelHasAudio[li] = true;
-                        levelUseM4a[li] = false;
-                    } else if (voFormat[li] != null) {
-                        levelFormat[li] = voFormat[li];
-                        levelHeight[li] = voHeight[li];
-                        levelSize[li] = voFormat[li]
-                                .optLong("filesize", 0);
-                        levelHasAudio[li] = false;
-                        levelUseM4a[li] = true;
-                    }
-                }
-                // Sem nenhum formato com altura mas com
-                // progressivos hd/sd (Facebook sem manifesto):
-                // hd entra no nivel maximo e sd como opcao
-                // 360p (a resolucao nominal do sd do Facebook;
-                // selector e tamanho sondado sao os do
-                // ficheiro exacto que se descarrega). Com
-                // DASH presente nada muda: as qualidades reais
-                // mandam e hd/sd ficam de fora, como antes.
-                boolean anyHeightFormat = false;
-                for (int li = 0; li < levels; li++) {
-                    if (levelFormat[li] != null) {
-                        anyHeightFormat = true;
-                    }
-                }
-                if (!anyHeightFormat
-                        && (hdFormat != null || sdFormat != null)) {
-                    if (maxQuality <= 0) {
-                        // Sem dimensoes no info: rotulo nominal
-                        // do progressivo, para haver opcao com
-                        // tamanho sondado em vez de spinner
-                        // provisorio sem numero.
-                        maxQuality = hdFormat != null ? 1080 : 360;
-                    }
-                    int mainLevel = maxIdx >= 0
-                            ? maxIdx : levels - 1;
-                    org.json.JSONObject mainProg =
-                            hdFormat != null ? hdFormat : sdFormat;
-                    levelFormat[mainLevel] = mainProg;
-                    levelHeight[mainLevel] = maxQuality;
-                    levelSize[mainLevel] =
-                            mainProg.optLong("filesize", 0);
-                    levelHasAudio[mainLevel] = true;
-                    levelUseM4a[mainLevel] = false;
-                    if (hdFormat != null && sdFormat != null
-                            && maxQuality > 360
-                            && !sdFormat.optString("url", "").equals(
-                                    hdFormat.optString("url", ""))) {
-                        int sdLevel = -1;
-                        for (int li = 0; li < levels; li++) {
-                            if (SizeProbe.QUALITY_LEVELS[li] == 360) {
-                                sdLevel = li;
-                            }
-                        }
-                        if (sdLevel > mainLevel) {
-                            levelFormat[sdLevel] = sdFormat;
-                            levelHeight[sdLevel] = 360;
-                            levelSize[sdLevel] = sdFormat
-                                    .optLong("filesize", 0);
-                            levelHasAudio[sdLevel] = true;
-                            levelUseM4a[sdLevel] = false;
-                        }
-                    }
-                }
-                // Todas as qualidades possiveis para o video em
-                // causa, ate Max 1080p: maxima e todos os niveis
-                // seguintes com formato/altura realmente distintos
-                // (sem formato <= nivel ou com a mesma altura da
-                // anterior, esse nivel descarregaria a qualidade
-                // de cima: salta-se).
-                java.util.List<Integer> qualityIdx =
-                        new java.util.ArrayList<>();
-                if (maxIdx >= 0) {
-                    qualityIdx.add(maxIdx);
-                    int lastIdx = maxIdx;
-                    for (int li = maxIdx + 1; li < levels; li++) {
-                        if (levelFormat[li] == null
-                                || levelHeight[li] <= 0
-                                || levelHeight[li]
-                                        == levelHeight[lastIdx]) {
-                            continue;
-                        }
-                        qualityIdx.add(li);
-                        lastIdx = li;
-                    }
-                } else if (maxQuality > 0) {
-                    // Abaixo de 144p: so a altura real.
-                    qualityIdx.add(levels - 1);
-                }
-                allQualities = new int[qualityIdx.size()];
-                for (int i = 0; i < qualityIdx.size(); i++) {
-                    allQualities[i] = i == 0 ? maxQuality
-                            : SizeProbe.QUALITY_LEVELS[
-                                    qualityIdx.get(i)];
-                }
+                final FormatLevels chosen = new FormatLevels(info, formats);
+                maxQuality = chosen.maxQuality;
+                allQualities = chosen.allQualities;
+                final int levels = chosen.levels;
+                final int maxIdx = chosen.maxIdx;
+                final java.util.List<Integer> qualityIdx =
+                        chosen.qualityIdx;
+                final long[] levelSize = chosen.levelSize;
+                final boolean[] levelHasAudio = chosen.levelHasAudio;
+                final boolean[] levelUseM4a = chosen.levelUseM4a;
+                final org.json.JSONObject[] levelFormat =
+                        chosen.levelFormat;
+                final org.json.JSONObject bestAudioFormat =
+                        chosen.bestAudioFormat;
+                final org.json.JSONObject bestM4aFormat =
+                        chosen.bestM4aFormat;
+                long bestAudio = chosen.bestAudio;
+                long bestM4a = chosen.bestM4a;
                 // Fixar os format_ids desta escolha: o download
                 // (nativo ou yt-dlp) vai usar exactamente os
                 // formatos cujo tamanho o dialogo mostra, em vez
@@ -959,6 +690,7 @@ public final class SizeFetcher {
                 // nunca os do video anterior.
                 cachedUrl = key;
             } catch (Exception ignored) {
+                Quiet.note(ignored);
             } finally {
                 // Cookies da sessao nao ficam no cache depois do uso.
                 if (sizesCookieFile != null) sizesCookieFile.delete();

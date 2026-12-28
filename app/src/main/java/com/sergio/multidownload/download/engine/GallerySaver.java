@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.engine;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.engine.StoragePaths;
 
 import com.sergio.multidownload.download.engine.YtDlpService;
@@ -36,6 +37,7 @@ public final class GallerySaver {
                 job.savedUri = null;
             }
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
     }
 

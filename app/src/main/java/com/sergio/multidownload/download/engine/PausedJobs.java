@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.engine;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.engine.DownloadNotifications;
 
 import com.sergio.multidownload.download.engine.YtDlpService;
@@ -95,6 +96,7 @@ public final class PausedJobs {
             DownloadStore.savePausedSnapshot(s, job.downloadId,
                     fields);
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
     }
 
@@ -197,6 +199,7 @@ public final class PausedJobs {
         try {
             cookies = CookieHelper.sessionCookies(url);
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
         job.cookies = cookies;
         job.cookieFile = s.writeCookies(url, cookies,
@@ -245,6 +248,15 @@ public final class PausedJobs {
      *  retomar. Se o servico arrancar, a notificacao do job
      *  restaurado substitui esta (mesmo id). */
     public static void postPausedNotifications(Context context) {
+        postPausedNotifications(context, true);
+    }
+
+    /** canStartService=false: limite diario do servico
+     *  atingido. Os botoes arrancavam um servico que o sistema
+     *  recusa; so abrir a app repoe o limite, por isso a
+     *  notificacao fica sem botoes e o toque abre a app. */
+    public static void postPausedNotifications(Context context,
+            boolean canStartService) {
         try {
             NotificationManager manager = (NotificationManager)
                     context.getSystemService(
@@ -270,6 +282,9 @@ public final class PausedJobs {
                 if (title.isEmpty()) {
                     title = record.optString("title", "");
                 }
+                String text = record.optString("status", "Pausado")
+                        + (canStartService ? "" : context.getString(
+                                R.string.paused_open_app_suffix));
                 Intent open = new Intent(context, MainActivity.class);
                 open.putExtra("open_recents", true);
                 open.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -284,12 +299,10 @@ public final class PausedJobs {
                                 android.R.drawable.stat_sys_download)
                         .setContentTitle(title.isEmpty()
                                 ? "MultiDownloader" : title)
-                        .setContentText(
-                                record.optString("status", "Pausado"))
+                        .setContentText(text)
                         .setStyle(new Notification.BigTextStyle()
-                                .bigText(record.optString(
-                                        "status", "Pausado")))
-                        .setOngoing(true)
+                                .bigText(text))
+                        .setOngoing(canStartService)
                         .setOnlyAlertOnce(true)
                         .setContentIntent(
                                 android.app.PendingIntent.getActivity(
@@ -300,38 +313,41 @@ public final class PausedJobs {
                                                         .FLAG_IMMUTABLE))
                         .setProgress(100, Math.max(0, Math.min(100,
                                 record.optInt("progress", 0))), false);
-                Intent resume = new Intent(context,
-                        YtDlpService.class);
-                resume.setAction("resume");
-                resume.putExtra("pause_id", id);
-                builder.addAction(new Notification.Action.Builder(
-                        android.R.drawable.ic_media_play, "Retomar",
-                        android.app.PendingIntent.getForegroundService(
-                                context,
-                                300000 + (int) (id % 100000), resume,
-                                android.app.PendingIntent
-                                        .FLAG_UPDATE_CURRENT
-                                        | android.app.PendingIntent
-                                                .FLAG_IMMUTABLE))
-                        .build());
-                Intent cancel = new Intent(context,
-                        YtDlpService.class);
-                cancel.setAction("cancel");
-                cancel.putExtra("cancel_id", id);
-                builder.addAction(new Notification.Action.Builder(
-                        android.R.drawable.ic_menu_close_clear_cancel,
-                        "Cancelar",
-                        android.app.PendingIntent.getForegroundService(
-                                context, (int) (id % 100000), cancel,
-                                android.app.PendingIntent
-                                        .FLAG_UPDATE_CURRENT
-                                        | android.app.PendingIntent
-                                                .FLAG_IMMUTABLE))
-                        .build());
+                if (canStartService) {
+                    Intent resume = new Intent(context,
+                            YtDlpService.class);
+                    resume.setAction("resume");
+                    resume.putExtra("pause_id", id);
+                    builder.addAction(new Notification.Action.Builder(
+                            android.R.drawable.ic_media_play, "Retomar",
+                            android.app.PendingIntent.getForegroundService(
+                                    context,
+                                    300000 + (int) (id % 100000), resume,
+                                    android.app.PendingIntent
+                                            .FLAG_UPDATE_CURRENT
+                                            | android.app.PendingIntent
+                                                    .FLAG_IMMUTABLE))
+                            .build());
+                    Intent cancel = new Intent(context,
+                            YtDlpService.class);
+                    cancel.setAction("cancel");
+                    cancel.putExtra("cancel_id", id);
+                    builder.addAction(new Notification.Action.Builder(
+                            android.R.drawable.ic_menu_close_clear_cancel,
+                            "Cancelar",
+                            android.app.PendingIntent.getForegroundService(
+                                    context, (int) (id % 100000), cancel,
+                                    android.app.PendingIntent
+                                            .FLAG_UPDATE_CURRENT
+                                            | android.app.PendingIntent
+                                                    .FLAG_IMMUTABLE))
+                            .build());
+                }
                 manager.notify(DownloadNotifications.NOTIFICATION_ID + 1
                         + (int) (id % 100000), builder.build());
             }
         } catch (Exception ignored) {
+            Quiet.note(ignored);
         }
     }
 
@@ -368,6 +384,7 @@ public final class PausedJobs {
             // Ex.: foreground service recusado no boot. O
             // Pausado continua no registo (ghost cleanup ja
             // nao o transforma em Falhou).
+            Quiet.note(ignored);
         }
     }
 }

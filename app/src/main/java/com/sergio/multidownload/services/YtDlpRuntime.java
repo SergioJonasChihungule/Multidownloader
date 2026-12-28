@@ -1,5 +1,6 @@
 package com.sergio.multidownload.services;
 
+import com.sergio.multidownload.utils.Quiet;
 import android.content.Context;
 import com.yausername.ffmpeg.FFmpeg;
 import com.yausername.youtubedl_android.YoutubeDL;
@@ -98,6 +99,7 @@ public final class YtDlpRuntime {
                         YoutubeDL.UpdateChannel.STABLE.INSTANCE);
             } catch (Exception ignored) {
                 // Sem rede para atualizar: usa a versao embutida.
+                Quiet.note(ignored);
             }
             return true;
         }

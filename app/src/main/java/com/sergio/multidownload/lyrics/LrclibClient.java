@@ -1,5 +1,6 @@
 package com.sergio.multidownload.lyrics;
 
+import com.sergio.multidownload.utils.Quiet;
 import java.io.File;
 
 /** Letra sincronizada do LRCLIB (segunda fonte). Extraido
@@ -45,6 +46,7 @@ public final class LrclibClient {
             }
         } catch (Exception ignored) {
             // Sem letra do LRCLIB: o MP3 fica na mesma.
+            Quiet.note(ignored);
         }
     }
 

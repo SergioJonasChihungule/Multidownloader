@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.engine;
 
+import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.facebook.FacebookFallback;
 
 import com.sergio.multidownload.download.fetch.LinkResolver;
@@ -181,6 +182,7 @@ public final class DownloadEngine {
                     try {
                         YtDlpRuntime.ensureInit(s);
                     } catch (Exception ignored) {
+                        Quiet.note(ignored);
                     }
                 });
                 initThread.setDaemon(true);
@@ -304,52 +306,11 @@ public final class DownloadEngine {
             // metadados adiados (nao esperar pelo fim do
             // download para titulo/capa entrarem).
             job.startDeferredMetadata();
-            // Se os metadados (pendente/dialogo) ainda estao a
-            // extrair, esperar por eles e reutilizar essa
-            // extraccao: uma so em vez de duas a competir. A
-            // espera e limitada e os metadados falham depressa
-            // (timeout curto, sem retries).
-            if (job.metadataStarted && job.infoFile == null) {
-                // Sair mal a extraccao esteja gravada: antes
-                // esperava-se pelo fim de fetchMetadata inteiro
-                // (sondas + capa maxres com timeouts de 5+5s x3),
-                // ou seja o download esperava pela CAPA.
-                // Trecho: esperar pela extraccao em curso
-                // (watchdog de 25 s) em vez de desistir aos
-                // 8 s e lancar refreshInfoFresh por cima --
-                // duas extraccoes do Facebook a competir por
-                // CPU/rede, x2 clips em simultaneo, era o
-                // «A preparar» que nao saia do sitio.
-                s.notifications.notifyPreparingPhase(job,
-                        "à espera dos dados");
-                long deadline = System.currentTimeMillis()
-                        + (job.isClip() ? 35000 : 20000);
-                while (System.currentTimeMillis() < deadline) {
-                    if (YtDlpService.cancelledTokens.contains(jobToken)) {
-                        throw new DownloadCancelledException();
-                    }
-                    if (job.infoFile != null) break;
-                    if (job.metadataDone.await(200,
-                            java.util.concurrent.TimeUnit.MILLISECONDS)) {
-                        break;
-                    }
-                }
-                if (job.infoFile == null
-                        && job.metadataDone.getCount() > 0) {
-                    // Metadados presos (extraccao pendurada): matar
-                    // o processo deles em vez de competir com a
-                    // extraccao do proprio download.
-                    try {
-                        YoutubeDL.getInstance().destroyProcessById(
-                                "vd-info-" + downloadId + "-" + job.seq);
-                    } catch (Exception ignored) {
-                    }
-                }
-            }
+            waitForMetadata(job);
             DownloadLog.phaseLog(job, "metadados");
-            File infoFile = s.metadata.usableInfo(job);
-            boolean restoredRefreshed = false;
-            if (infoFile == null
+            Attempt attempt = new Attempt();
+            attempt.infoFile = s.metadata.usableInfo(job);
+            if (attempt.infoFile == null
                     && (job.restored || job.infoFile != null)) {
                 // Info expirada (fila longa de pendentes, pausa ou
                 // reinicio): re-extrair URLs novos antes de
@@ -360,8 +321,8 @@ public final class DownloadEngine {
                         job.restored ? job.lastPercent : 0, true);
                 s.notifications.notifyPreparingPhase(job,
                         "a atualizar dados");
-                infoFile = s.metadata.refreshInfoFresh(job);
-                restoredRefreshed = true;
+                attempt.infoFile = s.metadata.refreshInfoFresh(job);
+                attempt.refreshed = true;
                 if (YtDlpService.cancelledTokens.contains(jobToken)) {
                     throw new DownloadCancelledException();
                 }
@@ -369,560 +330,17 @@ public final class DownloadEngine {
             s.notifications.notifyProgress(job, "A preparar",
                     job.restored ? job.lastPercent : 0, true);
             try {
-                // Salto grande: com a extraccao ja feita, descarregar
-                // os URLs directos nativamente (sem processo Python).
-                // Qualquer falha cai para o yt-dlp abaixo, intacto.
-                boolean nativeDone = false;
-                boolean nativeAttempted = false;
-                if (job.isClip()) {
-                    // Trecho rapido: fatia DASH em segmentos
-                    // paralelos + corte local. Era o trecho que
-                    // ficava preso a velocidade baixa: saltava
-                    // o nativo e ia numa so ligacao do ffmpeg
-                    // (--download-sections). Sem sidx/formatos
-                    // nativos ou com falha, cai para esse
-                    // caminho intacto abaixo.
-                    if (infoFile == null) {
-                        s.notifications.notifyPreparingPhase(job,
-                                "a atualizar dados");
-                        infoFile = s.metadata.refreshInfoFresh(job);
-                        if (YtDlpService.cancelledTokens
-                                .contains(jobToken)) {
-                            throw new DownloadCancelledException();
-                        }
-                    }
-                    if (infoFile != null) {
-                        s.notifications.notifyPreparingPhase(job,
-                                "a tentar segmentos");
-                        try {
-                            nativeDone = s.clipDownloader
-                                    .tryDownload(job, infoFile,
-                                            startLyrics);
-                        } catch (DownloadCancelledException ce) {
-                            throw ce;
-                        } catch (Throwable clipFail) {
-                            if (YtDlpService.cancelledTokens
-                                    .contains(jobToken)) {
-                                throw new DownloadCancelledException();
-                            }
-                            android.util.Log.i("MultiDownloader",
-                                    "trecho rapido falhou, yt-dlp: "
-                                            + clipFail);
-                            job.downloading = false;
-                            s.notifications.notifyProgress(job,
-                                    "A preparar", 0, true);
-                        }
-                        if (!nativeDone) {
-                            // Bytes da tentativa rapida nao
-                            // contam no progresso da reserva.
-                            job.downloadedBytes = 0;
-                            ProgressUtils.resetSpeed(job);
-                            s.notifications
-                                    .notifyPreparingPhase(job,
-                                            "a iniciar reserva");
-                        }
-                    }
-                }
-                if (!nativeDone && infoFile != null && !job.mp3
-                        && !job.isClip()) {
-                    nativeAttempted = true;
-                    try {
-                        nativeDone = s.nativeDownloader.nativeDownload(job, infoFile,
-                                startLyrics);
-                    } catch (DownloadCancelledException ce) {
-                        throw ce;
-                    } catch (Exception nativeFail) {
-                        if (YtDlpService.cancelledTokens.contains(jobToken)) {
-                            throw new DownloadCancelledException();
-                        }
-                        if (job.restored
-                                || DownloadErrors.isForbiddenError(nativeFail)) {
-                            // URLs expirados/recusados (403): nao
-                            // cair para o yt-dlp com a mesma info
-                            // morta. Parciais ficam, re-extrai
-                            // fresco e tenta o nativo outra vez
-                            // com Range sobre os mesmos ficheiros;
-                            // sem info fresca, infoFile fica null e
-                            // o yt-dlp extrai ele proprio.
-                            if (!restoredRefreshed) {
-                                s.notifications.notifyProgress(job, "A preparar",
-                                        job.lastPercent, true);
-                                File fresh = s.metadata.refreshInfoFresh(job);
-                                restoredRefreshed = true;
-                                infoFile = fresh;
-                                if (fresh != null) {
-                                    try {
-                                        nativeDone = s.nativeDownloader.nativeDownload(
-                                                job, infoFile,
-                                                startLyrics);
-                                    } catch (DownloadCancelledException ce) {
-                                        throw ce;
-                                    } catch (Exception ignored) {
-                                        if (YtDlpService.cancelledTokens
-                                                .contains(jobToken)) {
-                                            throw new DownloadCancelledException();
-                                        }
-                                    }
-                                }
-                            }
-                            if (!nativeDone) {
-                                s.notifications.notifyProgress(job, "A preparar",
-                                        job.lastPercent, true);
-                            }
-                        } else {
-                                        s.notifications.notifyProgress(job, "A preparar", 0, true);
-                        }
-                    }
-                }
-                if (!nativeDone && job.restored && nativeAttempted
-                        && !restoredRefreshed && !job.mp3
-                        && !job.isClip()) {
-                    // Nativo recusou os formatos da info antiga
-                    // (ids/URLs expirados): re-extrair e tentar
-                    // outra vez sobre os mesmos parciais.
-                    s.notifications.notifyProgress(job, "A preparar",
-                            job.lastPercent, true);
-                    File fresh = s.metadata.refreshRestoredInfo(job);
-                    restoredRefreshed = true;
-                    if (YtDlpService.cancelledTokens.contains(jobToken)) {
-                        throw new DownloadCancelledException();
-                    }
-                    if (fresh != null) {
-                        infoFile = fresh;
-                        try {
-                            nativeDone = s.nativeDownloader.nativeDownload(job, infoFile,
-                                    startLyrics);
-                        } catch (DownloadCancelledException ce) {
-                            throw ce;
-                        } catch (Exception ignored) {
-                            if (YtDlpService.cancelledTokens.contains(jobToken)) {
-                                throw new DownloadCancelledException();
-                            }
-                        }
-                    }
-                }
-                // Restaurado sem info utilizavel e sem tentativa
-                // nativa (ex.: MP3 ou formato nao nativo): a
-                // extraccao fresca acima ja foi feita; o yt-dlp
-                // abaixo usa --continue na mesma pasta.
-                if (!nativeDone) {
-                    YoutubeDLRequest request = s.requestBuilder.applyClip(s.requestBuilder.buildRequest(url, dir,
-                            audioOnly, maxHeight, infoFile, true,
-                            job.mp3, job.formatSelector, downloadId),
-                            job);
-                    // YouTube: 1a tentativa anonima (visionos ou
-                    // load-info). Cookies aqui forcavam cliente
-                    // lento/desafio JS ou faziam o visionos
-                    // falhar e cair no retry com nova extraccao.
-                    // O retry abaixo ja leva a sessao.
-                    if (cookieFile != null && !UrlUtils.isYouTubeUrl(url)) {
-                        request.addOption("--cookies",
-                                cookieFile.getAbsolutePath());
-                    }
-                    s.notifications.notifyPreparingPhase(job,
-                            "a iniciar reserva");
-                    try {
-                        s.ytExecutor.execute(request, job, startLyrics);
-                    } catch (Exception ytFail) {
-                        if (YtDlpService.cancelledTokens
-                                .contains(jobToken)) {
-                            throw new DownloadCancelledException();
-                        }
-                        // LiveClip do Facebook com selector
-                        // morto («Requested format is not
-                        // available»): os ids exactos do
-                        // dialogo nao existem nesta extraccao.
-                        // Repetir os mesmos ids (era a cadeia
-                        // de retries) falhava igual ate ao
-                        // Falhou da captura. Largar os ids e
-                        // escolher por qualidade na mesma info;
-                        // se nem assim houver formatos, extrair
-                        // fresco com a sessao e o mesmo
-                        // selector de qualidade. O selector
-                        // fica no job: retries seguintes ja
-                        // nao voltam aos ids mortos.
-                        if (job.facebookLiveClip
-                                && DownloadErrors
-                                        .isFormatUnavailableError(
-                                                ytFail)) {
-                            String fallbackSelector = RequestBuilder
-                                    .liveClipFallbackSelector(job);
-                            job.formatSelector = fallbackSelector;
-                            s.notifications.notifyPreparingPhase(
-                                    job, "a tentar outra rota");
-                            try {
-                                YoutubeDLRequest byQuality =
-                                        s.requestBuilder.applyClip(
-                                                s.requestBuilder
-                                                        .buildRequest(url,
-                                                                dir,
-                                                                audioOnly,
-                                                                maxHeight,
-                                                                infoFile,
-                                                                true,
-                                                                job.mp3,
-                                                                fallbackSelector,
-                                                                downloadId),
-                                                job);
-                                if (cookieFile != null) {
-                                    byQuality.addOption("--cookies",
-                                            cookieFile
-                                                    .getAbsolutePath());
-                                }
-                                s.ytExecutor.execute(byQuality, job,
-                                        startLyrics);
-                            } catch (Exception byQualityFail) {
-                                if (YtDlpService.cancelledTokens
-                                        .contains(jobToken)) {
-                                    throw new DownloadCancelledException();
-                                }
-                                if (!DownloadErrors
-                                        .isFormatUnavailableError(
-                                                byQualityFail)) {
-                                    throw byQualityFail;
-                                }
-                                // Info sem formatos nenhuns:
-                                // extraccao fresca com sessao.
-                                s.notifications
-                                        .notifyPreparingPhase(job,
-                                                "a atualizar dados");
-                                YoutubeDLRequest freshByQuality =
-                                        s.requestBuilder.applyClip(
-                                                s.requestBuilder
-                                                        .buildRequest(url,
-                                                                dir,
-                                                                audioOnly,
-                                                                maxHeight,
-                                                                null,
-                                                                false,
-                                                                job.mp3,
-                                                                fallbackSelector,
-                                                                downloadId),
-                                                job);
-                                if (cookieFile != null) {
-                                    freshByQuality.addOption(
-                                            "--cookies",
-                                            cookieFile
-                                                    .getAbsolutePath());
-                                }
-                                s.ytExecutor.execute(
-                                        freshByQuality, job,
-                                        startLyrics);
-                            }
-                        } else if (!DownloadErrors
-                                        .isForbiddenError(ytFail)
-                                || infoFile == null
-                                || restoredRefreshed) {
-                            throw ytFail;
-                        } else {
-                        // 403 com info reutilizada: URLs mortos.
-                        // Re-extrair fresco e repetir UMA vez com
-                        // URLs novos (nativo se der, senao yt-dlp
-                        // com a info nova); os retries abaixo ja
-                        // extraem sempre de novo, nunca reusam esta.
-                        s.notifications.notifyProgress(job, "A preparar",
-                                job.lastPercent, true);
-                        File fresh = s.metadata.refreshInfoFresh(job);
-                        restoredRefreshed = true;
-                        infoFile = fresh;
-                        boolean freshDone = false;
-                        if (fresh != null && !job.mp3 && !job.isClip()) {
-                            try {
-                                freshDone = s.nativeDownloader.nativeDownload(job,
-                                        fresh, startLyrics);
-                            } catch (DownloadCancelledException ce) {
-                                throw ce;
-                            } catch (Exception ignored) {
-                                if (YtDlpService.cancelledTokens
-                                        .contains(jobToken)) {
-                                    throw new DownloadCancelledException();
-                                }
-                            }
-                        }
-                        if (!freshDone) {
-                            YoutubeDLRequest freshRequest =
-                                    s.requestBuilder.applyClip(s.requestBuilder.buildRequest(url, dir, audioOnly,
-                                            maxHeight, fresh, true,
-                                            job.mp3,
-                                            job.formatSelector,
-                                            downloadId), job);
-                            if (cookieFile != null
-                                    && !UrlUtils.isYouTubeUrl(url)) {
-                                freshRequest.addOption("--cookies",
-                                        cookieFile
-                                                .getAbsolutePath());
-                            }
-                            s.ytExecutor.execute(freshRequest, job, startLyrics);
-                        }
-                        }
-                    }
-                }
+                firstAttempt(job, attempt, dir, cookieFile, startLyrics);
             } catch (Exception first) {
-                // Cancelado nao se repete: era isto que fazia o
-                // Cancelar reiniciar o download sem cookies.
-                if (YtDlpService.cancelledTokens.contains(jobToken)) {
-                    throw new DownloadCancelledException();
-                }
-                // A primeira tentativa foi rapida (JSON reutilizado
-                // ou cliente visionos no YouTube)? Entao a segunda
-                // e o cliente por omissao, COM os cookies da sessao:
-                // sem isto, um video que o visionos recusa (idade,
-                // kids, live) falhava de vez quando nao havia
-                // cookies, e perdia a sessao quando havia.
-                // Fora do YouTube a primeira ja foi o cliente por
-                // omissao: ai a segunda e so sem cookies.
-                s.refreshJobCookies(job);
-                cookieFile = job.cookieFile;
-                boolean needDefault = infoFile != null
-                        || UrlUtils.isYouTubeUrl(url);
-                // 403 tambem entra sempre na cadeia, em modo
-                // seguro (1 fragmento, sem blocos HTTP/Range,
-                // que alguns CDN recusam com 403): antes, sem
-                // sessao e fora do YouTube, o primeiro 403 era
-                // logo final -- sem retry generico, sem
-                // actualizar o yt-dlp, sem nada.
-                boolean forbiddenFirst =
-                        DownloadErrors.isForbiddenError(first);
-                // LiveClip do Facebook sem formato: ids
-                // exactos mortos nao se repetem na cadeia;
-                // o selector passa a ser por qualidade e o
-                // retry entra sempre, com a sessao se houver.
-                boolean formatUnavailableFirst = job.facebookLiveClip
-                        && DownloadErrors
-                                .isFormatUnavailableError(first);
-                String genericSelector = job.facebookLiveClip
-                        ? RequestBuilder.liveClipFallbackSelector(job)
-                        : null;
-                if (formatUnavailableFirst) {
-                    job.formatSelector = genericSelector;
-                    needDefault = true;
-                }
-                boolean safeRetry = DownloadErrors.isClosedFileError(first)
-                        || DownloadErrors.isRangeError(first)
-                        || forbiddenFirst;
-                purgePartialsIfRange(dir, first);
-                // Facebook sem rota web nesta rede (Errno 101,
-                // app oficial a funcionar): alternativa
-                // automatica antes de desistir/repetir igual.
-                // So apos erro de rede; onde a rota normal
-                // funciona nunca entra. Se falhar, os retries
-                // normais abaixo continuam intactos.
-                boolean fbFallbackDone = false;
-                if (FacebookFallback.isFacebookUrl(url)
-                        && (FacebookFallback.isNetworkError(first)
-                        || forbiddenFirst)) {
-                    s.notifications.notifyProgress(job,
-                            "A tentar outra rota do Facebook...",
-                            0, true);
-                    fbFallbackDone = tryFacebookFallback(job, dir,
-                            cookieFile, startLyrics);
-                    if (YtDlpService.cancelledTokens
-                            .contains(jobToken)) {
-                        throw new DownloadCancelledException();
-                    }
-                }
-                // Rota alternativa descarregou: salta os retries
-                // e segue directo para o «A guardar» abaixo.
-                if (!fbFallbackDone) {
-                if (!needDefault && cookieFile == null
-                        && !safeRetry) throw first;
-                s.notifications.notifyProgress(job, needDefault ? "A preparar"
-                        : "A tentar sem cookies...", 0, true);
-                final boolean[] updatedDone = {false};
-                boolean hasSelector = job.formatSelector != null
-                        && !job.formatSelector.isEmpty() && !job.mp3;
-                try {
-                    // Retry com os MESMOS format_ids escolhidos:
-                    // generico aqui trocava de formatos e o
-                    // tamanho final nao batia com o mostrado.
-                    YoutubeDLRequest retry = s.requestBuilder.applyClip(s.requestBuilder.buildRequest(url, dir,
-                            audioOnly, maxHeight, null, false,
-                            job.mp3, job.formatSelector, downloadId,
-                            safeRetry), job);
-                    if (needDefault && cookieFile != null) {
-                        retry.addOption("--cookies",
-                                cookieFile.getAbsolutePath());
-                    }
-                    s.ytExecutor.execute(retry, job, startLyrics);
-                } catch (Exception second) {
-                    if (YtDlpService.cancelledTokens.contains(jobToken)) {
-                        throw new DownloadCancelledException();
-                    }
-                    boolean forbiddenAny = forbiddenFirst
-                            || DownloadErrors.isForbiddenError(second);
-                    if (!hasSelector && !forbiddenAny
-                            && (!needDefault || cookieFile == null)) {
-                        throw second;
-                    }
-                        if (hasSelector) {
-                        // Selector recusado nesta extraccao (ids
-                        // de outro cliente): generico com os
-                        // mesmos cookies; so depois sem cookies.
-                        purgePartialsIfRange(dir, second);
-                        try {
-                            YoutubeDLRequest generic = s.requestBuilder.applyClip(s.requestBuilder.buildRequest(
-                                    url, dir, audioOnly, maxHeight,
-                                    null, false, job.mp3, genericSelector,
-                                    downloadId,
-                                    safeRetry || DownloadErrors.isClosedFileError(second)
-                                            || DownloadErrors.isRangeError(second)),
-                                    job);
-                            if (needDefault && cookieFile != null) {
-                                generic.addOption("--cookies",
-                                        cookieFile.getAbsolutePath());
-                            }
-                            s.ytExecutor.execute(generic, job, startLyrics);
-                        } catch (Exception third) {
-                            if (YtDlpService.cancelledTokens.contains(jobToken)) {
-                                throw new DownloadCancelledException();
-                            }
-                            if (!forbiddenAny
-                                    && !DownloadErrors
-                                            .isForbiddenError(third)
-                                    && (!needDefault
-                                    || cookieFile == null)) {
-                                throw third;
-                            }
-                            // Ultimo recurso antes do anonimo:
-                            // yt-dlp velho da app nova + selector
-                            // exacto morto. Actualizar, largar o
-                            // selector e repetir generico COM
-                            // cookies (cliente por omissao).
-                            if (DownloadErrors.isForbiddenError(third)
-                                    || DownloadErrors.isForbiddenError(second)
-                                    || DownloadErrors.isForbiddenError(first)) {
-                                YtDlpRuntime.forceUpdateOnce(s);
-                                purgePartialsIfRange(dir, third);
-                                job.formatSelector = null;
-                                try {
-                                    YoutubeDLRequest updated =
-                                            s.requestBuilder.applyClip(s.requestBuilder.buildRequest(url, dir,
-                                                    audioOnly,
-                                                    maxHeight, null,
-                                                    false, job.mp3,
-                                                    genericSelector,
-                                                    downloadId,
-                                                    true), job);
-                                    // Sem sessao tambem actualiza:
-                                    // 403 anonimo era onde o
-                                    // yt-dlp velho mais pesava e
-                                    // era exactamente ai que a
-                                    // actualizacao nunca chegava
-                                    // (exigia cookies).
-                                    if (cookieFile != null) {
-                                        updated.addOption("--cookies",
-                                                cookieFile
-                                                        .getAbsolutePath());
-                                    }
-                                    s.ytExecutor.execute(updated, job,
-                                            startLyrics);
-                                    updatedDone[0] = true;
-                                } catch (Exception fourth) {
-                                    if (YtDlpService.cancelledTokens
-                                            .contains(jobToken)) {
-                                        throw new DownloadCancelledException();
-                                    }
-                                    if (cookieFile == null) {
-                                        // Ja foi o retry generico
-                                        // pos-actualizacao, sem
-                                        // sessao: repetir anonimo
-                                        // igual so gastava dados.
-                                        throw fourth;
-                                    }
-                                }
-                            }
-                            if (!updatedDone[0]) {
-                                        purgePartialsIfRange(dir, third);
-                                        s.notifications.notifyProgress(job,
-                                    "A tentar sem cookies...",
-                                    0, true);
-                            s.ytExecutor.execute(s.requestBuilder.applyClip(s.requestBuilder.buildRequest(url, dir,
-                                    audioOnly, maxHeight, null,
-                                    false, job.mp3, genericSelector, downloadId,
-                                    true), job),
-                                    job, startLyrics);
-                            }
-                        }
-                    } else {
-                        // Sem selector mas com sessao: o retry
-                        // anterior ja foi cliente por omissao com
-                        // cookies; antes do anonimo, actualizar o
-                        // yt-dlp (app nova) e repetir generico COM
-                        // cookies. Anonimo so mesmo no fim.
-                        boolean doneUpdated = false;
-                        if (forbiddenAny) {
-                            YtDlpRuntime.forceUpdateOnce(s);
-                            purgePartialsIfRange(dir, second, first);
-                            try {
-                                YoutubeDLRequest updated =
-                                        s.requestBuilder.applyClip(s.requestBuilder.buildRequest(url, dir,
-                                                audioOnly, maxHeight,
-                                                null, false, job.mp3,
-                                                genericSelector,
-                                                downloadId, true),
-                                        job);
-                                if (cookieFile != null) {
-                                    updated.addOption("--cookies",
-                                            cookieFile.getAbsolutePath());
-                                }
-                                s.ytExecutor.execute(updated, job, startLyrics);
-                                doneUpdated = true;
-                            } catch (Exception fourth) {
-                                if (YtDlpService.cancelledTokens
-                                        .contains(jobToken)) {
-                                    throw new DownloadCancelledException();
-                                }
-                                if (cookieFile == null) {
-                                    throw fourth;
-                                }
-                            }
-                        }
-                        if (!doneUpdated) {
-                            purgePartialsIfRange(dir, second, first);
-                            s.notifications.notifyProgress(job,
-                                    "A tentar sem cookies...", 0, true);
-                            s.ytExecutor.execute(s.requestBuilder.applyClip(s.requestBuilder.buildRequest(url, dir, audioOnly,
-                                    maxHeight, null, false, job.mp3,
-                                    genericSelector, downloadId,
-                                    safeRetry
-                                            || DownloadErrors.isClosedFileError(second)
-                                            || DownloadErrors.isRangeError(second)),
-                                    job),
-                                    job, startLyrics);
-                        }
-                    }
-                }
-                } // fim retries (saltados se a rota Facebook deu)
+                retryAfterFailure(job, first, attempt.infoFile, dir,
+                        startLyrics);
             }
             } // fim caminho normal (saltado se directo deu)
             // Ficheiro tao pequeno que nenhum progresso >0 chegou:
             // a letra arranca na mesma antes do «A guardar».
             startLyrics.run();
             Thread lyricsThread = lyricsBox[0];
-            File newest = null;
-            // Recursivo: titulos antigos com "/" podiam deixar o
-            // resultado numa subpasta da pasta de trabalho; so
-            // procurar no topo fazia-o invisivel para guardar.
-            java.util.List<File> files = new java.util.ArrayList<>();
-            FileUtils.collectFiles(dir, files);
-            {
-                for (File file : files) {
-                    // Só ficheiros de média: a capa (.jpg) também fica
-                    // nesta pasta e podia ser a mais recente.
-                    String name = file.getName()
-                            .toLowerCase(java.util.Locale.ROOT);
-                    boolean media = name.endsWith(".mp4")
-                            || name.endsWith(".mp3") || name.endsWith(".webm")
-                            || name.endsWith(".mov") || name.endsWith(".m4v")
-                            || name.endsWith(".m4a") || name.endsWith(".3gp")
-                            || name.endsWith(".mkv");
-                    if (media && file.isFile() && file.length() > 50_000
-                            && (newest == null
-                            || file.lastModified() > newest.lastModified())) {
-                        newest = file;
-                    }
-                }
-            }
+            File newest = newestMedia(dir);
             if (YtDlpService.cancelledTokens.contains(jobToken)) {
                 throw new DownloadCancelledException();
             }
@@ -953,6 +371,7 @@ public final class DownloadEngine {
                         YoutubeDL.getInstance().destroyProcessById(
                                 "vd-lrc-" + downloadId + "-" + job.seq);
                     } catch (Exception ignored) {
+                        Quiet.note(ignored);
                     }
                 }
             }
@@ -980,61 +399,8 @@ public final class DownloadEngine {
             String savedName = s.gallerySaver.copyToGallery(newest, audioOnly, job, url);
             String lyricsFolder = null;
             if (audioOnly) {
-                // 1) Letra original do YouTube (buscada em paralelo).
-                // 2) Se o YouTube recusou (429) ou nao tem, a letra
-                // sincronizada do LRCLIB, tambem buscada em paralelo
-                // a partir dos metadados. Nao se repete o pedido ao
-                // YouTube aqui: era outra espera longa no «A guardar»
-                // para receber o mesmo 429.
-                if (!job.isClip()
-                        && !s.lyrics().hasSubtitleFiles(dir, "lyrics-temp")) {
-                    Thread lrclib = job.lrclibThread;
-                    if (lrclib != null) {
-                        try {
-                            lrclib.join(Math.max(1, lyricsDeadline
-                                    - System.currentTimeMillis()));
-                        } catch (Exception ignored) { }
-                    }
-                }
-                Thread lrclibThread = job.lrclibThread;
-                if (!job.isClip()
-                        && !YtDlpService.cancelledTokens.contains(jobToken)
-                        && !s.lyrics().hasSubtitleFiles(dir, "lyrics-temp")
-                        && !new File(dir, "lyrics-lrclib.lrc").exists()
-                        && (lrclibThread == null
-                        || !lrclibThread.isAlive())) {
-                    // Metadados falharam: ultima tentativa com o
-                    // titulo conhecido da pesquisa/nome guardado.
-                    String fallbackTitle = knownTitle != null
-                            && !knownTitle.isEmpty() ? knownTitle
-                            : savedName.replaceAll("\\.[^.]+$", "")
-                                    .replaceAll("-[A-Za-z0-9_-]{11}$", "");
-                    // Duracao real (pesquisa, metadados ou registo):
-                    // com 0 a guarda dos 20 s desligava e vinha a
-                    // letra de outra versao.
-                    long fallbackDuration = knownDuration > 0
-                            ? knownDuration : job.metadataDuration;
-                    if (fallbackDuration <= 0) {
-                        fallbackDuration = DownloadStore.durationOf(
-                                s, downloadId);
-                    }
-                    // So com tempo dentro do orcamento: antes
-                    // esta chamada sincrona (ate 2 consultas x
-                    // 4+4 s) corria DEPOIS do prazo de 15 s e
-                    // prendia o «A guardar» outros ~16 s.
-                    if (System.currentTimeMillis()
-                            < lyricsDeadline - 2000) {
-                        s.lyrics().fetchLrclib(dir, fallbackTitle, "",
-                                "", fallbackDuration);
-                    }
-                }
-                if (!job.isClip()
-                        && !YtDlpService.cancelledTokens.contains(jobToken)
-                        && (s.lyrics().hasSubtitleFiles(dir, "lyrics-temp")
-                        || new File(dir, "lyrics-lrclib.lrc").exists())) {
-                    lyricsFolder = s.lyrics().saveLyrics(dir, newest.getName(),
-                            savedName);
-                }
+                lyricsFolder = saveLyrics(job, dir, newest.getName(),
+                        savedName, lyricsDeadline);
             }
             if (YtDlpService.cancelledTokens.contains(jobToken)) {
                 // Cancelado ja no «A guardar» (copia/espera da letra):
@@ -1073,83 +439,29 @@ public final class DownloadEngine {
                                     ? " Letra .lrc em " + lyricsFolder + "."
                                     : ""));
         } catch (DownloadCancelledException e) {
-            if (YtDlpService.currentJobs.get(downloadId) == jobToken) {
+            if (job.suspended) {
+                keepPartials = true;
+                suspendJob(job);
+            } else if (YtDlpService.currentJobs.get(downloadId)
+                    == jobToken) {
                 s.notifications.updateTerminalStore(downloadId, "Cancelado", 0,
                         null, null);
             }
             s.notifications.cancelJobNotification(job, downloadId);
         } catch (Exception e) {
             if (YtDlpService.cancelledTokens.contains(jobToken)) {
-                if (YtDlpService.currentJobs.get(downloadId) == jobToken) {
+                if (job.suspended) {
+                    keepPartials = true;
+                    suspendJob(job);
+                } else if (YtDlpService.currentJobs.get(downloadId)
+                        == jobToken) {
                     s.notifications.updateTerminalStore(downloadId, "Cancelado", 0,
                             null, null);
                 }
                 s.notifications.cancelJobNotification(job, downloadId);
                 return;
             }
-            String message = e.getMessage() == null ? e.toString() : e.getMessage();
-            String clean = null;
-            for (String line : message.split("\\n")) {
-                String trimmed = line.trim();
-                if (trimmed.startsWith("ERROR:")) {
-                    clean = trimmed.substring(6).trim();
-                }
-            }
-            if (clean == null || clean.isEmpty()) {
-                String[] lines = message.split("\\n");
-                for (int i = lines.length - 1; i >= 0; i--) {
-                    String trimmed = lines[i].trim();
-                    if (!trimmed.isEmpty() && !trimmed.startsWith("WARNING:")) {
-                        clean = trimmed;
-                        break;
-                    }
-                }
-            }
-            if (clean == null || clean.isEmpty()) {
-                clean = "Não foi possível obter este vídeo. "
-                        + "Se for de uma rede social, abre no navegador da app, "
-                        + "inicia sessão e tenta pelo botão amarelo.";
-            }
-            message = clean;
-            if (DownloadErrors.isForbiddenError(e)
-                    || message.toLowerCase(java.util.Locale.ROOT)
-                            .contains("403")) {
-                message = UrlUtils.isYouTubeUrl(url)
-                        && CookieHelper.sessionCookies(url) == null
-                        ? "O YouTube recusou o download (403) e "
-                                + "esta app ainda não tem sessão: "
-                                + "abre o Mais, entra no YouTube e "
-                                + "inicia sessão; depois usa Repetir."
-                        : "O servidor recusou o download (403), "
-                                + "mesmo depois de obter links novos. "
-                                + "Tenta outra vez com Repetir; se "
-                                + "continuar, abre o vídeo no "
-                                + "navegador da app (Mais) e "
-                                + "descarrega pelo botão amarelo.";
-            }
-            if (FacebookFallback.isFacebookUrl(url)
-                    && FacebookFallback.isNetworkError(e)) {
-                message = "A rede nao chegou ao Facebook, nem "
-                        + "pela rota normal nem pela alternativa "
-                        + "(hosts oficiais/graph/fbcdn). Confirma "
-                        + "os dados moveis/Wi-Fi e tenta outra vez "
-                        + "com Repetir; se a app oficial abre, "
-                        + "partilha o video para esta app outra vez.";
-            }
-            if (DownloadErrors.isRangeError(e)
-                    || message.contains("416")) {
-                message = "O servidor recusou retomar o "
-                        + "download (416). Os parciais foram "
-                        + "limpos: tenta outra vez com Repetir.";
-            }
-            if (message.toLowerCase(java.util.Locale.ROOT)
-                    .contains("i/o operation on closed file")) {
-                message = "O descarregador fechou o ficheiro a meio "
-                        + "da gravação. Tenta outra vez com Repetir; "
-                        + "se voltar a acontecer, confirma o espaço "
-                        + "livre no telemóvel.";
-            }
-            if (message.length() > 300) message = message.substring(0, 300);
+            String message = userMessage(e, url);
             if (keepPartials) {
                 job.paused = true;
                 s.pausedJobs.persistPaused(job);
@@ -1163,7 +475,7 @@ public final class DownloadEngine {
                         message);
             }
         } finally {
-if (job.cookieFile != null) job.cookieFile.delete();
+            if (job.cookieFile != null) job.cookieFile.delete();
             // Fim do download (guardado/falhou/cancelado):
             // apagar a pasta de trabalho inteira, subpastas
             // incluidas. Pausado nao passa aqui (thread parada
@@ -1180,6 +492,9 @@ if (job.cookieFile != null) job.cookieFile.delete();
                 YtDlpService.jobsById.remove(downloadId, job);
             }
             YtDlpService.cancelledTokens.remove(jobToken);
+            if (job.suspended) {
+                PausedJobs.postPausedNotifications(s, false);
+            }
             // So depois da limpeza e que o proximo pendente sai para
             // «A preparar»: e o «quando um e guardado» do Sergio.
             // Rede de seguranca: registo terminal sem notificacao
@@ -1207,6 +522,792 @@ if (job.cookieFile != null) job.cookieFile.delete();
                 }
             }
             YtDlpService.maybeUpdateInBackground(s);
+        }
+    }
+
+    private static File newestMedia(File dir) {
+        File newest = null;
+        // Recursivo: titulos antigos com "/" podiam deixar o
+        // resultado numa subpasta da pasta de trabalho; so
+        // procurar no topo fazia-o invisivel para guardar.
+        java.util.List<File> files = new java.util.ArrayList<>();
+        FileUtils.collectFiles(dir, files);
+        for (File file : files) {
+            // Só ficheiros de média: a capa (.jpg) também fica
+            // nesta pasta e podia ser a mais recente.
+            String name = file.getName()
+                    .toLowerCase(java.util.Locale.ROOT);
+            boolean media = name.endsWith(".mp4")
+                    || name.endsWith(".mp3") || name.endsWith(".webm")
+                    || name.endsWith(".mov") || name.endsWith(".m4v")
+                    || name.endsWith(".m4a") || name.endsWith(".3gp")
+                    || name.endsWith(".mkv");
+            if (media && file.isFile() && file.length() > 50_000
+                    && (newest == null
+                    || file.lastModified() > newest.lastModified())) {
+                newest = file;
+            }
+        }
+        return newest;
+    }
+
+    /** Erro tecnico traduzido para o que o utilizador pode fazer. */
+    private static String userMessage(Exception e, String url) {
+        String message = e.getMessage() == null ? e.toString() : e.getMessage();
+        String clean = null;
+        for (String line : message.split("\\n")) {
+            String trimmed = line.trim();
+            if (trimmed.startsWith("ERROR:")) {
+                clean = trimmed.substring(6).trim();
+            }
+        }
+        if (clean == null || clean.isEmpty()) {
+            String[] lines = message.split("\\n");
+            for (int i = lines.length - 1; i >= 0; i--) {
+                String trimmed = lines[i].trim();
+                if (!trimmed.isEmpty() && !trimmed.startsWith("WARNING:")) {
+                    clean = trimmed;
+                    break;
+                }
+            }
+        }
+        if (clean == null || clean.isEmpty()) {
+            clean = "Não foi possível obter este vídeo. "
+                    + "Se for de uma rede social, abre no navegador da app, "
+                    + "inicia sessão e tenta pelo botão amarelo.";
+        }
+        message = clean;
+        if (DownloadErrors.isForbiddenError(e)
+                || message.toLowerCase(java.util.Locale.ROOT)
+                        .contains("403")) {
+            message = UrlUtils.isYouTubeUrl(url)
+                    && CookieHelper.sessionCookies(url) == null
+                    ? "O YouTube recusou o download (403) e "
+                            + "esta app ainda não tem sessão: "
+                            + "abre o Mais, entra no YouTube e "
+                            + "inicia sessão; depois usa Repetir."
+                    : "O servidor recusou o download (403), "
+                            + "mesmo depois de obter links novos. "
+                            + "Tenta outra vez com Repetir; se "
+                            + "continuar, abre o vídeo no "
+                            + "navegador da app (Mais) e "
+                            + "descarrega pelo botão amarelo.";
+        }
+        if (FacebookFallback.isFacebookUrl(url)
+                && FacebookFallback.isNetworkError(e)) {
+            message = "A rede nao chegou ao Facebook, nem "
+                    + "pela rota normal nem pela alternativa "
+                    + "(hosts oficiais/graph/fbcdn). Confirma "
+                    + "os dados moveis/Wi-Fi e tenta outra vez "
+                    + "com Repetir; se a app oficial abre, "
+                    + "partilha o video para esta app outra vez.";
+        }
+        if (DownloadErrors.isRangeError(e)
+                || message.contains("416")) {
+            message = "O servidor recusou retomar o "
+                    + "download (416). Os parciais foram "
+                    + "limpos: tenta outra vez com Repetir.";
+        }
+        if (message.toLowerCase(java.util.Locale.ROOT)
+                .contains("i/o operation on closed file")) {
+            message = "O descarregador fechou o ficheiro a meio "
+                    + "da gravação. Tenta outra vez com Repetir; "
+                    + "se voltar a acontecer, confirma o espaço "
+                    + "livre no telemóvel.";
+        }
+        if (message.length() > 300) message = message.substring(0, 300);
+        return message;
+    }
+
+    private void waitForMetadata(DownloadJob job) throws Exception {
+        // Se os metadados (pendente/dialogo) ainda estao a
+        // extrair, esperar por eles e reutilizar essa
+        // extraccao: uma so em vez de duas a competir. A
+        // espera e limitada e os metadados falham depressa
+        // (timeout curto, sem retries).
+        if (job.metadataStarted && job.infoFile == null) {
+            // Sair mal a extraccao esteja gravada: antes
+            // esperava-se pelo fim de fetchMetadata inteiro
+            // (sondas + capa maxres com timeouts de 5+5s x3),
+            // ou seja o download esperava pela CAPA.
+            // Trecho: esperar pela extraccao em curso
+            // (watchdog de 25 s) em vez de desistir aos
+            // 8 s e lancar refreshInfoFresh por cima --
+            // duas extraccoes do Facebook a competir por
+            // CPU/rede, x2 clips em simultaneo, era o
+            // «A preparar» que nao saia do sitio.
+            s.notifications.notifyPreparingPhase(job,
+                    "à espera dos dados");
+            long deadline = System.currentTimeMillis()
+                    + (job.isClip() ? 35000 : 20000);
+            while (System.currentTimeMillis() < deadline) {
+                if (YtDlpService.cancelledTokens.contains(job.token)) {
+                    throw new DownloadCancelledException();
+                }
+                if (job.infoFile != null) break;
+                if (job.metadataDone.await(200,
+                        java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                    break;
+                }
+            }
+            if (job.infoFile == null
+                    && job.metadataDone.getCount() > 0) {
+                // Metadados presos (extraccao pendurada): matar
+                // o processo deles em vez de competir com a
+                // extraccao do proprio download.
+                try {
+                    YoutubeDL.getInstance().destroyProcessById(
+                            "vd-info-" + job.downloadId + "-" + job.seq);
+                } catch (Exception ignored) {
+                    Quiet.note(ignored);
+                }
+            }
+        }
+    }
+
+    /** Cadeia de reservas depois de a primeira tentativa falhar:
+     *  rota do Facebook, cliente por omissao com sessao, selector
+     *  generico, yt-dlp actualizado e, por fim, anonimo. */
+    private void retryAfterFailure(DownloadJob job, Exception first,
+            File infoFile, File dir, Runnable startLyrics)
+            throws Exception {
+        final String url = job.url;
+        final long downloadId = job.downloadId;
+        final boolean audioOnly = job.audioOnly;
+        final int maxHeight = job.maxHeight;
+        final Object jobToken = job.token;
+        // Cancelado nao se repete: era isto que fazia o
+        // Cancelar reiniciar o download sem cookies.
+        if (YtDlpService.cancelledTokens.contains(jobToken)) {
+            throw new DownloadCancelledException();
+        }
+        // A primeira tentativa foi rapida (JSON reutilizado
+        // ou cliente visionos no YouTube)? Entao a segunda
+        // e o cliente por omissao, COM os cookies da sessao:
+        // sem isto, um video que o visionos recusa (idade,
+        // kids, live) falhava de vez quando nao havia
+        // cookies, e perdia a sessao quando havia.
+        // Fora do YouTube a primeira ja foi o cliente por
+        // omissao: ai a segunda e so sem cookies.
+        s.refreshJobCookies(job);
+        File cookieFile = job.cookieFile;
+        boolean needDefault = infoFile != null
+                || UrlUtils.isYouTubeUrl(url);
+        // 403 tambem entra sempre na cadeia, em modo
+        // seguro (1 fragmento, sem blocos HTTP/Range,
+        // que alguns CDN recusam com 403): antes, sem
+        // sessao e fora do YouTube, o primeiro 403 era
+        // logo final -- sem retry generico, sem
+        // actualizar o yt-dlp, sem nada.
+        boolean forbiddenFirst =
+                DownloadErrors.isForbiddenError(first);
+        // LiveClip do Facebook sem formato: ids
+        // exactos mortos nao se repetem na cadeia;
+        // o selector passa a ser por qualidade e o
+        // retry entra sempre, com a sessao se houver.
+        boolean formatUnavailableFirst = job.facebookLiveClip
+                && DownloadErrors
+                        .isFormatUnavailableError(first);
+        String genericSelector = job.facebookLiveClip
+                ? RequestBuilder.liveClipFallbackSelector(job)
+                : null;
+        if (formatUnavailableFirst) {
+            job.formatSelector = genericSelector;
+            needDefault = true;
+        }
+        boolean safeRetry = DownloadErrors.isClosedFileError(first)
+                || DownloadErrors.isRangeError(first)
+                || forbiddenFirst;
+        purgePartialsIfRange(dir, first);
+        // Facebook sem rota web nesta rede (Errno 101,
+        // app oficial a funcionar): alternativa
+        // automatica antes de desistir/repetir igual.
+        // So apos erro de rede; onde a rota normal
+        // funciona nunca entra. Se falhar, os retries
+        // normais abaixo continuam intactos.
+        boolean fbFallbackDone = false;
+        if (FacebookFallback.isFacebookUrl(url)
+                && (FacebookFallback.isNetworkError(first)
+                || forbiddenFirst)) {
+            s.notifications.notifyProgress(job,
+                    "A tentar outra rota do Facebook...",
+                    0, true);
+            fbFallbackDone = tryFacebookFallback(job, dir,
+                    cookieFile, startLyrics);
+            if (YtDlpService.cancelledTokens
+                    .contains(jobToken)) {
+                throw new DownloadCancelledException();
+            }
+        }
+        // Rota alternativa descarregou: salta os retries
+        // e segue directo para o «A guardar» abaixo.
+        if (!fbFallbackDone) {
+        if (!needDefault && cookieFile == null
+                && !safeRetry) throw first;
+        s.notifications.notifyProgress(job, needDefault ? "A preparar"
+                : "A tentar sem cookies...", 0, true);
+        final boolean[] updatedDone = {false};
+        boolean hasSelector = job.formatSelector != null
+                && !job.formatSelector.isEmpty() && !job.mp3;
+        try {
+            // Retry com os MESMOS format_ids escolhidos:
+            // generico aqui trocava de formatos e o
+            // tamanho final nao batia com o mostrado.
+            YoutubeDLRequest retry = s.requestBuilder.applyClip(s.requestBuilder.buildRequest(url, dir,
+                    audioOnly, maxHeight, null, false,
+                    job.mp3, job.formatSelector, downloadId,
+                    safeRetry), job);
+            if (needDefault && cookieFile != null) {
+                retry.addOption("--cookies",
+                        cookieFile.getAbsolutePath());
+            }
+            s.ytExecutor.execute(retry, job, startLyrics);
+        } catch (Exception second) {
+            if (YtDlpService.cancelledTokens.contains(jobToken)) {
+                throw new DownloadCancelledException();
+            }
+            boolean forbiddenAny = forbiddenFirst
+                    || DownloadErrors.isForbiddenError(second);
+            if (!hasSelector && !forbiddenAny
+                    && (!needDefault || cookieFile == null)) {
+                throw second;
+            }
+                if (hasSelector) {
+                // Selector recusado nesta extraccao (ids
+                // de outro cliente): generico com os
+                // mesmos cookies; so depois sem cookies.
+                purgePartialsIfRange(dir, second);
+                try {
+                    YoutubeDLRequest generic = s.requestBuilder.applyClip(s.requestBuilder.buildRequest(
+                            url, dir, audioOnly, maxHeight,
+                            null, false, job.mp3, genericSelector,
+                            downloadId,
+                            safeRetry || DownloadErrors.isClosedFileError(second)
+                                    || DownloadErrors.isRangeError(second)),
+                            job);
+                    if (needDefault && cookieFile != null) {
+                        generic.addOption("--cookies",
+                                cookieFile.getAbsolutePath());
+                    }
+                    s.ytExecutor.execute(generic, job, startLyrics);
+                } catch (Exception third) {
+                    if (YtDlpService.cancelledTokens.contains(jobToken)) {
+                        throw new DownloadCancelledException();
+                    }
+                    if (!forbiddenAny
+                            && !DownloadErrors
+                                    .isForbiddenError(third)
+                            && (!needDefault
+                            || cookieFile == null)) {
+                        throw third;
+                    }
+                    // Ultimo recurso antes do anonimo:
+                    // yt-dlp velho da app nova + selector
+                    // exacto morto. Actualizar, largar o
+                    // selector e repetir generico COM
+                    // cookies (cliente por omissao).
+                    if (DownloadErrors.isForbiddenError(third)
+                            || DownloadErrors.isForbiddenError(second)
+                            || DownloadErrors.isForbiddenError(first)) {
+                        YtDlpRuntime.forceUpdateOnce(s);
+                        purgePartialsIfRange(dir, third);
+                        job.formatSelector = null;
+                        try {
+                            YoutubeDLRequest updated =
+                                    s.requestBuilder.applyClip(s.requestBuilder.buildRequest(url, dir,
+                                            audioOnly,
+                                            maxHeight, null,
+                                            false, job.mp3,
+                                            genericSelector,
+                                            downloadId,
+                                            true), job);
+                            // Sem sessao tambem actualiza:
+                            // 403 anonimo era onde o
+                            // yt-dlp velho mais pesava e
+                            // era exactamente ai que a
+                            // actualizacao nunca chegava
+                            // (exigia cookies).
+                            if (cookieFile != null) {
+                                updated.addOption("--cookies",
+                                        cookieFile
+                                                .getAbsolutePath());
+                            }
+                            s.ytExecutor.execute(updated, job,
+                                    startLyrics);
+                            updatedDone[0] = true;
+                        } catch (Exception fourth) {
+                            if (YtDlpService.cancelledTokens
+                                    .contains(jobToken)) {
+                                throw new DownloadCancelledException();
+                            }
+                            if (cookieFile == null) {
+                                // Ja foi o retry generico
+                                // pos-actualizacao, sem
+                                // sessao: repetir anonimo
+                                // igual so gastava dados.
+                                throw fourth;
+                            }
+                        }
+                    }
+                    if (!updatedDone[0]) {
+                                purgePartialsIfRange(dir, third);
+                                s.notifications.notifyProgress(job,
+                            "A tentar sem cookies...",
+                            0, true);
+                    s.ytExecutor.execute(s.requestBuilder.applyClip(s.requestBuilder.buildRequest(url, dir,
+                            audioOnly, maxHeight, null,
+                            false, job.mp3, genericSelector, downloadId,
+                            true), job),
+                            job, startLyrics);
+                    }
+                }
+            } else {
+                // Sem selector mas com sessao: o retry
+                // anterior ja foi cliente por omissao com
+                // cookies; antes do anonimo, actualizar o
+                // yt-dlp (app nova) e repetir generico COM
+                // cookies. Anonimo so mesmo no fim.
+                boolean doneUpdated = false;
+                if (forbiddenAny) {
+                    YtDlpRuntime.forceUpdateOnce(s);
+                    purgePartialsIfRange(dir, second, first);
+                    try {
+                        YoutubeDLRequest updated =
+                                s.requestBuilder.applyClip(s.requestBuilder.buildRequest(url, dir,
+                                        audioOnly, maxHeight,
+                                        null, false, job.mp3,
+                                        genericSelector,
+                                        downloadId, true),
+                                job);
+                        if (cookieFile != null) {
+                            updated.addOption("--cookies",
+                                    cookieFile.getAbsolutePath());
+                        }
+                        s.ytExecutor.execute(updated, job, startLyrics);
+                        doneUpdated = true;
+                    } catch (Exception fourth) {
+                        if (YtDlpService.cancelledTokens
+                                .contains(jobToken)) {
+                            throw new DownloadCancelledException();
+                        }
+                        if (cookieFile == null) {
+                            throw fourth;
+                        }
+                    }
+                }
+                if (!doneUpdated) {
+                    purgePartialsIfRange(dir, second, first);
+                    s.notifications.notifyProgress(job,
+                            "A tentar sem cookies...", 0, true);
+                    s.ytExecutor.execute(s.requestBuilder.applyClip(s.requestBuilder.buildRequest(url, dir, audioOnly,
+                            maxHeight, null, false, job.mp3,
+                            genericSelector, downloadId,
+                            safeRetry
+                                    || DownloadErrors.isClosedFileError(second)
+                                    || DownloadErrors.isRangeError(second)),
+                            job),
+                            job, startLyrics);
+                }
+            }
+        }
+        } // fim retries (saltados se a rota Facebook deu)
+    }
+
+    /** Extraccao em uso na primeira tentativa. */
+    private static final class Attempt {
+        File infoFile;
+        boolean refreshed;
+    }
+
+    /** Nativo (ou trecho rapido) sobre a extraccao ja feita; sem
+     *  isso, yt-dlp. */
+    private void firstAttempt(DownloadJob job, Attempt attempt,
+            File dir, File cookieFile, Runnable startLyrics)
+            throws Exception {
+        final Object jobToken = job.token;
+        // Salto grande: com a extraccao ja feita, descarregar
+        // os URLs directos nativamente (sem processo Python).
+        // Qualquer falha cai para o yt-dlp abaixo, intacto.
+        boolean nativeDone = false;
+        boolean nativeAttempted = false;
+        if (job.isClip()) {
+            // Trecho rapido: fatia DASH em segmentos
+            // paralelos + corte local. Era o trecho que
+            // ficava preso a velocidade baixa: saltava
+            // o nativo e ia numa so ligacao do ffmpeg
+            // (--download-sections). Sem sidx/formatos
+            // nativos ou com falha, cai para esse
+            // caminho intacto abaixo.
+            if (attempt.infoFile == null) {
+                s.notifications.notifyPreparingPhase(job,
+                        "a atualizar dados");
+                attempt.infoFile = s.metadata.refreshInfoFresh(job);
+                if (YtDlpService.cancelledTokens
+                        .contains(jobToken)) {
+                    throw new DownloadCancelledException();
+                }
+            }
+            if (attempt.infoFile != null) {
+                s.notifications.notifyPreparingPhase(job,
+                        "a tentar segmentos");
+                try {
+                    nativeDone = s.clipDownloader
+                            .tryDownload(job, attempt.infoFile,
+                                    startLyrics);
+                } catch (DownloadCancelledException ce) {
+                    throw ce;
+                } catch (Throwable clipFail) {
+                    if (YtDlpService.cancelledTokens
+                            .contains(jobToken)) {
+                        throw new DownloadCancelledException();
+                    }
+                    android.util.Log.i("MultiDownloader",
+                            "trecho rapido falhou, yt-dlp: "
+                                    + clipFail);
+                    job.downloading = false;
+                    s.notifications.notifyProgress(job,
+                            "A preparar", 0, true);
+                }
+                if (!nativeDone) {
+                    // Bytes da tentativa rapida nao
+                    // contam no progresso da reserva.
+                    job.downloadedBytes = 0;
+                    ProgressUtils.resetSpeed(job);
+                    s.notifications
+                            .notifyPreparingPhase(job,
+                                    "a iniciar reserva");
+                }
+            }
+        }
+        if (!nativeDone && attempt.infoFile != null && !job.mp3
+                && !job.isClip()) {
+            nativeAttempted = true;
+            try {
+                nativeDone = s.nativeDownloader.nativeDownload(job, attempt.infoFile,
+                        startLyrics);
+            } catch (DownloadCancelledException ce) {
+                throw ce;
+            } catch (Exception nativeFail) {
+                if (YtDlpService.cancelledTokens.contains(jobToken)) {
+                    throw new DownloadCancelledException();
+                }
+                if (job.restored
+                        || DownloadErrors.isForbiddenError(nativeFail)) {
+                    // URLs expirados/recusados (403): nao
+                    // cair para o yt-dlp com a mesma info
+                    // morta. Parciais ficam, re-extrai
+                    // fresco e tenta o nativo outra vez
+                    // com Range sobre os mesmos ficheiros;
+                    // sem info fresca, attempt.infoFile fica null e
+                    // o yt-dlp extrai ele proprio.
+                    if (!attempt.refreshed) {
+                        s.notifications.notifyProgress(job, "A preparar",
+                                job.lastPercent, true);
+                        File fresh = s.metadata.refreshInfoFresh(job);
+                        attempt.refreshed = true;
+                        attempt.infoFile = fresh;
+                        if (fresh != null) {
+                            try {
+                                nativeDone = s.nativeDownloader.nativeDownload(
+                                        job, attempt.infoFile,
+                                        startLyrics);
+                            } catch (DownloadCancelledException ce) {
+                                throw ce;
+                            } catch (Exception ignored) {
+                                if (YtDlpService.cancelledTokens
+                                        .contains(jobToken)) {
+                                    throw new DownloadCancelledException();
+                                }
+                            }
+                        }
+                    }
+                    if (!nativeDone) {
+                        s.notifications.notifyProgress(job, "A preparar",
+                                job.lastPercent, true);
+                    }
+                } else {
+                                s.notifications.notifyProgress(job, "A preparar", 0, true);
+                }
+            }
+        }
+        if (!nativeDone && job.restored && nativeAttempted
+                && !attempt.refreshed && !job.mp3
+                && !job.isClip()) {
+            // Nativo recusou os formatos da info antiga
+            // (ids/URLs expirados): re-extrair e tentar
+            // outra vez sobre os mesmos parciais.
+            s.notifications.notifyProgress(job, "A preparar",
+                    job.lastPercent, true);
+            File fresh = s.metadata.refreshRestoredInfo(job);
+            attempt.refreshed = true;
+            if (YtDlpService.cancelledTokens.contains(jobToken)) {
+                throw new DownloadCancelledException();
+            }
+            if (fresh != null) {
+                attempt.infoFile = fresh;
+                try {
+                    nativeDone = s.nativeDownloader.nativeDownload(job, attempt.infoFile,
+                            startLyrics);
+                } catch (DownloadCancelledException ce) {
+                    throw ce;
+                } catch (Exception ignored) {
+                    if (YtDlpService.cancelledTokens.contains(jobToken)) {
+                        throw new DownloadCancelledException();
+                    }
+                }
+            }
+        }
+        // Restaurado sem info utilizavel e sem tentativa
+        // nativa (ex.: MP3 ou formato nao nativo): a
+        // extraccao fresca acima ja foi feita; o yt-dlp
+        // abaixo usa --continue na mesma pasta.
+        if (!nativeDone) {
+            ytDlpAttempt(job, attempt, dir, cookieFile, startLyrics);
+        }
+    }
+
+    private void ytDlpAttempt(DownloadJob job, Attempt attempt,
+            File dir, File cookieFile, Runnable startLyrics)
+            throws Exception {
+        final String url = job.url;
+        final long downloadId = job.downloadId;
+        final boolean audioOnly = job.audioOnly;
+        final int maxHeight = job.maxHeight;
+        final Object jobToken = job.token;
+        YoutubeDLRequest request = s.requestBuilder.applyClip(s.requestBuilder.buildRequest(url, dir,
+                audioOnly, maxHeight, attempt.infoFile, true,
+                job.mp3, job.formatSelector, downloadId),
+                job);
+        // YouTube: 1a tentativa anonima (visionos ou
+        // load-info). Cookies aqui forcavam cliente
+        // lento/desafio JS ou faziam o visionos
+        // falhar e cair no retry com nova extraccao.
+        // O retry abaixo ja leva a sessao.
+        if (cookieFile != null && !UrlUtils.isYouTubeUrl(url)) {
+            request.addOption("--cookies",
+                    cookieFile.getAbsolutePath());
+        }
+        s.notifications.notifyPreparingPhase(job,
+                "a iniciar reserva");
+        try {
+            s.ytExecutor.execute(request, job, startLyrics);
+        } catch (Exception ytFail) {
+            if (YtDlpService.cancelledTokens
+                    .contains(jobToken)) {
+                throw new DownloadCancelledException();
+            }
+            // LiveClip do Facebook com selector
+            // morto («Requested format is not
+            // available»): os ids exactos do
+            // dialogo nao existem nesta extraccao.
+            // Repetir os mesmos ids (era a cadeia
+            // de retries) falhava igual ate ao
+            // Falhou da captura. Largar os ids e
+            // escolher por qualidade na mesma info;
+            // se nem assim houver formatos, extrair
+            // fresco com a sessao e o mesmo
+            // selector de qualidade. O selector
+            // fica no job: retries seguintes ja
+            // nao voltam aos ids mortos.
+            if (job.facebookLiveClip
+                    && DownloadErrors
+                            .isFormatUnavailableError(
+                                    ytFail)) {
+                retryByQuality(job, attempt, dir, cookieFile,
+                        startLyrics);
+            } else if (!DownloadErrors
+                            .isForbiddenError(ytFail)
+                    || attempt.infoFile == null
+                    || attempt.refreshed) {
+                throw ytFail;
+            } else {
+            // 403 com info reutilizada: URLs mortos.
+            // Re-extrair fresco e repetir UMA vez com
+            // URLs novos (nativo se der, senao yt-dlp
+            // com a info nova); os retries abaixo ja
+            // extraem sempre de novo, nunca reusam esta.
+            s.notifications.notifyProgress(job, "A preparar",
+                    job.lastPercent, true);
+            File fresh = s.metadata.refreshInfoFresh(job);
+            attempt.refreshed = true;
+            attempt.infoFile = fresh;
+            boolean freshDone = false;
+            if (fresh != null && !job.mp3 && !job.isClip()) {
+                try {
+                    freshDone = s.nativeDownloader.nativeDownload(job,
+                            fresh, startLyrics);
+                } catch (DownloadCancelledException ce) {
+                    throw ce;
+                } catch (Exception ignored) {
+                    if (YtDlpService.cancelledTokens
+                            .contains(jobToken)) {
+                        throw new DownloadCancelledException();
+                    }
+                }
+            }
+            if (!freshDone) {
+                YoutubeDLRequest freshRequest =
+                        s.requestBuilder.applyClip(s.requestBuilder.buildRequest(url, dir, audioOnly,
+                                maxHeight, fresh, true,
+                                job.mp3,
+                                job.formatSelector,
+                                downloadId), job);
+                if (cookieFile != null
+                        && !UrlUtils.isYouTubeUrl(url)) {
+                    freshRequest.addOption("--cookies",
+                            cookieFile
+                                    .getAbsolutePath());
+                }
+                s.ytExecutor.execute(freshRequest, job, startLyrics);
+            }
+            }
+        }
+    }
+
+    /** LiveClip do Facebook com format_ids mortos: escolher por
+     *  qualidade na mesma info e, sem formatos, em extraccao fresca. */
+    private void retryByQuality(DownloadJob job, Attempt attempt,
+            File dir, File cookieFile, Runnable startLyrics)
+            throws Exception {
+        final String url = job.url;
+        final long downloadId = job.downloadId;
+        final boolean audioOnly = job.audioOnly;
+        final int maxHeight = job.maxHeight;
+        final Object jobToken = job.token;
+        String fallbackSelector = RequestBuilder
+                .liveClipFallbackSelector(job);
+        job.formatSelector = fallbackSelector;
+        s.notifications.notifyPreparingPhase(
+                job, "a tentar outra rota");
+        try {
+            YoutubeDLRequest byQuality =
+                    s.requestBuilder.applyClip(
+                            s.requestBuilder
+                                    .buildRequest(url,
+                                            dir,
+                                            audioOnly,
+                                            maxHeight,
+                                            attempt.infoFile,
+                                            true,
+                                            job.mp3,
+                                            fallbackSelector,
+                                            downloadId),
+                            job);
+            if (cookieFile != null) {
+                byQuality.addOption("--cookies",
+                        cookieFile
+                                .getAbsolutePath());
+            }
+            s.ytExecutor.execute(byQuality, job,
+                    startLyrics);
+        } catch (Exception byQualityFail) {
+            if (YtDlpService.cancelledTokens
+                    .contains(jobToken)) {
+                throw new DownloadCancelledException();
+            }
+            if (!DownloadErrors
+                    .isFormatUnavailableError(
+                            byQualityFail)) {
+                throw byQualityFail;
+            }
+            // Info sem formatos nenhuns:
+            // extraccao fresca com sessao.
+            s.notifications
+                    .notifyPreparingPhase(job,
+                            "a atualizar dados");
+            YoutubeDLRequest freshByQuality =
+                    s.requestBuilder.applyClip(
+                            s.requestBuilder
+                                    .buildRequest(url,
+                                            dir,
+                                            audioOnly,
+                                            maxHeight,
+                                            null,
+                                            false,
+                                            job.mp3,
+                                            fallbackSelector,
+                                            downloadId),
+                            job);
+            if (cookieFile != null) {
+                freshByQuality.addOption(
+                        "--cookies",
+                        cookieFile
+                                .getAbsolutePath());
+            }
+            s.ytExecutor.execute(
+                    freshByQuality, job,
+                    startLyrics);
+        }
+    }
+
+    /** Devolve a pasta onde ficou o .lrc, ou null sem letra. */
+    private String saveLyrics(DownloadJob job, File dir,
+            String sourceName, String savedName, long lyricsDeadline)
+            throws Exception {
+        String lyricsFolder = null;
+        // 1) Letra original do YouTube (buscada em paralelo).
+        // 2) Se o YouTube recusou (429) ou nao tem, a letra
+        // sincronizada do LRCLIB, tambem buscada em paralelo
+        // a partir dos metadados. Nao se repete o pedido ao
+        // YouTube aqui: era outra espera longa no «A guardar»
+        // para receber o mesmo 429.
+        if (!job.isClip()
+                && !s.lyrics().hasSubtitleFiles(dir, "lyrics-temp")) {
+            Thread lrclib = job.lrclibThread;
+            if (lrclib != null) {
+                try {
+                    lrclib.join(Math.max(1, lyricsDeadline
+                            - System.currentTimeMillis()));
+                } catch (Exception ignored) { }
+            }
+        }
+        Thread lrclibThread = job.lrclibThread;
+        if (!job.isClip()
+                && !YtDlpService.cancelledTokens.contains(job.token)
+                && !s.lyrics().hasSubtitleFiles(dir, "lyrics-temp")
+                && !new File(dir, "lyrics-lrclib.lrc").exists()
+                && (lrclibThread == null
+                || !lrclibThread.isAlive())) {
+            // Metadados falharam: ultima tentativa com o
+            // titulo conhecido da pesquisa/nome guardado.
+            String fallbackTitle = job.knownTitle != null
+                    && !job.knownTitle.isEmpty() ? job.knownTitle
+                    : savedName.replaceAll("\\.[^.]+$", "")
+                            .replaceAll("-[A-Za-z0-9_-]{11}$", "");
+            // Duracao real (pesquisa, metadados ou registo):
+            // com 0 a guarda dos 20 s desligava e vinha a
+            // letra de outra versao.
+            long fallbackDuration = job.knownDuration > 0
+                    ? job.knownDuration : job.metadataDuration;
+            if (fallbackDuration <= 0) {
+                fallbackDuration = DownloadStore.durationOf(
+                        s, job.downloadId);
+            }
+            // So com tempo dentro do orcamento: antes
+            // esta chamada sincrona (ate 2 consultas x
+            // 4+4 s) corria DEPOIS do prazo de 15 s e
+            // prendia o «A guardar» outros ~16 s.
+            if (System.currentTimeMillis()
+                    < lyricsDeadline - 2000) {
+                s.lyrics().fetchLrclib(dir, fallbackTitle, "",
+                        "", fallbackDuration);
+            }
+        }
+        if (!job.isClip()
+                && !YtDlpService.cancelledTokens.contains(job.token)
+                && (s.lyrics().hasSubtitleFiles(dir, "lyrics-temp")
+                || new File(dir, "lyrics-lrclib.lrc").exists())) {
+            lyricsFolder = s.lyrics().saveLyrics(dir, sourceName,
+                    savedName);
+        }
+        return lyricsFolder;
+    }
+
+    /** Limite diario do servico: bytes finais no snapshot, para
+     *  o Retomar continuar dos parciais. */
+    private void suspendJob(DownloadJob job) {
+        if (YtDlpService.currentJobs.get(job.downloadId) == job.token) {
+            s.pausedJobs.persistPaused(job);
         }
     }
 }
