@@ -235,4 +235,5 @@
     <string name="not_video_title">Este link não é de um vídeo</string>
     <string name="not_video_message">Não encontrei nenhum vídeo neste link (%1$s).\n\nAbre o vídeo que queres guardar, copia o link dele e cola-o aqui.</string>
     <string name="not_video_ok">Percebi</string>
+    <string name="clip_preview_failed">Não consegui carregar a pré-visualização. Toca aqui para tentar outra vez. Podes baixar o trecho na mesma.</string>
 </resources>

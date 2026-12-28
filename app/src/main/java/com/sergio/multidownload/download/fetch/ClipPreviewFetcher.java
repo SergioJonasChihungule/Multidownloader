@@ -93,20 +93,8 @@ public final class ClipPreviewFetcher {
             long offsetMs = Long.MIN_VALUE;
             try {
                 String out = null;
-                if (!forceFresh && key != null && key.equals(SizeFetcher.cachedInfoKey)
-                        && System.currentTimeMillis() - SizeFetcher.cachedInfoAt
-                                < SizeFetcher.INFO_MAX_AGE_MS) {
-                    synchronized (SizeFetcher.INFO_CACHE_LOCK) {
-                        java.io.File src = new java.io.File(
-                                context.getCacheDir(),
-                                "vd-info-cache.json");
-                        if (src.isFile() && src.length() > 0) {
-                            out = new String(java.nio.file.Files
-                                    .readAllBytes(src.toPath()),
-                                    java.nio.charset.StandardCharsets
-                                            .UTF_8);
-                        }
-                    }
+                if (!forceFresh && hasFreshInfo(key)) {
+                    out = readInfoCache(context);
                 }
                 if (!forceFresh && out == null && key != null
                         && key.equals(SizeFetcher.sizesInFlightUrl)) {
@@ -121,17 +109,7 @@ public final class ClipPreviewFetcher {
                         catch (InterruptedException e) { break; }
                     }
                     if (key.equals(SizeFetcher.cachedInfoKey)) {
-                        synchronized (SizeFetcher.INFO_CACHE_LOCK) {
-                            java.io.File src = new java.io.File(
-                                    context.getCacheDir(),
-                                    "vd-info-cache.json");
-                            if (src.isFile() && src.length() > 0) {
-                                out = new String(java.nio.file.Files
-                                        .readAllBytes(src.toPath()),
-                                        java.nio.charset.StandardCharsets
-                                                .UTF_8);
-                            }
-                        }
+                        out = readInfoCache(context);
                     }
                 }
                 // Clientes por ordem de utilidade para o
@@ -196,6 +174,15 @@ public final class ClipPreviewFetcher {
                                 context, key, attemptOut);
                         data.merge(new org.json.JSONObject(
                                 attemptOut), key);
+                    } else if (hasFreshInfo(key)) {
+                        // Extraccao nova falhou (rede fraca, site a
+                        // limitar pedidos): a do dialogo de opcoes
+                        // ainda serve. Antes ia fora e ficava preto.
+                        String saved = readInfoCache(context);
+                        if (saved != null) {
+                            data.merge(new org.json.JSONObject(
+                                    saved), key);
+                        }
                     }
                 }
                 title = data.title;
@@ -284,6 +271,25 @@ public final class ClipPreviewFetcher {
                         }
                     });
         }).start();
+    }
+
+    private static boolean hasFreshInfo(String key) {
+        return key != null && key.equals(SizeFetcher.cachedInfoKey)
+                && System.currentTimeMillis() - SizeFetcher.cachedInfoAt
+                        < SizeFetcher.INFO_MAX_AGE_MS;
+    }
+
+    /** Ultima extraccao guardada, ou null. */
+    private static String readInfoCache(Context context)
+            throws java.io.IOException {
+        synchronized (SizeFetcher.INFO_CACHE_LOCK) {
+            File file = new File(context.getCacheDir(),
+                    "vd-info-cache.json");
+            if (!file.isFile() || file.length() == 0) return null;
+            return new String(java.nio.file.Files
+                    .readAllBytes(file.toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8);
+        }
     }
 
     /** Resultado parcial fundido de varias extraccoes: o
@@ -381,8 +387,10 @@ public final class ClipPreviewFetcher {
                                 .contains(".mpd")) {
                     continue;
                 }
-                if ("none".equals(f.optString("vcodec", "none"))
-                        || "none".equals(f.optString("acodec", "none"))
+                boolean unknown = PreviewPair.unknownCodecs(f);
+                if ((!unknown
+                        && ("none".equals(f.optString("vcodec", "none"))
+                        || "none".equals(f.optString("acodec", "none"))))
                         || !f.optString("url", "").startsWith("http")
                         || f.optBoolean("is_drm", false)
                         || f.optBoolean("has_drm", false)
@@ -393,8 +401,8 @@ public final class ClipPreviewFetcher {
             }
         }
         candidates.sort((a, b) -> {
-            int ha = a.optInt("height", 0);
-            int hb = b.optInt("height", 0);
+            int ha = previewHeight(a);
+            int hb = previewHeight(b);
             int sa = previewScore(ha, "mp4".equals(a.optString("ext", "")),
                     isHls(a), isGoogleVideo(a));
             int sb = previewScore(hb, "mp4".equals(b.optString("ext", "")),
@@ -425,6 +433,17 @@ public final class ClipPreviewFetcher {
                     break;
                 }
             }
+        }
+        // Video e som separados (Facebook e outros): tocados
+        // juntos. Sem isto, um video so com estes formatos
+        // ficava sem pre-visualizacao nenhuma.
+        // Num direto o ficheiro ainda cresce: fica o manifesto.
+        String pair = isYouTubeInfo(formats)
+                || com.sergio.multidownload.utils.LiveInfo.isLive(info)
+                ? null : PreviewPair.choose(formats);
+        if (pair != null) {
+            if (best == null || best.isEmpty()) best = pair;
+            else if (fallback == null) fallback = pair;
         }
         // Manifesto DASH (manifest_url dos formatos, ou URL
         // .mpd): pre-visualizacao no ExoPlayer via
@@ -467,6 +486,25 @@ public final class ClipPreviewFetcher {
             }
         }
         return new String[] {best, fallback};
+    }
+
+    // Os separados do YouTube dao 403 fora do cliente deles; la
+    // servem o HLS e a pagina.
+    private static boolean isYouTubeInfo(org.json.JSONArray formats) {
+        if (formats == null) return false;
+        for (int i = 0; i < formats.length(); i++) {
+            org.json.JSONObject f = formats.optJSONObject(i);
+            if (f != null && isGoogleVideo(f)) return true;
+        }
+        return false;
+    }
+
+    /** Altura; a nominal nos «sd»/«hd», que nao a trazem. */
+    private static int previewHeight(org.json.JSONObject f) {
+        int height = f.optInt("height", 0);
+        if (height > 0) return height;
+        String id = f.optString("format_id", "");
+        return "sd".equals(id) ? 360 : "hd".equals(id) ? 720 : 0;
     }
 
     private static boolean isHls(org.json.JSONObject f) {
@@ -565,7 +603,13 @@ public final class ClipPreviewFetcher {
             request.addOption("--no-playlist");
             request.addOption("--no-warnings");
             request.addOption("--no-check-formats");
-            request.addOption("--socket-timeout", "5");
+            // Facebook: a pagina e o manifesto demoram mais; com
+            // 5 s em rede fraca a extraccao falhava (ver
+            // SizeFetcher.extractInfo).
+            boolean facebook = com.sergio.multidownload.download
+                    .facebook.FacebookFallback.isFacebookUrl(url);
+            request.addOption("--socket-timeout",
+                    facebook ? "8" : "5");
             request.addOption("--retries", "0");
             request.addOption("--extractor-retries", "0");
             if (playerClient != null) {
@@ -584,7 +628,8 @@ public final class ClipPreviewFetcher {
             String pid = "vd-clip-" + System.nanoTime();
             // Cliente por omissao pode levar o desafio JS.
             Watchdog.watchdog(pid,
-                    playerClient != null ? 12000 : 18000);
+                    playerClient != null ? 12000
+                            : facebook ? 25000 : 18000);
             return YoutubeDL.getInstance()
                     .execute(request, pid, null).getOut();
         } catch (Exception fail) {
@@ -600,6 +645,7 @@ public final class ClipPreviewFetcher {
             org.json.JSONObject info, String stream) {
         java.util.Map<String, String> headers =
                 new java.util.HashMap<>();
+        if (stream != null) stream = PreviewPair.video(stream);
         headers.put("User-Agent",
                 "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 "
                         + "(KHTML, like Gecko) Chrome/124.0 Mobile "
