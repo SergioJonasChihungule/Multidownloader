@@ -72,7 +72,11 @@ public class ShotTest {
         String url = "https://www.facebook.com/watch/?v=123456789";
         android.content.ClipData lk = android.content.ClipData.newPlainText("", "Ve isto " + url);
         classify(lk, 1f); cm.setPrimaryClip(lk); vc.checkClipboard(); settle();
-        assertTrue("abre sozinha", ac.isPopupShowing());
+        Object cl = field(vc, "clipboard");
+        StringBuilder dbg = new StringBuilder("link=" + field(cl, "readLink") + " stamp=" + field(cl, "readStamp") + " st=" + cm.getPrimaryClipDescription().getClassificationStatus() + " ts=" + cm.getPrimaryClipDescription().getTimestamp() + " count=" + ac.getAdapter().getCount() + " att=" + ac.isAttachedToWindow() + " foc=" + ac.hasFocus() + " wf=" + ac.hasWindowFocus() + " len=" + ac.length() + " tries=" + field(cl, "tries"));
+        boolean was = ac.isPopupShowing(); ac.showDropDown(); dbg.append(" direct=" + ac.isPopupShowing()); settle(); dbg.append(" after=" + ac.isPopupShowing());
+        for (String x : org.robolectric.shadows.ShadowLog.getLogsForTag("MultiDownloader").stream().map(z -> z.msg).toList()) dbg.append("\n" + x);
+        assertTrue(dbg.toString(), was);
         assertEquals(url, ac.getAdapter().getItem(0));
         View pop = shadowOf(a.getApplication()).getLatestPopupWindow().getContentView().getRootView();
         overlay = pop; anchor = a.findViewById(R.id.video_search_box);
