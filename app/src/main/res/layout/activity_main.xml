@@ -35,6 +35,7 @@
             android:orientation="horizontal">
 
             <LinearLayout
+                android:id="@+id/video_search_box"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -42,13 +43,16 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <EditText
+                <com.sergio.multidownload.ui.home.HomeField
                     android:id="@+id/video_search_input"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:background="@null"
+                    android:dropDownAnchor="@id/video_search_box"
+                    android:dropDownVerticalOffset="6dp"
                     android:hint="@string/video_search_hint"
+                    android:popupBackground="@drawable/bg_search"
                     android:imeOptions="actionSearch"
                     android:inputType="text"
                     android:maxLines="1"
@@ -83,56 +87,6 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_search"
                 android:tint="@color/on_primary" />
-        </LinearLayout>
-
-        <!-- So aparece quando ha um link copiado (ClipboardLink). -->
-        <LinearLayout
-            android:id="@+id/clipboard_card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="20dp"
-            android:layout_marginTop="10dp"
-            android:layout_marginEnd="20dp"
-            android:background="@drawable/bg_card"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingTop="8dp"
-            android:paddingEnd="4dp"
-            android:paddingBottom="8dp"
-            android:visibility="gone">
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/clipboard_link"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp" />
-
-            <Button
-                android:id="@+id/clipboard_paste"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginStart="10dp"
-                android:background="@drawable/bg_button_secondary"
-                android:paddingStart="18dp"
-                android:paddingEnd="18dp"
-                android:text="@string/clipboard_paste"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:textSize="16sp" />
-
-            <ImageButton
-                android:id="@+id/clipboard_dismiss"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/close"
-                android:padding="13dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_close"
-                android:tint="@color/text_secondary" />
         </LinearLayout>
 
         <ScrollView

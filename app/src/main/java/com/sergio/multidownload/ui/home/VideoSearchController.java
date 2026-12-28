@@ -12,7 +12,7 @@ import android.text.TextWatcher;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
-import android.widget.EditText;
+import android.widget.AutoCompleteTextView;
 import android.widget.ImageButton;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -33,6 +33,7 @@ public final class VideoSearchController {
         /** Escreveram um link em vez de uma pesquisa. */
         void onLink();
         void onPaste(String url);
+        boolean isHomeVisible();
         void toast(String text);
     }
 
@@ -42,7 +43,8 @@ public final class VideoSearchController {
     private final VideoSearch search;
     private final VideoAdapter adapter;
     private final ClipboardLink clipboard;
-    private EditText input;
+    private LinkSuggestions suggestions;
+    private AutoCompleteTextView input;
     private View closeButton;
     private ImageButton submitButton;
     private View homeContent;
@@ -70,12 +72,18 @@ public final class VideoSearchController {
         });
         clipboard = new ClipboardLink(activity, handler,
                 new ClipboardLink.Host() {
-                    @Override public void onPaste(String url) {
-                        host.onPaste(url);
+                    @Override public boolean isHomeVisible() {
+                        return host.isHomeVisible();
                     }
-                    @Override public void onNoLink() {
-                        host.toast(activity.getString(
-                                R.string.clipboard_no_link));
+                    @Override public void onLink(String url,
+                                                 boolean isNew) {
+                        suggestions.setLink(url);
+                        // Link novo: a sugestao abre logo, sem
+                        // esperar por um toque no campo.
+                        if (isNew && input.length() == 0) {
+                            input.requestFocus();
+                            suggestLink();
+                        }
                     }
                 });
         search = new VideoSearch(activity, handler,
@@ -92,6 +100,19 @@ public final class VideoSearchController {
     public void bind(SharedPreferences preferences) {
         clipboard.bind(preferences);
         input = activity.findViewById(R.id.video_search_input);
+        // So aqui: antes do onCreate a Activity ainda nao tem
+        // LayoutInflater.
+        suggestions = new LinkSuggestions(activity);
+        input.setAdapter(suggestions);
+        input.setOnClickListener(v -> suggestLink());
+        input.setOnFocusChangeListener((v, focused) -> {
+            if (focused) suggestLink();
+        });
+        input.setOnItemClickListener((parent, view, position, id) -> {
+            clipboard.markUsed();
+            suggestions.setLink(null);
+            host.onPaste(input.getText().toString());
+        });
         closeButton = activity.findViewById(R.id.video_search_close);
         homeContent = activity.findViewById(R.id.home_scroll);
         resultsPanel = activity.findViewById(R.id.video_results_panel);
@@ -135,9 +156,18 @@ public final class VideoSearchController {
                 ? View.VISIBLE : View.GONE);
     }
 
-    public void onWindowFocus() { clipboard.check(); }
+    /** Com o campo vazio; ao escrever, o autocomplete trata. */
+    private void suggestLink() {
+        if (input.length() == 0 && input.isAttachedToWindow()
+                && host.isHomeVisible() && suggestions.showLink()) {
+            input.showDropDown();
+        }
+    }
+
+    public void checkClipboard() { clipboard.check(); }
 
     private void submit() {
+        input.dismissDropDown();
         String query = input.getText().toString().trim();
         if (query.isEmpty()) {
             host.toast(activity.getString(R.string.video_search_empty));
