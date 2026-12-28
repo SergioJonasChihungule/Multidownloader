@@ -24,6 +24,7 @@ public final class RecentsRenderer {
         View bindCard(org.json.JSONObject item);
         void bindPauseButton(View card, long itemId, String status);
         int dp(int value);
+        RecentsFilter filter();
     }
 
     private final Activity activity;
@@ -34,6 +35,13 @@ public final class RecentsRenderer {
     private String lastSelectionSignature = "";
     private String lastMissingSignature = "";
     private long lastStoreVersion = -1;
+    // Cartoes na lista e o que cada um mostra: quando a lista
+    // muda, so se refazem os que mudaram. Uma playlist poe
+    // dezenas de cartoes aqui e um deles muda a cada instante.
+    private final java.util.Map<Long, View> cards =
+            new java.util.HashMap<>();
+    private final java.util.Map<Long, String> cardContents =
+            new java.util.HashMap<>();
 
     public RecentsRenderer(Activity activity, Host host) {
         this.activity = activity;
@@ -117,6 +125,12 @@ public final class RecentsRenderer {
             refresh();
             return;
         }
+        boolean any = !sorted.isEmpty();
+        host.filter().setAvailable(any);
+        // Depois de limpar os que foram para o Cofre. O que o
+        // filtro esconde tambem sai da selecao, mais abaixo:
+        // Eliminar nunca apanha o que nao se ve.
+        sorted.removeIf(item -> !host.filter().accepts(item));
         org.json.JSONArray list = new org.json.JSONArray();
         for (org.json.JSONObject item : sorted) {
             list.put(item);
@@ -231,6 +245,8 @@ public final class RecentsRenderer {
                     detailView.setText(detail);
                     detailView.setVisibility(
                             detail.isEmpty() ? View.GONE : View.VISIBLE);
+                    cardContents.put(item.optLong("id"),
+                            contentOf(item));
                 }
                 signature = newSignature;
                 lastShown = list;
@@ -251,17 +267,40 @@ public final class RecentsRenderer {
             host.selection().ids().clear();
             host.updateSelectionBar();
             TextView empty = new TextView(activity);
-            empty.setText("Ainda não há downloads. Cola um link e prime o botão amarelo.");
+            empty.setText(any ? R.string.recents_filter_none
+                    : R.string.recents_empty);
             empty.setTextSize(15);
             empty.setTextColor(activity.getColor(R.color.text_secondary));
             empty.setPadding(0, host.dp(20), 0, 0);
             listView.addView(empty);
+            cards.clear();
+            cardContents.clear();
             return;
         }
+        java.util.Set<Long> shown = new java.util.HashSet<>();
         for (int i = 0; i < list.length(); i++) {
             org.json.JSONObject item = list.optJSONObject(i);
             if (item == null) continue;
-            listView.addView(host.bindCard(item));
+            long id = item.optLong("id");
+            String content = contentOf(item);
+            View card = cards.get(id);
+            if (card == null || card.getParent() != null
+                    || !content.equals(cardContents.get(id))) {
+                card = host.bindCard(item);
+                cards.put(id, card);
+                cardContents.put(id, content);
+            }
+            shown.add(id);
+            listView.addView(card);
         }
+        cards.keySet().retainAll(shown);
+        cardContents.keySet().retainAll(shown);
+    }
+
+    /** Tudo o que decide o aspeto de um cartao. */
+    private String contentOf(org.json.JSONObject item) {
+        return item.toString() + host.selection().isMode()
+                + host.selection().ids().contains(item.optLong("id"))
+                + host.isMissing(item);
     }
 }

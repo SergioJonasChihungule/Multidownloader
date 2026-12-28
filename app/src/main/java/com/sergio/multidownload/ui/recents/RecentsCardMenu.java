@@ -4,6 +4,8 @@ import com.sergio.multidownload.ui.download.DownloadOptionsDialog;
 
 import com.sergio.multidownload.ui.clip.ClipParams;
 
+import com.sergio.multidownload.download.engine.ErrorReport;
+
 import com.sergio.multidownload.download.engine.StoragePaths;
 
 import com.sergio.multidownload.download.engine.YtDlpService;
@@ -75,6 +77,10 @@ public final class RecentsCardMenu {
         }
         if (freshStatus.startsWith("Pendente")) {
             menu.getMenu().add(0, 7, 0, "Priorizar");
+            if (pendingCount(all) > 1) {
+                menu.getMenu().add(0, 11, 1,
+                        R.string.menu_cancel_pending);
+            }
         }
         if (freshStatus.startsWith("A descarregar")) {
             menu.getMenu().add(0, 8, 0, R.string.menu_pause);
@@ -84,6 +90,9 @@ public final class RecentsCardMenu {
         }
         if (freshFailed || freshStatus.startsWith("Cancelado")) {
             menu.getMenu().add(0, 6, 0, "Repetir");
+        }
+        if (freshFailed) {
+            menu.getMenu().add(0, 10, 1, R.string.menu_copy_error);
         }
         // Remover so terminados: remover um pendente/em curso
         // so apagava o registo e o download guardava o
@@ -165,6 +174,14 @@ public final class RecentsCardMenu {
                         },
                         com.sergio.multidownload.ui.clip
                                 .ClipParams.fromRecord(freshItem));
+            } else if (mi.getItemId() == 11) {
+                android.content.Intent cancelAll =
+                        new android.content.Intent(activity,
+                                YtDlpService.class);
+                cancelAll.setAction("cancel_pending");
+                activity.startForegroundService(cancelAll);
+            } else if (mi.getItemId() == 10) {
+                copyError(freshItem);
             } else if (mi.getItemId() == 2) {
                 host.shareRecent(freshItem);
             } else if (mi.getItemId() == 4) {
@@ -241,5 +258,25 @@ public final class RecentsCardMenu {
             return true;
         });
         menu.show();
+    }
+
+    private static int pendingCount(org.json.JSONArray all) {
+        int count = 0;
+        for (int i = 0; i < all.length(); i++) {
+            org.json.JSONObject item = all.optJSONObject(i);
+            if (item != null && item.optString("status")
+                    .startsWith("Pendente")) count++;
+        }
+        return count;
+    }
+
+    private void copyError(org.json.JSONObject item) {
+        android.content.ClipboardManager clipboard =
+                activity.getSystemService(
+                        android.content.ClipboardManager.class);
+        clipboard.setPrimaryClip(android.content.ClipData
+                .newPlainText(ErrorReport.CLIP_LABEL,
+                        ErrorReport.read(activity, item)));
+        host.toast(activity.getString(R.string.error_copied));
     }
 }

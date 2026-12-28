@@ -7,6 +7,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.List;
+
 /** Arranque de downloads (intents para o servico). Extraido de YtDlpService sem mudar comportamento. */
 public final class DownloadStarter {
     private DownloadStarter() {}
@@ -118,5 +123,27 @@ public final class DownloadStarter {
         } else {
             context.startService(intent);
         }
+    }
+
+    /** Videos escolhidos de uma playlist, todos no mesmo formato.
+     *  Vao num so pedido: o servico poe-nos na fila. */
+    public static void startPlaylist(Context context,
+            List<JSONObject> videos, boolean audioOnly, boolean mp3,
+            int maxHeight) {
+        JSONArray items = new JSONArray();
+        for (JSONObject video : videos) {
+            JSONArray item = new JSONArray();
+            item.put(video.optString("id"));
+            item.put(video.optString("title"));
+            item.put(video.optLong("duration", 0));
+            items.put(item);
+        }
+        Intent intent = new Intent(context, YtDlpService.class);
+        intent.setAction("playlist");
+        intent.putExtra("items", items.toString());
+        intent.putExtra("audio", audioOnly);
+        intent.putExtra("mp3", mp3);
+        intent.putExtra("height", maxHeight);
+        context.startForegroundService(intent);
     }
 }

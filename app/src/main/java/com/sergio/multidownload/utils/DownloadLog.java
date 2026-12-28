@@ -10,6 +10,7 @@ public final class DownloadLog {
     // ficheiro pequeno perde minutos ve-se aqui, sem adivinhar.
     public static void phaseLog(DownloadJob job, String phase) {
         if (job.t0 > 0) {
+            job.addPhase(phase, System.currentTimeMillis() - job.t0);
             android.util.Log.i("MultiDownloader", "dl=" + job.downloadId
                     + " " + phase + " t="
                     + (System.currentTimeMillis() - job.t0) + "ms");

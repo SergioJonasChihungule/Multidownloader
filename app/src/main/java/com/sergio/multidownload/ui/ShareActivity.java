@@ -3,6 +3,7 @@ package com.sergio.multidownload.ui;
 import com.sergio.multidownload.download.fetch.VideoLinks;
 import com.sergio.multidownload.ui.download.DownloadOptionsDialog;
 import com.sergio.multidownload.ui.download.NotVideoDialog;
+import com.sergio.multidownload.ui.download.PlaylistDialog;
 import com.sergio.multidownload.ui.download.StorageAccessGate;
 
 import android.app.Activity;
@@ -53,30 +54,29 @@ public class ShareActivity extends Activity {
         // duracao primeiro, tamanhos conforme descobertos).
         String cookies = android.webkit.CookieManager.getInstance()
                 .getCookie(url);
-        com.sergio.multidownload.ui.download.DownloadOptionsDialog
-                .show(this, url, cookies, this::finish,
-                        new com.sergio.multidownload.ui.download
-                                .DownloadOptionsDialog.Host() {
-                            @Override
-                            public boolean ensureStorageAccess(
-                                    Runnable proceed) {
-                                // Ja autorizado em onCreate.
-                                proceed.run();
-                                return true;
-                            }
+        DownloadOptionsDialog.Host host = new DownloadOptionsDialog.Host() {
+            @Override public boolean ensureStorageAccess(
+                    Runnable proceed) {
+                // Ja autorizado em onCreate.
+                proceed.run();
+                return true;
+            }
 
-                            @Override
-                            public void toast(String text) {
-                                Toast.makeText(ShareActivity.this,
-                                        text, Toast.LENGTH_LONG)
-                                        .show();
-                            }
+            @Override public void toast(String text) {
+                Toast.makeText(ShareActivity.this, text,
+                        Toast.LENGTH_LONG).show();
+            }
 
-                            @Override
-                            public void onCancel() {
-                                finish();
-                            }
-                        });
+            @Override public void onCancel() {
+                finish();
+            }
+        };
+        if (VideoLinks.check(url) == VideoLinks.Kind.PLAYLIST) {
+            PlaylistDialog.show(this, url, this::finish, host);
+        } else {
+            DownloadOptionsDialog.show(this, url, cookies,
+                    this::finish, host);
+        }
     }
 
     private String extractUrl(String text) {

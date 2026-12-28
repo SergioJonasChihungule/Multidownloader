@@ -23,6 +23,15 @@ public final class VideoSurface {
 
     public int width() { return videoWidth; }
 
+    /** Largura/altura como se ve, ja com a rotacao; 0 = por
+     *  saber. */
+    public float aspect() {
+        if (videoWidth <= 0 || videoHeight <= 0) return 0;
+        return videoRotation == 90 || videoRotation == 270
+                ? (float) videoHeight / videoWidth
+                : (float) videoWidth / videoHeight;
+    }
+
     public void setSize(int width, int height) {
         videoWidth = width;
         videoHeight = height;
@@ -83,9 +92,7 @@ public final class VideoSurface {
         }
         boolean rotated = videoRotation == 90
                 || videoRotation == 270;
-        float aspect = rotated
-                ? (float) videoHeight / videoWidth
-                : (float) videoWidth / videoHeight;
+        float aspect = aspect();
         int boxW = pw;
         int boxH = Math.round(pw / aspect);
         if (boxH > ph) {

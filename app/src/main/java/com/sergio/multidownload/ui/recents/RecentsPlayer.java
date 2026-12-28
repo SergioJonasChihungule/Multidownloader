@@ -179,7 +179,7 @@ public final class RecentsPlayer {
         return playable;
     }
 
-    private static boolean isAudio(org.json.JSONObject item) {
+    static boolean isAudio(org.json.JSONObject item) {
         if (item.optBoolean("audio")) return true;
         String name = item.optString("title", "")
                 .toLowerCase(java.util.Locale.ROOT);

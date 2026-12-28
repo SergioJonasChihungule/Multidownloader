@@ -333,6 +333,7 @@ public final class DownloadEngine {
             } catch (LiveClipException live) {
                 throw live;
             } catch (Exception first) {
+                job.firstError = first;
                 retryAfterFailure(job, first, attempt.infoFile, dir,
                         startLyrics);
             }
@@ -469,6 +470,7 @@ public final class DownloadEngine {
                 s.notifications.notifyDone(job, "Pausado", message);
             } else {
                 if (YtDlpService.currentJobs.get(downloadId) == jobToken) {
+                    ErrorReport.save(s, job, e);
                     s.notifications.updateTerminalStore(downloadId, "Falhou",
                             -1, null, message);
                 }

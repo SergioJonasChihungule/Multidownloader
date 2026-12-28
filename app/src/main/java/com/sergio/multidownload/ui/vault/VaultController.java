@@ -615,7 +615,9 @@ public final class VaultController implements VaultSession {
      * tambem nos recentes do sistema.
      */
     public void onActivityPause() {
-        playerBridge.onPause();
+        // Video dos Recentes a passar para a janela flutuante:
+        // continua a tocar (onActivityStop trata do resto).
+        if (!player.floatsOnLeave()) playerBridge.onPause();
         if (isVisible() && pin != null) {
             pausedBlack = true;
             if (blackOverlay != null) {
@@ -635,7 +637,16 @@ public final class VaultController implements VaultSession {
     /** Activity destruida: libertar o leitor partilhado
      *  (tambem no modo Recentes, que o lock nao fecha). */
     public void onActivityDestroy() {
+        player.releaseFloating();
         playerBridge.onDestroy();
+    }
+
+    /** Ja nada se ve, nem a janela flutuante (fechada, ecra
+     *  desligado ou recusada nas Definicoes): pausar. */
+    public void onActivityStop() { playerBridge.onPause(); }
+
+    public void onFloatingModeChanged(boolean floating) {
+        player.onFloatingModeChanged(floating);
     }
 
     public void onActivityResume() {

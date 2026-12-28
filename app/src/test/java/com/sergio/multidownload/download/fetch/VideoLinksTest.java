@@ -5,6 +5,7 @@ import static com.sergio.multidownload.download.fetch.VideoLinks.Kind.UNKNOWN;
 import static com.sergio.multidownload.download.fetch.VideoLinks.Kind.VIDEO;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -50,7 +51,8 @@ public class VideoLinksTest {
                 "https://www.youtube.com/",
                 "https://www.youtube.com/@canal",
                 "https://www.youtube.com/results?search_query=v",
-                "https://www.youtube.com/playlist?list=PL1",
+                "https://www.youtube.com/playlist",
+                "https://www.youtube.com/playlist?list=RDabc",
                 "https://www.facebook.com",
                 "https://www.facebook.com/ana.silva",
                 "https://www.facebook.com/profile.php?id=1",
@@ -66,6 +68,34 @@ public class VideoLinksTest {
                 "https://www.google.com/",
                 "https://site.example/relatorio.pdf",
                 "https://site.example/foto.JPG?w=1");
+    }
+
+    @Test public void playlists() {
+        all(VideoLinks.Kind.PLAYLIST,
+                "https://www.youtube.com/playlist?list=PL1",
+                "https://youtube.com/playlist?si=x&list=PL1",
+                "https://music.youtube.com/playlist?list=OLAK5uy_a");
+        // Um video aberto dentro de uma playlist e um video.
+        all(VIDEO, "https://www.youtube.com/watch?v=a&list=PL1");
+    }
+
+    @Test public void findsPlaylistOfVideo() {
+        String page = "https://www.youtube.com/playlist?list=PL1";
+        assertEquals(page, PlaylistLinks.playlistOf(
+                "https://m.youtube.com/watch?v=a&list=PL1&index=2"));
+        assertEquals(page, PlaylistLinks.playlistOf(
+                "https://youtu.be/a?list=PL1"));
+        // Misturas automaticas nao tem fim.
+        assertNull(PlaylistLinks.playlistOf(
+                "https://www.youtube.com/watch?v=a&list=RDa"));
+        assertEquals("https://www.youtube.com/playlist?list=RDCLAKa",
+                PlaylistLinks.playlistOf("https://music.youtube.com"
+                        + "/playlist?list=RDCLAKa"));
+        assertNull(PlaylistLinks.playlistOf(
+                "https://www.youtube.com/watch?v=a"));
+        assertNull(PlaylistLinks.playlistOf(
+                "https://site.example/?list=PL1"));
+        assertNull(PlaylistLinks.playlistOf(null));
     }
 
     @Test public void onlyKnownAfterOpening() {

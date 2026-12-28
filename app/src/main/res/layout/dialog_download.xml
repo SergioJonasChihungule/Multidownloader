@@ -201,6 +201,22 @@
             android:paddingBottom="8dp" />
     </LinearLayout>
 
+    <!-- So quando o link traz a playlist do video. -->
+    <TextView
+        android:id="@+id/option_playlist"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_input"
+        android:gravity="center"
+        android:minHeight="48dp"
+        android:padding="10dp"
+        android:text="@string/playlist_open"
+        android:textColor="@color/text_primary"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

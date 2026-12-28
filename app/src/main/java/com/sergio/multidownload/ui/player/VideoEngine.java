@@ -41,6 +41,8 @@ public final class VideoEngine {
          *  outro item (Recentes); false = mostrar o erro
          *  (Cofre, ou nao ha seguinte tocavel). */
         boolean onPlaybackError();
+        /** Comecou, parou ou mudou de video. */
+        void onPlayStateChanged();
         boolean isVisible();
         boolean imageMode();
         int index();
@@ -206,6 +208,8 @@ public final class VideoEngine {
         videoSurface.resizeSurface();
     }
 
+    public float aspect() { return videoSurface.aspect(); }
+
     public boolean isPrepared() { return prepared; }
 
     public boolean hasPlayer() { return player != null; }
@@ -350,7 +354,7 @@ public final class VideoEngine {
         }
     }
 
-    private boolean isPlayingNow() {
+    public boolean isPlayingNow() {
         try {
             return player != null && prepared
                     && player.isPlaying();
@@ -512,6 +516,7 @@ public final class VideoEngine {
                 if (w > 0 && h > 0) {
                     videoSurface.setSize(w, h);
                     videoSurface.resizeSurface();
+                    host.onPlayStateChanged();
                 }
             });
             player.setOnBufferingUpdateListener((mp, percent) ->
@@ -662,6 +667,7 @@ public final class VideoEngine {
                         0xFFFFFFFF));
         playPause.setContentDescription(activity.getString(playing
                 ? R.string.menu_pause : R.string.menu_play));
+        host.onPlayStateChanged();
     }
 
     public int safeDuration() {

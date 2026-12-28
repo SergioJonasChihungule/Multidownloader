@@ -16,6 +16,7 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 
 import com.sergio.multidownload.R;
+import com.sergio.multidownload.ui.player.FloatingPlayer;
 import com.sergio.multidownload.ui.player.ImageViewer;
 import com.sergio.multidownload.ui.player.PlayerControls;
 import com.sergio.multidownload.ui.player.PlayerFeedback;
@@ -76,6 +77,7 @@ public final class VaultPlayerController {
     private final VideoEngine engine;
     private final ImageViewer viewer;
     private final VideoGestures gestures;
+    private final FloatingPlayer floating;
 
     private View panel;
     private SurfaceView surface;
@@ -93,6 +95,7 @@ public final class VaultPlayerController {
     private ImageButton imageNext;
     private ImageButton prevButton;
     private ImageButton nextButton;
+    private View floatingButton;
 
     private boolean imageMode;
     // Recentes: sem PIN/FLAG_SECURE; audio com capa.
@@ -111,6 +114,9 @@ public final class VaultPlayerController {
                 new PlayerControls.Host() {
                     @Override public boolean decryptLoading() {
                         return decryptLoading;
+                    }
+                    @Override public boolean floating() {
+                        return floating.isFloating();
                     }
                     @Override public boolean imageMode() {
                         return imageMode;
@@ -168,6 +174,9 @@ public final class VaultPlayerController {
                         // So Recentes salta de item; no Cofre
                         // o erro mostra-se como antes.
                         return recentMode && host.onPlayerError();
+                    }
+                    @Override public void onPlayStateChanged() {
+                        floating.update();
                     }
                     @Override public boolean isVisible() {
                         return VaultPlayerController.this.isVisible();
@@ -287,7 +296,52 @@ public final class VaultPlayerController {
                         controls.scheduleHide();
                     }
                 }, levels, feedback);
+        floating = new FloatingPlayer(activity,
+                new FloatingPlayer.Host() {
+                    @Override public boolean canFloat() {
+                        return isRecentMode() && !audioMode;
+                    }
+                    @Override public boolean isPlaying() {
+                        return engine.isPlayingNow();
+                    }
+                    @Override public void togglePlay() {
+                        engine.togglePlay();
+                    }
+                    @Override public float aspect() {
+                        return engine.aspect();
+                    }
+                    @Override public View surface() {
+                        return surface;
+                    }
+                    @Override public void onFloatingChanged(
+                            boolean now) {
+                        if (!isRecentMode()) return;
+                        if (now) feedback.hide();
+                        controls.setVisible(!now);
+                    }
+                });
     }
+
+    private void enterFloating() {
+        // Escondidos ja: apareciam no video a encolher.
+        controls.hideForProcessing();
+        if (!floating.enter()) {
+            controls.setVisible(true);
+            activity.toast(activity.getString(
+                    R.string.player_floating_failed));
+        }
+    }
+
+    public void onFloatingModeChanged(boolean now) {
+        floating.onModeChanged(now);
+    }
+
+    /** A sair da app com o video a passar para a janela
+     *  flutuante: nao pausar. Se afinal nao abrir, o onStop da
+     *  Activity pausa. */
+    public boolean floatsOnLeave() { return floating.floatsOnLeave(); }
+
+    public void releaseFloating() { floating.release(); }
 
     // ------------------------------------------------------------ bind
 
@@ -375,6 +429,9 @@ public final class VaultPlayerController {
         lockButton.setOnClickListener(v -> controls.setLocked(true));
         unlockButton.setOnClickListener(
                 v -> controls.setLocked(false));
+        floatingButton = activity.findViewById(
+                R.id.vault_player_floating);
+        floatingButton.setOnClickListener(v -> enterFloating());
 
         panel.addOnLayoutChangeListener(
                 (v, l, t, r, b, ol, ot, or, ob) -> {
@@ -382,6 +439,8 @@ public final class VaultPlayerController {
                         engine.resizeSurface();
                         if (imageMode) viewer.fitImage();
                         controls.updateFullscreenIcon();
+                        // Ja com o video na posicao nova.
+                        panel.post(floating::update);
                     }
                 });
 
@@ -581,6 +640,9 @@ public final class VaultPlayerController {
         prevButton.setAlpha(index > 0 ? 1f : 0.45f);
         nextButton.setAlpha(index < this.count - 1 ? 1f : 0.45f);
         controls.updateFullscreenIcon();
+        floatingButton.setVisibility(recentMode && !audioMode
+                && floating.isSupported() ? View.VISIBLE : View.GONE);
+        floating.update();
     }
 
     /** Fecha o leitor (volta a lista, sem trancar) e repoe
@@ -604,6 +666,7 @@ public final class VaultPlayerController {
         feedback.hide();
         loadingView.setVisibility(View.GONE);
         panel.setVisibility(View.GONE);
+        floating.update();
         activity.getWindow().clearFlags(
                 WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (wasRecent) {

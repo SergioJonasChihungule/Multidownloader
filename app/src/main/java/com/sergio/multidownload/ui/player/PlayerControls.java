@@ -18,6 +18,9 @@ public final class PlayerControls {
 
     public interface Host {
         boolean decryptLoading();
+        /** Janela flutuante: pequena demais para controlos,
+         *  o Android mostra os dele. */
+        boolean floating();
         boolean imageMode();
         boolean isVisible();
         boolean seeking();
@@ -111,7 +114,7 @@ public final class PlayerControls {
     }
 
     public void setVisible(boolean visible) {
-        if (host.decryptLoading()) {
+        if (host.decryptLoading() || host.floating()) {
             hideForProcessing();
             return;
         }
@@ -196,6 +199,7 @@ public final class PlayerControls {
     }
 
     public void showUnlockButton() {
+        if (host.floating()) return;
         unlockButton.setVisibility(View.VISIBLE);
         unlockButton.animate().cancel();
         unlockButton.setAlpha(1f);

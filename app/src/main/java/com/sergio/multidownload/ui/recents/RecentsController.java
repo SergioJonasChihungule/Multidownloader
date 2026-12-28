@@ -45,6 +45,7 @@ public final class RecentsController {
     private final RecentsCardBinder binder;
     private final RecentsRenderer renderer;
     private final RecentsPlayer player;
+    private final RecentsFilter filter;
 
     public RecentsController(MainActivity activity) {
         this.activity = activity;
@@ -57,6 +58,7 @@ public final class RecentsController {
                         RecentsController.this.invalidateAndRefresh();
                     }
                 });
+        filter = new RecentsFilter(activity, this::onFilterChanged);
         probe = new RecentsProbe(activity);
         selection = new RecentsSelection(activity,
                 new RecentsSelection.Host() {
@@ -76,6 +78,10 @@ public final class RecentsController {
                     @Override public boolean isMissing(
                             org.json.JSONObject item) {
                         return missing.isMissing(item);
+                    }
+                    @Override public boolean isShown(
+                            org.json.JSONObject item) {
+                        return filter.accepts(item);
                     }
                     @Override public void invalidateAndRefresh() {
                         RecentsController.this.invalidateAndRefresh();
@@ -300,6 +306,9 @@ public final class RecentsController {
                     @Override public int dp(int value) {
                         return activity.dp(value);
                     }
+                    @Override public RecentsFilter filter() {
+                        return filter;
+                    }
                 });
         player = new RecentsPlayer(activity,
                 new RecentsPlayer.Host() {
@@ -345,6 +354,12 @@ public final class RecentsController {
                 });
     }
 
+    private void onFilterChanged() {
+        invalidateAndRefresh();
+        // «Selecionar tudo» conta so com o que se ve.
+        if (selection.isMode()) selection.updateBar();
+    }
+
     private void invalidateAndRefresh() {
         renderer.invalidate();
         renderer.refresh();
@@ -375,6 +390,7 @@ public final class RecentsController {
                 activity.findViewById(R.id.recents_selection_all));
         binder.bindList(recentsList);
         renderer.bind(recentsList);
+        filter.bind();
         // Fechar/navegar do leitor partilhado, neste modo.
         activity.cofre.setRecentPlayerCallbacks(
                 player::close, player::navigate,
@@ -382,15 +398,18 @@ public final class RecentsController {
     }
 
     /** Voltar: leitor aberto fecha para a lista; selecao
-     *  ativa cancela a selecao, nao sai. */
+     *  ativa cancela a selecao e a pesquisa limpa-se, sem
+     *  sair. */
     public boolean onBack() {
         if (activity.cofre.isRecentPlayerVisible()) {
             player.close();
             return true;
         }
-        if (!selection.isMode()) return false;
-        selection.exit();
-        return true;
+        if (selection.isMode()) {
+            selection.exit();
+            return true;
+        }
+        return filter.reset();
     }
 
     public boolean isMissing(org.json.JSONObject item) {
@@ -440,6 +459,7 @@ public final class RecentsController {
         selection.ids().clear();
         selection.updateBar();
         recentsPanel.setVisibility(View.GONE);
+        filter.reset();
         activity.selectNav(0);
         activity.uiHandler.removeCallbacks(recentsRefresher);
     }
