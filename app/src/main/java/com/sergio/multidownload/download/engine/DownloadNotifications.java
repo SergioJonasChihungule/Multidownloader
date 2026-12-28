@@ -27,10 +27,13 @@ public final class DownloadNotifications {
 
     public static final int NOTIFICATION_ID = 4202;
 
-    // Terminados: grupo proprio. Sem ele, o Android junta-os num
-    // grupo dele, e tocar nesse grupo abria a app no Inicio.
-    private static final String DONE_GROUP = "terminados";
-    private static final int DONE_GROUP_ID = 4201;
+    // Terminados: etiqueta so deles. Com a mesma identidade do
+    // progresso, o Android deitava fora o «guardado» se viesse logo
+    // a seguir a muitas atualizacoes, e limpar o progresso podia
+    // leva-lo atras.
+    private static final String DONE_TAG = "terminado";
+    private static final String DONE_CHANNEL_ID =
+            "multidownload-terminados";
 
     // Serializa progresso vs terminal: sem isto um callback
     // tardio publicava «A guardar...» indeterminado DEPOIS do
@@ -484,7 +487,7 @@ public final class DownloadNotifications {
             }
             Notification.Builder builder =
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                            ? new Notification.Builder(s, CHANNEL_ID)
+                            ? new Notification.Builder(s, doneChannel())
                             : new Notification.Builder(s);
             builder.setSmallIcon(
                             android.R.drawable.stat_sys_download_done)
@@ -504,7 +507,9 @@ public final class DownloadNotifications {
                     .setOngoing(false)
                     .setProgress(0, 0, false)
                     .setOnlyAlertOnce(false)
-                    .setGroup(DONE_GROUP)
+                    // Cada uma no seu grupo: juntas num so, tocar
+                    // nelas nao abria nenhum dos ficheiros.
+                    .setGroup(DONE_TAG + downloadId)
                     .setAutoCancel(true);
             jobNotifications.remove(downloadId);
             if (foregroundJobId == downloadId) {
@@ -519,48 +524,37 @@ public final class DownloadNotifications {
                 // fica so esta terminal.
             }
             if (s.notificationManager != null) {
-                s.notificationManager.notify(
+                s.notificationManager.cancel(
+                        jobNotificationId(downloadId));
+                s.notificationManager.notify(DONE_TAG,
                         jobNotificationId(downloadId), builder.build());
-                s.notificationManager.notify(DONE_GROUP_ID, doneGroup());
             }
             refreshSummaryNotificationLocked();
         }
     }
 
-    /** Cabecalho dos terminados: so se ve com dois ou mais, e
-     *  tocar nele abre os Recentes. Quem toca som sao eles. */
-    private Notification doneGroup() {
-        return new Notification.Builder(s, CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                .setContentTitle(s.getString(
-                        R.string.notification_done_group))
-                .setContentIntent(recentsIntent())
-                .setGroup(DONE_GROUP)
-                .setGroupSummary(true)
-                .setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
-                .setAutoCancel(true)
-                .build();
+    /** Sem som, mas a vista: no canal do progresso, que e
+     *  silencioso, ficavam escondidas no fundo da barra e sem icone. */
+    private String doneChannel() {
+        android.app.NotificationChannel channel =
+                new android.app.NotificationChannel(DONE_CHANNEL_ID,
+                        s.getString(R.string.notification_done_channel),
+                        android.app.NotificationManager
+                                .IMPORTANCE_DEFAULT);
+        channel.setSound(null, null);
+        if (s.notificationManager != null) {
+            s.notificationManager.createNotificationChannel(channel);
+        }
+        return DONE_CHANNEL_ID;
     }
 
     private void remember(long downloadId, Notification notification) {
-        if (jobNotifications.put(downloadId, notification) == null) {
-            dropEmptyDoneGroup(downloadId);
+        if (jobNotifications.put(downloadId, notification) == null
+                && s.notificationManager != null) {
+            // Repetido: ja nao esta terminado.
+            s.notificationManager.cancel(DONE_TAG,
+                    jobNotificationId(downloadId));
         }
-    }
-
-    /** Repetir um download tira-o dos terminados: se era o unico,
-     *  o cabecalho ficava sozinho a vista. */
-    private void dropEmptyDoneGroup(long restartedId) {
-        if (s.notificationManager == null) return;
-        for (android.service.notification.StatusBarNotification shown
-                : s.notificationManager.getActiveNotifications()) {
-            if (DONE_GROUP.equals(shown.getNotification().getGroup())
-                    && shown.getId() != DONE_GROUP_ID
-                    && shown.getId() != jobNotificationId(restartedId)) {
-                return;
-            }
-        }
-        s.notificationManager.cancel(DONE_GROUP_ID);
     }
 
     /** Cancelar a notificacao de progresso de um job e fechar

@@ -7,6 +7,8 @@ import com.sergio.multidownload.R;
 import com.sergio.multidownload.data.DownloadStore;
 import com.sergio.multidownload.music.MusicLibrary;
 import com.sergio.multidownload.music.Track;
+import com.sergio.multidownload.video.Video;
+import com.sergio.multidownload.video.VideoLibrary;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -30,6 +32,7 @@ public final class RecentsPlayer {
                         String coverPath);
         void hidePlayer();
         void playMusic(List<Track> tracks, int index);
+        void playVideos(List<Video> videos, int index);
         /** Navegacao sem item tocavel nessa direcao:
          *  mostrar controlos/icone do estado real. */
         void onNoPlayableItem();
@@ -43,7 +46,7 @@ public final class RecentsPlayer {
     private final Host host;
     private List<org.json.JSONObject> items = new ArrayList<>();
     private int index = -1;
-    private int audioRequest;
+    private int openRequest;
 
     public RecentsPlayer(Activity activity, Host host) {
         this.activity = activity;
@@ -55,7 +58,7 @@ public final class RecentsPlayer {
             playAudio(item);
             return;
         }
-        audioRequest++;
+        openRequest++;
         items = playlist();
         index = -1;
         for (int i = 0; i < items.size(); i++) {
@@ -81,52 +84,94 @@ public final class RecentsPlayer {
         }
     }
 
+    /** Da notificacao de concluido: audio no reprodutor de musica,
+     *  video no leitor de video. */
+    public void playCompleted(org.json.JSONObject item) {
+        if (isAudio(item)) {
+            playAudio(item);
+            return;
+        }
+        resolve(item, false, (files, start) -> {
+            List<Video> videos = new ArrayList<>();
+            for (Found file : files) {
+                videos.add(VideoLibrary.known(new Video(file.path,
+                        titleOf(file.item),
+                        file.item.optLong("duration") * 1000,
+                        file.item.optLong("size_bytes"),
+                        file.item.optLong("id") / 1000, 0, 0, -1)));
+            }
+            host.playVideos(videos, start);
+        });
+    }
+
+    private void playAudio(org.json.JSONObject chosen) {
+        resolve(chosen, true, (files, start) -> {
+            List<Track> tracks = new ArrayList<>();
+            for (Found file : files) {
+                tracks.add(MusicLibrary.known(new Track(file.path,
+                        titleOf(file.item), "", "",
+                        file.item.optLong("duration") * 1000,
+                        file.item.optLong("id") / 1000)));
+            }
+            host.playMusic(tracks, start);
+        });
+    }
+
+    private static final class Found {
+        final org.json.JSONObject item;
+        final String path;
+
+        Found(org.json.JSONObject item, String path) {
+            this.item = item;
+            this.path = path;
+        }
+    }
+
+    private interface Resolved {
+        void play(List<Found> files, int start);
+    }
+
     /** Os ficheiros procuram-se fora da thread do ecra: com o
      *  indice do Android ocupado (logo a seguir a um download)
      *  cada resposta pode demorar e a app deixava de responder. */
-    private void playAudio(org.json.JSONObject chosen) {
-        int request = ++audioRequest;
+    private void resolve(org.json.JSONObject chosen, boolean audio,
+                         Resolved done) {
+        int request = ++openRequest;
         WORKER.execute(() -> {
-            List<Track> tracks = new ArrayList<>();
-            int start = resolve(chosen, tracks);
+            List<Found> files = existing(audio);
             activity.runOnUiThread(() -> {
                 // Entretanto tocou-se noutro ou a app fechou.
-                if (request != audioRequest
+                if (request != openRequest
                         || activity.isDestroyed()) return;
-                if (start < 0) {
-                    host.toast(activity.getString(
-                            R.string.recents_file_missing));
-                } else {
-                    host.playMusic(tracks, start);
+                for (int i = 0; i < files.size(); i++) {
+                    if (files.get(i).item.optLong("id")
+                            == chosen.optLong("id")) {
+                        done.play(files, i);
+                        return;
+                    }
                 }
+                host.toast(activity.getString(
+                        R.string.recents_file_missing));
             });
         });
     }
 
-    /** Junta a tracks os audios que existem; devolve a posicao do
-     *  escolhido ou -1. */
-    private int resolve(org.json.JSONObject chosen,
-                        List<Track> tracks) {
-        int start = -1;
-        List<org.json.JSONObject> audios = finished(true);
+    /** Os concluidos cujo ficheiro ainda existe. */
+    private List<Found> existing(boolean audio) {
+        List<org.json.JSONObject> items = finished(audio);
         List<Uri> uris = new ArrayList<>();
-        for (org.json.JSONObject item : audios) {
+        for (org.json.JSONObject item : items) {
             uris.add(host.recentUri(item));
         }
         List<String> paths = MusicLibrary.pathsOf(activity, uris);
-        for (int i = 0; i < audios.size(); i++) {
-            org.json.JSONObject item = audios.get(i);
+        List<Found> files = new ArrayList<>();
+        for (int i = 0; i < items.size(); i++) {
             String path = paths.get(i);
-            if (path == null || !new File(path).isFile()) continue;
-            if (item.optLong("id") == chosen.optLong("id")) {
-                start = tracks.size();
+            if (path != null && new File(path).isFile()) {
+                files.add(new Found(items.get(i), path));
             }
-            tracks.add(MusicLibrary.known(new Track(path,
-                    titleOf(item), "", "",
-                    item.optLong("duration") * 1000,
-                    item.optLong("id") / 1000)));
         }
-        return start;
+        return files;
     }
 
     public void navigate(int delta) {

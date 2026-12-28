@@ -47,6 +47,14 @@ public final class VideoLibrary {
 
     public static boolean isLoaded() { return loaded; }
 
+    /** Dados atuais deste video, se estiver na biblioteca. */
+    public static Video known(Video video) {
+        for (Video one : videos) {
+            if (one.path.equals(video.path)) return one;
+        }
+        return video;
+    }
+
     /** done na thread principal: true se a lista mudou. */
     public static void refresh(Context context,
                                Consumer<Boolean> done) {

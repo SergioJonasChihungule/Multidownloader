@@ -10,9 +10,9 @@
   responder») com muitos downloads nos Recentes: o tamanho, a duração e a
   localização de cada ficheiro liam-se com o ecrã à espera. Agora leem-se
   em segundo plano e a lista aparece aos poucos.
-- As notificações de downloads terminados ficam num grupo da app: tocar
-  no grupo abre os Recentes, em vez do Início; tocar numa delas abre esse
-  ficheiro, como antes.
+- As notificações de download concluído deixam de desaparecer: cada uma
+  fica à vista até lhe tocares ou a afastares, sem se juntarem num grupo.
+  Um áudio abre no reprodutor de música e um vídeo no leitor de vídeo.
 - Separador **Vídeo** com todos os vídeos do telemóvel: Todos, Por acabar e
   Pastas, em grelha ou lista, com procura, ordenação, partilhar, detalhes e
   eliminar. Os vídeos do Cofre não aparecem.

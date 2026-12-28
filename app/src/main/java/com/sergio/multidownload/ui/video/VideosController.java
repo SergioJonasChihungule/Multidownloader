@@ -159,6 +159,11 @@ public final class VideosController {
 
     public void closePlayer() { player.close(); }
 
+    /** Aberto fora desta aba (notificacao de video concluido). */
+    public void play(List<Video> videos, int index) {
+        player.open(videos, index);
+    }
+
     /** Voltar: leitor, procura, pasta aberta e so depois a aba. */
     public boolean onBack() {
         if (player.isVisible()) {

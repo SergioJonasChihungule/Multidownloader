@@ -325,6 +325,15 @@ public final class RecentsController {
                         }
                         activity.music.play(tracks, index);
                     }
+                    @Override public void playVideos(
+                            java.util.List<com.sergio.multidownload
+                                    .video.Video> videos,
+                            int index) {
+                        if (activity.cofre.isRecentPlayerVisible()) {
+                            player.close();
+                        }
+                        activity.gallery.play(videos, index);
+                    }
                     @Override public void hidePlayer() {
                         activity.cofre.hideRecentPlayer();
                     }
@@ -339,6 +348,7 @@ public final class RecentsController {
 
     private boolean isCovered() {
         return activity.cofre.isRecentPlayerVisible()
+                || activity.gallery.isPlayerVisible()
                 || activity.music.isPlayerVisible();
     }
 
@@ -421,7 +431,7 @@ public final class RecentsController {
             org.json.JSONObject item = raw.optJSONObject(i);
             if (item != null
                     && item.optLong("id") == downloadId) {
-                player.play(item);
+                player.playCompleted(item);
                 return;
             }
         }
