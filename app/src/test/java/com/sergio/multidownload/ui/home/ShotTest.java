@@ -45,7 +45,7 @@ public class ShotTest {
     static void classify(android.content.ClipData c, float score) throws Exception {
         Object d = c.getDescription();
         java.lang.reflect.Method m = d.getClass().getDeclaredMethod("setConfidenceScores", java.util.Map.class); m.setAccessible(true);
-        m.invoke(d, new android.util.ArrayMap<>(java.util.Map.of("url", score)));
+        m.invoke(d, java.util.Map.of("url", score));
         Field f = d.getClass().getDeclaredField("mTimeStamp"); f.setAccessible(true); f.setLong(d, stamp++);
     }
     void run(String mode) throws Exception {
@@ -61,8 +61,8 @@ public class ShotTest {
         classify(t, 0f); cm.setPrimaryClip(t); vc.onWindowFocus();
         assertEquals(View.GONE, card.getVisibility());
         // Link: sugere, cola no campo, nao volta a sugerir
-        android.content.ClipData l = android.content.ClipData.newPlainText("", "Ve isto https://www.facebook.com/watch/?v=123456789");
-        classify(l, 1f); cm.setPrimaryClip(l); vc.onWindowFocus();
+        android.content.ClipData lk = android.content.ClipData.newPlainText("", "Ve isto https://www.facebook.com/watch/?v=123456789");
+        classify(lk, 1f); cm.setPrimaryClip(lk); vc.onWindowFocus();
         assertEquals(View.VISIBLE, card.getVisibility());
         shot(root, mode + "-suggest");
         a.findViewById(R.id.clipboard_paste).performClick();
