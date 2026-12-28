@@ -326,6 +326,11 @@ public final class RecentsController {
                             java.util.List<com.sergio.multidownload
                                     .music.Track> tracks,
                             int index) {
+                        // Vindo da notificacao, pode haver um
+                        // video aberto: fecha-se primeiro.
+                        if (activity.cofre.isRecentPlayerVisible()) {
+                            player.close();
+                        }
                         activity.music.play(tracks, index);
                     }
                     @Override public void hidePlayer() {

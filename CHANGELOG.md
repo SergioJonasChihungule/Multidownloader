@@ -2,6 +2,8 @@
 
 ## Por lançar
 
+- Tocar na notificação «Áudio guardado» abre e toca esse áudio no
+  reprodutor de música, mesmo com um vídeo aberto (que se fecha).
 - **Transição suave** a sério: a música seguinte começa enquanto a atual
   ainda toca, durante os segundos escolhidos. Uma música escolhida à mão
   começa logo com o volume normal.
