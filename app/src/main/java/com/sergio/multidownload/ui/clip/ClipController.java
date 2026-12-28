@@ -84,9 +84,10 @@ public final class ClipController {
     private TextView typeVideo;
     private TextView typeMp3;
     // Controlos compactos do prototipo TrechoLive: passo
-    // (5 s/1 min/10 min) + Inicio/Fim -/+ e Ver inicio/fim,
+    // (1 s/5 s/1 min/10 min) + Inicio/Fim -/+ e Ver inicio/fim,
     // nos fundos/cores que ja existem -- tema intacto.
     private long nudgeStepMs = 5000;
+    private TextView step1;
     private TextView step5;
     private TextView step60;
     private TextView step600;
@@ -306,9 +307,11 @@ public final class ClipController {
             previewingClip = true;
             seekPreview(timeline.getStartMs(), true);
         });
+        step1 = view.findViewById(R.id.clip_step_1);
         step5 = view.findViewById(R.id.clip_step_5);
         step60 = view.findViewById(R.id.clip_step_60);
         step600 = view.findViewById(R.id.clip_step_600);
+        step1.setOnClickListener(v -> setNudgeStep(1000));
         step5.setOnClickListener(v -> setNudgeStep(5000));
         step60.setOnClickListener(v -> setNudgeStep(60000));
         step600.setOnClickListener(v -> setNudgeStep(600000));
@@ -830,8 +833,8 @@ public final class ClipController {
     }
 
     private void updateStepSelection() {
-        TextView[] steps = {step5, step60, step600};
-        long[] values = {5000, 60000, 600000};
+        TextView[] steps = {step1, step5, step60, step600};
+        long[] values = {1000, 5000, 60000, 600000};
         for (int i = 0; i < steps.length; i++) {
             if (steps[i] == null) continue;
             boolean selected = nudgeStepMs == values[i];
