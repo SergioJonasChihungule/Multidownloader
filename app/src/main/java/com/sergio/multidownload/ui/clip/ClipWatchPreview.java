@@ -231,7 +231,6 @@ final class ClipWatchPreview implements ClipPreviewPlayer {
                     + ";}catch(e){}}})()");
         }
     }
-    }
 
     @Override
     public void setSpeed(float speed) {
