@@ -19,7 +19,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     // android.util.Log devolve o valor por omissao nos testes JVM.
-    testOptions { unitTests { returnDefaultValues = true } }
+    testOptions { unitTests { returnDefaultValues = true; includeAndroidResources = true } }
 }
 
 dependencies {
@@ -34,6 +34,7 @@ dependencies {
     implementation 'androidx.media3:media3-exoplayer-dash:1.8.0'
 
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
     // O org.json do android.jar e so um esqueleto nos testes JVM.
     testImplementation 'org.json:json:20240303'
 }

@@ -18,9 +18,22 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
+      - name: Pesquisa real
+        run: |
+          pip install -q yt-dlp
+          yt-dlp --flat-playlist --lazy-playlist --extractor-args youtubetab:approximate_date --print '%(.{id,title,channel,uploader,duration,view_count,concurrent_view_count,live_status,timestamp})j' --no-warnings 'ytsearch30:kizomba angola' > /tmp/search.jsonl || true
+          wc -l /tmp/search.jsonl; head -4 /tmp/search.jsonl
       - name: Testes e APK de debug
-        run: sh ./gradlew app:testDebugUnitTest app:assembleDebug --stacktrace
+        run: sh ./gradlew app:assembleDebug app:testDebugUnitTest --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: |
+            /tmp/shots
+            /tmp/search.jsonl
+            app/build/reports/tests
