@@ -1,7 +1,7 @@
 set -x
 adb logcat -c
 adb logcat -v time MultiDownloader:V TesteRede:V AndroidRuntime:E '*:S' > out/logcat.txt &
-sh ./gradlew app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.sergio.multidownload.RedeTest#t1_nativo --stacktrace; R=$?
+sh ./gradlew app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.sergio.multidownload.RedeTest --stacktrace; R=$?
 adb pull /sdcard/Download/teste out/ || true
 python3 - <<'P'
 import collections,os
