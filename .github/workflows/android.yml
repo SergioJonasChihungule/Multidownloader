@@ -23,6 +23,8 @@ jobs:
           pip install -q yt-dlp
           yt-dlp --flat-playlist --lazy-playlist --extractor-args youtubetab:approximate_date --print '%(.{id,title,channel,uploader,duration,view_count,concurrent_view_count,live_status,timestamp})j' --no-warnings 'ytsearch30:kizomba angola' > /tmp/search.jsonl || true
           wc -l /tmp/search.jsonl; head -4 /tmp/search.jsonl
+      - name: Robolectric
+        run: for i in 1 2 3 4 5; do mvn -q dependency:get -Dtransitive=false -Dartifact=org.robolectric:android-all-instrumented:14-robolectric-10818077-i7 && break; sleep 5; done
       - name: Testes e APK de debug
         run: sh ./gradlew app:testDebugUnitTest 
       - name: Imagens
