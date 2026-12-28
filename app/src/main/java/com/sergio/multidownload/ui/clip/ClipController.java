@@ -1,10 +1,8 @@
 package com.sergio.multidownload.ui.clip;
 
-import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.utils.UrlUtils;
 
 import com.sergio.multidownload.download.fetch.ClipPreviewFetcher;
-import com.sergio.multidownload.download.fetch.PreviewPair;
 
 import com.sergio.multidownload.download.fetch.SizeFetcher;
 
@@ -15,10 +13,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
-import android.media.MediaPlayer;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -110,9 +106,6 @@ public final class ClipController {
     private boolean triedEmbed;
     private boolean previewReadyOnce;
     private FrameLayout playerFrame;
-    private MediaPlayer player;
-    private boolean playerReady;
-    private boolean surfaceReady;
     private String streamUrl;
     private String fallbackUrl;
     // Fonte fixa de live (playlist/MPD com todo o historico
@@ -154,22 +147,14 @@ public final class ClipController {
             if (webPreview != null && webPreview.isReady()) {
                 long pos = webPreview.positionMs();
                 timeline.setPosition(pos);
-                if (previewingClip && webPreview.isPlaying()
-                        && pos >= timeline.getEndMs()) {
+                // O fim real pode vir antes do fim do trecho (a
+                // duracao anunciada e arredondada).
+                if (previewingClip && (webPreview.hasEnded()
+                        || (webPreview.isPlaying()
+                        && pos >= timeline.getEndMs()))) {
                     // Loop da seleccao, como no prototipo:
                     // volta ao inicio e continua ate pausar.
                     webPreview.seek(timeline.getStartMs());
-                }
-            } else if (player != null && playerReady) {
-                try {
-                    long pos = player.getCurrentPosition();
-                    timeline.setPosition(pos);
-                    if (previewingClip && player.isPlaying()
-                            && pos >= timeline.getEndMs()) {
-                        player.seekTo(
-                                (int) timeline.getStartMs());
-                    }
-                } catch (Exception ignored) {
                 }
             }
             handler.postDelayed(this, 200);
@@ -380,39 +365,6 @@ public final class ClipController {
                     startMs, endMs, live,
                     timeline.getDurationMs());
         });
-        surfaceView.getHolder().addCallback(new SurfaceHolder.Callback() {
-            @Override
-            public void surfaceCreated(SurfaceHolder holder) {
-                surfaceReady = true;
-                if (player != null) {
-                    // Surface recriada (resize/rotacao): religar,
-                    // senao o leitor fica preto para sempre.
-                    try {
-                        player.setSurface(holder.getSurface());
-                    } catch (Exception ignored) {
-                        Quiet.note(ignored);
-                    }
-                }
-                preparePlayerIfPossible();
-            }
-
-            @Override
-            public void surfaceChanged(SurfaceHolder holder, int format,
-                                       int width, int height) {
-            }
-
-            @Override
-            public void surfaceDestroyed(SurfaceHolder holder) {
-                surfaceReady = false;
-                if (player != null) {
-                    try {
-                        player.setSurface(null);
-                    } catch (Exception ignored) {
-                        Quiet.note(ignored);
-                    }
-                }
-            }
-        });
         dialog.show();
         // Foco de audio mal o dialogo com pre-visualizacao
         // abre (pedido dele): outra app pausa e retoma ao
@@ -520,8 +472,7 @@ public final class ClipController {
 
     // Reservas web do YouTube: pagina movel (a que ja
     // reproduz no Mais, com a sessao), depois incorporado
-    // oficial, depois stream no MediaPlayer. O primario e
-    // o ExoPlayer, mal o fetcher entrega o stream.
+    // oficial. O primario e o ExoPlayer, mal o fetcher entrega o stream.
     private void startExoPreview(String stream) {
         previewIsExo = true;
         exoStreamUrl = stream;
@@ -551,9 +502,8 @@ public final class ClipController {
 
     // Listener comum ao ExoPlayer e as reservas web: pronto/
     // estado iguais; o erro e que segue a cadeia de reservas
-    // de cada um (ExoPlayer -> stream de reserva no
-    // ExoPlayer -> pagina movel -> incorporado -> stream no
-    // MediaPlayer).
+    // de cada um: stream de reserva no ExoPlayer, paginas web
+    // (so YouTube) e, por fim, enderecos novos no ExoPlayer.
     private ClipPreviewPlayer.Listener previewListener() {
         return new ClipPreviewPlayer.Listener() {
             @Override
@@ -636,19 +586,16 @@ public final class ClipController {
                     }
                 }
                 surfaceView.setVisibility(View.VISIBLE);
-                loading.setVisibility(View.VISIBLE);
-                // Stream ja resolvido entretanto?
-                preparePlayerIfPossible();
-                if (player == null && !triedFresh) {
-                    triedFresh = true;
-                    ClipPreviewFetcher.fetchClipPreview(
-                            activity, url, cookies,
-                            ClipController.this::applyPreview, true);
-                } else if (player == null
-                        && (streamUrl == null
-                                || streamUrl.isEmpty())) {
+                if (triedFresh) {
                     showPreviewFailed();
+                    return;
                 }
+                // URLs novos: os assinados expiram (403).
+                triedFresh = true;
+                loading.setVisibility(View.VISIBLE);
+                ClipPreviewFetcher.fetchClipPreview(
+                        activity, url, cookies,
+                        ClipController.this::applyPreview, true);
             }
 
             @Override
@@ -714,8 +661,9 @@ public final class ClipController {
             setHintStatus();
             startExoPreview(stream);
         } else if (stream != null && !stream.isEmpty()) {
-            // Este stream ja falhou no ExoPlayer: reserva web
-            // no YouTube, senao MediaPlayer no mesmo stream.
+            // Este stream ja falhou: reserva web no YouTube,
+            // senao mais uma tentativa (rede fraca). Aqui a
+            // extraccao nova ja foi gasta: nova falha acaba.
             String videoId = com.sergio.multidownload.utils
                     .UrlUtils.youtubeVideoId(url);
             if (videoId != null && !triedEmbed) {
@@ -723,7 +671,7 @@ public final class ClipController {
                 startWebPreview(videoId, true);
             } else {
                 setHintStatus();
-                preparePlayerIfPossible();
+                startExoPreview(stream);
             }
         } else if (!triedFresh) {
             triedFresh = true;
@@ -761,131 +709,10 @@ public final class ClipController {
         streamUrl = null;
         fallbackUrl = null;
         exoStreamUrl = null;
-        if (player != null) {
-            try {
-                player.release();
-            } catch (Exception ignored) {
-                Quiet.note(ignored);
-            }
-            player = null;
-        }
-        playerReady = false;
         loading.setVisibility(View.VISIBLE);
         statusView.setText(R.string.clip_loading_preview);
         ClipPreviewFetcher.fetchClipPreview(activity, url, cookies,
                 this::applyPreview, true);
-    }
-
-    // Stream falhou/demorou: reserva mais leve, depois
-    // extraccao fresca (URL assinado expirado da 403).
-    private void retryPreview() {
-        if (closed) return;
-        if (player != null) {
-            try { player.release(); } catch (Exception ignored) { }
-            player = null;
-        }
-        playerReady = false;
-        if (!triedFallback && fallbackUrl != null
-                && !fallbackUrl.isEmpty()
-                && !fallbackUrl.equals(streamUrl)) {
-            triedFallback = true;
-            streamUrl = fallbackUrl;
-            loading.setVisibility(View.VISIBLE);
-            preparePlayerIfPossible();
-        } else if (!triedFresh) {
-            triedFresh = true;
-            triedFallback = false;
-            loading.setVisibility(View.VISIBLE);
-            ClipPreviewFetcher.fetchClipPreview(activity, url, cookies,
-                    this::applyPreview, true);
-        } else {
-            showPreviewFailed();
-        }
-    }
-
-    private void preparePlayerIfPossible() {
-        if (closed || player != null || webPreview != null
-                || !surfaceReady
-                || streamUrl == null || streamUrl.isEmpty()) {
-            return;
-        }
-        try {
-            player = new MediaPlayer();
-            player.setAudioAttributes(
-                    new android.media.AudioAttributes.Builder()
-                            .setUsage(android.media.AudioAttributes
-                                    .USAGE_MEDIA)
-                            .setContentType(android.media
-                                    .AudioAttributes
-                                    .CONTENT_TYPE_MOVIE)
-                            .build());
-            player.setSurface(surfaceView.getHolder().getSurface());
-            if (streamHeaders != null && !streamHeaders.isEmpty()) {
-                player.setDataSource(activity,
-                        android.net.Uri.parse(
-                                PreviewPair.video(streamUrl)),
-                        streamHeaders);
-            } else {
-                player.setDataSource(PreviewPair.video(streamUrl));
-            }
-            final MediaPlayer preparing = player;
-            handler.postDelayed(() -> {
-                if (!closed && player == preparing && !playerReady) {
-                    retryPreview();
-                }
-            }, 8000);
-            player.setOnPreparedListener(mp -> {
-                playerReady = true;
-                previewFailed = false;
-                applyPreviewVolume(currentVolume());
-                loading.setVisibility(View.GONE);
-                playButton.setVisibility(View.VISIBLE);
-                long dur = mp.getDuration();
-                if (dur > 0 && timeline.getDurationMs() <= 0) {
-                    timeline.setDuration(dur);
-                    applyInitialClip(dur);
-                    updateLabels();
-                }
-                fitSurface(mp.getVideoWidth(), mp.getVideoHeight());
-                if (seekWhenReadyMs >= 0) {
-                    mp.seekTo((int) seekWhenReadyMs);
-                    seekWhenReadyMs = -1;
-                }
-                if (playWhenReady && audioFocus != null
-                        && audioFocus.request()) {
-                    playWhenReady = false;
-                    mp.start();
-                }
-                updatePlayButton();
-            });
-            player.setOnVideoSizeChangedListener((mp, w, h) ->
-                    fitSurface(w, h));
-            player.setOnCompletionListener(mp -> {
-                previewingClip = false;
-                previewWantedPlaying = false;
-                updatePlayButton();
-            });
-            player.setOnErrorListener((mp, what, extra) -> {
-                if (!playerReady) retryPreview();
-                return true;
-            });
-            player.prepareAsync();
-        } catch (Exception e) {
-            retryPreview();
-        }
-    }
-
-    /** Superficie na proporcao do video, sem esticar nem
-     *  redimensionar a View (isso destruia a surface e o
-     *  leitor ficava preto). */
-    private void fitSurface(int videoWidth, int videoHeight) {
-        if (videoWidth <= 0 || videoHeight <= 0) return;
-        try {
-            surfaceView.getHolder()
-                    .setFixedSize(videoWidth, videoHeight);
-        } catch (Exception ignored) {
-            Quiet.note(ignored);
-        }
     }
 
     private float currentVolume() {
@@ -896,25 +723,12 @@ public final class ClipController {
         if (webPreview != null) {
             webPreview.setVolume(volume);
         }
-        if (player != null) {
-            try {
-                player.setVolume(volume, volume);
-            } catch (Exception ignored) {
-                Quiet.note(ignored);
-            }
-        }
     }
 
     /** Chamada/perda de foco: pausar ja, intencao intacta. */
     private void pausePreviewForFocusLoss() {
         if (webPreview != null) {
             webPreview.pause();
-        }
-        if (player != null && playerReady) {
-            try {
-                if (player.isPlaying()) player.pause();
-            } catch (Exception ignored) {
-            }
         }
         updatePlayButton();
     }
@@ -925,13 +739,6 @@ public final class ClipController {
         if (webPreview != null && webPreview.isReady()) {
             playWhenReady = false;
             webPreview.play();
-        } else if (player != null && playerReady) {
-            playWhenReady = false;
-            try {
-                player.start();
-            } catch (Exception ignored) {
-                Quiet.note(ignored);
-            }
         } else {
             // Leitor ainda a preparar/reserva a caminho:
             // arranca no onReady, ja com foco.
@@ -962,7 +769,8 @@ public final class ClipController {
             }
             previewWantedPlaying = true;
             long pos = webPreview.positionMs();
-            if (pos < timeline.getStartMs()
+            if (webPreview.hasEnded()
+                    || pos < timeline.getStartMs()
                     || pos >= timeline.getEndMs()) {
                 webPreview.seek(timeline.getStartMs());
             }
@@ -976,35 +784,7 @@ public final class ClipController {
                 playWhenReady = true;
             }
             updatePlayButton();
-            return;
         }
-        if (player == null || !playerReady) return;
-        try {
-            if (player.isPlaying()) {
-                previewWantedPlaying = false;
-                playWhenReady = false;
-                player.pause();
-                previewingClip = false;
-            } else {
-                previewWantedPlaying = true;
-                long pos = player.getCurrentPosition();
-                if (pos < timeline.getStartMs()
-                        || pos >= timeline.getEndMs()) {
-                    player.seekTo((int) timeline.getStartMs());
-                }
-                previewingClip = true;
-                if (audioFocus != null
-                        && audioFocus.request()) {
-                    playWhenReady = false;
-                    player.start();
-                } else {
-                    playWhenReady = true;
-                }
-            }
-        } catch (Exception ignored) {
-            Quiet.note(ignored);
-        }
-        updatePlayButton();
     }
 
     private void seekPreview(long positionMs, boolean play) {
@@ -1027,19 +807,6 @@ public final class ClipController {
                 seekWhenReadyMs = positionMs;
                 playWhenReady = play || playWhenReady;
             }
-        } else if (player != null && playerReady) {
-            try {
-                player.seekTo((int) positionMs);
-                if (play && canPlay) {
-                    playWhenReady = false;
-                    player.start();
-                } else if (play) {
-                    playWhenReady = true;
-                }
-            } catch (Exception ignored) {
-                Quiet.note(ignored);
-            }
-            updatePlayButton();
         } else {
             seekWhenReadyMs = positionMs;
             playWhenReady = play || playWhenReady;
@@ -1048,15 +815,8 @@ public final class ClipController {
     }
 
     private void updatePlayButton() {
-        boolean playing = false;
-        if (webPreview != null) {
-            playing = webPreview.isPlaying();
-        } else if (player != null && playerReady) {
-            try {
-                playing = player.isPlaying();
-            } catch (Exception ignored) {
-            }
-        }
+        boolean playing = webPreview != null
+                && webPreview.isPlaying();
         playButton.setImageResource(playing
                 ? R.drawable.ic_pause : R.drawable.ic_play);
         playButton.setContentDescription(activity.getString(playing
@@ -1252,15 +1012,6 @@ public final class ClipController {
             webPreview.close();
             webPreview = null;
         }
-        if (player != null) {
-            try {
-                player.release();
-            } catch (Exception ignored) {
-                Quiet.note(ignored);
-            }
-            player = null;
-        }
-        playerReady = false;
         // Leitores parados primeiro, foco largado depois:
         // a outra app retoma ja sem a pre-visualizacao
         // por cima.

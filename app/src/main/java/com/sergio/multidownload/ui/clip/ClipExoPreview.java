@@ -64,6 +64,9 @@ final class ClipExoPreview implements ClipPreviewPlayer {
             new Handler(Looper.getMainLooper());
     private ExoPlayer player;
     private boolean ready;
+    // Ultimo recurso para um manifesto HLS com endereco que
+    // nao acaba em .m3u8; null quando ja nao se aplica.
+    private MediaSource asHls;
     private boolean failed;
     private boolean closed;
 
@@ -131,6 +134,11 @@ final class ClipExoPreview implements ClipPreviewPlayer {
                         .createMediaSource(item)
                 : progressive(dataSource, videoUrl);
 
+        if (source instanceof ProgressiveMediaSource) {
+            asHls = new HlsMediaSource.Factory(dataSource)
+                    .createMediaSource(item);
+        }
+
         player = new ExoPlayer.Builder(activity).build();
         player.setVideoSurfaceView(surfaceView);
         player.addListener(new Player.Listener() {
@@ -160,7 +168,16 @@ final class ClipExoPreview implements ClipPreviewPlayer {
 
             @Override
             public void onPlayerError(PlaybackException error) {
-                if (!closed) fail();
+                if (closed) return;
+                if (asHls != null && !ready && error.errorCode
+                        == PlaybackException
+                        .ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED) {
+                    player.setMediaSource(asHls);
+                    asHls = null;
+                    player.prepare();
+                    return;
+                }
+                fail();
             }
 
             @Override
@@ -236,6 +253,12 @@ final class ClipExoPreview implements ClipPreviewPlayer {
     @Override
     public boolean isPlaying() {
         return player != null && player.isPlaying();
+    }
+
+    @Override
+    public boolean hasEnded() {
+        return player != null && player.getPlaybackState()
+                == Player.STATE_ENDED;
     }
 
     @Override

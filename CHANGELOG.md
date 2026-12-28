@@ -2,6 +2,10 @@
 
 ## Por lançar
 
+- Pré-visualização do trecho só com o ExoPlayer: deixa de passar para o
+  leitor do Android quando um vídeo falha, volta a tentar com endereços
+  novos e o trecho repete-se mesmo quando acaba no fim do vídeo. No
+  YouTube, a página do vídeo continua como reserva.
 - **Transição suave** a sério: a música seguinte começa enquanto a atual
   ainda toca, durante os segundos escolhidos. Uma música escolhida à mão
   começa logo com o volume normal.
