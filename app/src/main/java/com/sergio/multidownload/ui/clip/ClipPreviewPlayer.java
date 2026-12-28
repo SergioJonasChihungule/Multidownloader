@@ -30,6 +30,9 @@ interface ClipPreviewPlayer {
     /** Ao entrar uma chamada, o Android cala de vez as saidas de som
      *  abertas: abrir outra antes de tocar durante a chamada. */
     default void reopenAudio() { }
+    /** O WebView pede ele proprio o foco do audio ao tocar, e com isso
+     *  tira-o ao dialogo. */
+    default boolean takesFocus() { return false; }
     void seek(long ms);
     void close();
 }

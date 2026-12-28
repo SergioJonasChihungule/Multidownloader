@@ -71,7 +71,12 @@ def flinger(tag):
     say(V,tag,'MISTURADOR',re.sub(r'\s+',' ',h[0]) if h else '',[re.sub(r'\s+',' ',l)[:230] for l in d.split('\n') if re.search(r'\b'+pid+r'\b',l) and ' dB' not in l][:8])
 def call(): sh('input keyevent WAKEUP'); r=adb('emu','gsm','call','912345678').stdout.strip(); time.sleep(4); return r
 def accept():
-    adb('emu','gsm','accept','912345678'); time.sleep(4)
+    for k in range(5):
+        adb('emu','gsm','accept','912345678'); time.sleep(3)
+        if 'Actual mode = MODE_IN_CALL' in sh('dumpsys audio'): return
+        sh('input keyevent CALL'); time.sleep(2)
+        if 'Actual mode = MODE_IN_CALL' in sh('dumpsys audio'): return
+    say('NAO ATENDEU')
 def hang(): adb('emu','gsm','cancel','912345678'); time.sleep(5)
 
 def tela(tag): t=dump(); say(V,tag,[n.get('text') or n.get('content-desc') for n in t.iter('node') if (n.get('text') or n.get('content-desc'))][:30]); shot(V+'-'+tag); return t
@@ -98,4 +103,4 @@ try:
     time.sleep(1); shot(f'{V}-vel{k}'); a=time.time(); t1=find('clip_play'); time.sleep(4); shot(f'{V}-vel{k}b')
   audio('com velocidade'); hang(); audio('depois de desligar'); call(); audio('segunda chamada'); accept(); sh(f'am start -n {P}/.ui.ShareActivity -f 0x20020000'); time.sleep(2); play(); audio('play na segunda'); flinger('segunda'); play(); audio('pausa na segunda'); hang(); audio('fim, pausado')
 finally:
-  g=sh('logcat -d -v time'); open('out/logcat.txt','w').write(g); say('crash' if 'FATAL EXCEPTION' in g else 'sem crash',[l[-200:] for l in g.split('\n') if 'E/AndroidRuntime' in l][:12])
+  g=sh('logcat -d -v time'); say('MORTE'); [print('LOG   ',l[:260]) for l in g.split('\n') if re.search(r'has died|Killing|lowmemorykiller|F/DEBUG|F/libc|Fatal signal|clip: |RenderProcess|crash_dump|chromium',l) and ('ultidownload' in l or 'webview' in l or 'chromium' in l or 'DEBUG' in l)][-45:]; open('out/logcat.txt','w').write(g); say('crash' if 'FATAL EXCEPTION' in g else 'sem crash',[l[-200:] for l in g.split('\n') if 'E/AndroidRuntime' in l][:12])

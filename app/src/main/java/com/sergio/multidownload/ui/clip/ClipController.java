@@ -409,6 +409,12 @@ public final class ClipController {
                     }
 
                     @Override
+                    public boolean playerTakesFocus() {
+                        return webPreview != null
+                                && webPreview.takesFocus();
+                    }
+
+                    @Override
                     public boolean isClosed() {
                         return closed;
                     }

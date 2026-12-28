@@ -288,6 +288,11 @@ final class ClipWebPreview implements ClipPreviewPlayer {
     }
 
     @Override
+    public boolean takesFocus() {
+        return true;
+    }
+
+    @Override
     public void seek(long ms) {
         positionMs = ms;
         pendingSeekMs = ms;

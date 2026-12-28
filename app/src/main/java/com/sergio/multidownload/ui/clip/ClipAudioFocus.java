@@ -50,6 +50,8 @@ final class ClipAudioFocus {
         void setVolume(float volume);
         /** A tocar durante uma chamada: abrir outra saida de som. */
         void reopenAudio();
+        /** O leitor activo trata ele proprio do foco (WebView). */
+        boolean playerTakesFocus();
         boolean isClosed();
     }
 
@@ -88,7 +90,8 @@ final class ClipAudioFocus {
             }
             return true;
         }
-        if (granted) return true;
+        // Pedir tambem aqui tirava o foco ao WebView e parava-o.
+        if (granted || host.playerTakesFocus()) return true;
         try {
             AudioManager audio = (AudioManager) activity
                     .getSystemService(Context.AUDIO_SERVICE);
@@ -162,7 +165,8 @@ final class ClipAudioFocus {
             // do utilizador volta a pedir.
             granted = false;
             resumeOnGain = false;
-            host.pauseForFocusLoss();
+            // Com o WebView, quem o tomou foi o proprio leitor.
+            if (!host.playerTakesFocus()) host.pauseForFocusLoss();
             abandon();
         } else if (change
                 == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
