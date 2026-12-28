@@ -147,6 +147,9 @@ final class VideoPlayerController {
                     @Override public boolean isPlaying() {
                         return playback.isPlaying();
                     }
+                    @Override public boolean wantsToPlay() {
+                        return playback.wantsToPlay();
+                    }
                     @Override public void togglePlay() {
                         VideoPlayerController.this.togglePlay();
                     }

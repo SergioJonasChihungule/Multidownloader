@@ -17,6 +17,7 @@ import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
+import androidx.media3.common.ForwardingPlayer;
 import androidx.media3.common.Player;
 import androidx.media3.common.audio.AudioProcessor;
 import androidx.media3.common.util.BitmapLoader;
@@ -46,6 +47,7 @@ import com.google.common.util.concurrent.ListeningExecutorService;
 import com.google.common.util.concurrent.MoreExecutors;
 import com.sergio.multidownload.R;
 import com.sergio.multidownload.ui.MainActivity;
+import com.sergio.multidownload.utils.CallFocus;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -89,6 +91,7 @@ public final class MusicService extends MediaSessionService {
     private ExoPlayer player;
     private MediaSession session;
     private AudioFx fx;
+    private CallFocus focus;
     private Crossfader crossfader;
     private final Map<ExoPlayer, BassCut> bassCuts =
             new IdentityHashMap<>();
@@ -130,6 +133,7 @@ public final class MusicService extends MediaSessionService {
                 .generateAudioSessionId();
         player = buildPlayer();
         player.setAudioAttributes(MUSIC, true);
+        focus = new CallFocus(this, () -> player);
         crossfader = new Crossfader(this::buildPlayer,
                 bassCuts::get, this::swap);
         fx = new AudioFx(audioSession);
@@ -143,7 +147,7 @@ public final class MusicService extends MediaSessionService {
         player.setRepeatMode(settings.repeatMode());
         player.addListener(events);
 
-        session = new MediaSession.Builder(this, player)
+        session = new MediaSession.Builder(this, controls(player))
                 .setId("music")
                 .setCallback(new Callback())
                 .setSessionActivity(openIntent())
@@ -203,6 +207,20 @@ public final class MusicService extends MediaSessionService {
         return built;
     }
 
+    /** O que a app, a notificacao e os auriculares comandam. */
+    private Player controls(ExoPlayer target) {
+        return new ForwardingPlayer(target) {
+            @Override public void play() {
+                focus.beforePlay();
+                super.play();
+            }
+            @Override public void setPlayWhenReady(boolean play) {
+                if (play) focus.beforePlay();
+                super.setPlayWhenReady(play);
+            }
+        };
+    }
+
     /** A musica seguinte ja esta pronta no outro leitor: passa a
      *  ser ele o principal, com a fila a volta dela. */
     private void swap(ExoPlayer incoming, int index) {
@@ -211,7 +229,7 @@ public final class MusicService extends MediaSessionService {
         old.removeListener(events);
         // Primeiro larga o foco: perde-lo para o outro pausava-o.
         old.setAudioAttributes(MUSIC, false);
-        incoming.setAudioAttributes(MUSIC, true);
+        incoming.setAudioAttributes(MUSIC, focus.isHandled());
         incoming.setPlaybackParameters(old.getPlaybackParameters());
         incoming.setRepeatMode(old.getRepeatMode());
         incoming.addMediaItems(1, queue.subList(index + 1,
@@ -221,7 +239,7 @@ public final class MusicService extends MediaSessionService {
         applySettings();
         incoming.addListener(events);
         incoming.play();
-        session.setPlayer(incoming);
+        session.setPlayer(controls(incoming));
         // O que sai acaba a sua musica e mais nenhuma.
         old.setRepeatMode(Player.REPEAT_MODE_OFF);
         int current = old.getCurrentMediaItemIndex();
@@ -279,6 +297,7 @@ public final class MusicService extends MediaSessionService {
         store.removeListener(favouriteChanged);
         saveQueue();
         session.release();
+        focus.release();
         player.release();
         crossfader.release();
         fx.release();

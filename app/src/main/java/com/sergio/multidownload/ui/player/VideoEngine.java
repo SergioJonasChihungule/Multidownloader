@@ -17,6 +17,7 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 
 import com.sergio.multidownload.R;
+import com.sergio.multidownload.utils.CallWatch;
 
 import java.io.File;
 import java.util.Locale;
@@ -77,6 +78,10 @@ public final class VideoEngine {
     private int speedIndex = 2; // 1x
     private int repeatMode = REPEAT_OFF;
     private AudioFocusRequest focusRequest;
+    private final CallWatch call;
+    /** Este leitor ja nasceu durante a chamada em curso. */
+    private boolean audibleInCall;
+    private DataSource source;
     private boolean resumeOnFocusGain;
     private boolean ducked;
     private final VideoSurface videoSurface = new VideoSurface();
@@ -86,6 +91,10 @@ public final class VideoEngine {
         this.activity = activity;
         this.handler = handler;
         this.host = host;
+        call = new CallWatch(activity, () -> {
+            audibleInCall = false;
+            if (isPlayingNow()) requestAudioFocus();
+        });
         this.tickRunnable = new Runnable() {
             @Override
             public void run() {
@@ -381,9 +390,16 @@ public final class VideoEngine {
         host.setControlsVisible(true);
     }
 
-    /** false = foco recusado (ex.: chamada em curso): nao
-     *  arrancar por cima; fica em pausa pronto a tocar. */
+    /** false = foco recusado: nao arrancar por cima; fica em
+     *  pausa pronto a tocar. Numa chamada toca sem foco, que o
+     *  Android so volta a dar quando ela acabar. */
     private boolean requestAudioFocus() {
+        if (call.inCall()) {
+            call.start();
+            resumeOnFocusGain = false;
+            audibleInCall = true;
+            return true;
+        }
         try {
             AudioManager audio = (AudioManager) activity
                     .getSystemService(Context.AUDIO_SERVICE);
@@ -410,6 +426,8 @@ public final class VideoEngine {
     }
 
     private void abandonAudioFocus() {
+        call.stop();
+        audibleInCall = false;
         resumeOnFocusGain = false;
         ducked = false;
         if (focusRequest == null) return;
@@ -425,7 +443,7 @@ public final class VideoEngine {
 
     public void start(File file) {
         startInternal(mp -> mp.setDataSource(
-                file.getAbsolutePath()));
+                file.getAbsolutePath()), 0);
     }
 
     /** Recentes: ficheiro guardado por URI (content/file),
@@ -433,7 +451,7 @@ public final class VideoEngine {
      *  video: a surface fica preta e a capa mostra por cima
      *  (VaultPlayerController.showRecent). */
     public void start(android.net.Uri uri) {
-        startInternal(mp -> mp.setDataSource(activity, uri));
+        startInternal(mp -> mp.setDataSource(activity, uri), 0);
     }
 
     private interface DataSource {
@@ -456,9 +474,10 @@ public final class VideoEngine {
         if (curtain != null) curtain.setVisibility(View.GONE);
     }
 
-    private void startInternal(DataSource source) {
+    private void startInternal(DataSource source, int position) {
         showCurtain();
         release();
+        this.source = source;
         prepared = false;
         seekBar.setProgress(0);
         seekBar.setSecondaryProgress(0);
@@ -505,6 +524,9 @@ public final class VideoEngine {
                 }
                 videoSurface.resizeSurface();
                 applySpeed();
+                if (position > 0) {
+                    mp.seekTo(position, MediaPlayer.SEEK_CLOSEST);
+                }
                 subtitles.attach(mp);
                 host.setDecryptLoading(false);
                 loadingView.setVisibility(View.GONE);
@@ -514,7 +536,7 @@ public final class VideoEngine {
                     setKeepScreenOn(true);
                     startTick();
                 }
-                // Sem foco (chamada): fica preparado em
+                // Sem foco: fica preparado em
                 // pausa, icone play, sem ecra ligado.
                 updatePlayIcon();
                 updateTimes();
@@ -639,8 +661,14 @@ public final class VideoEngine {
                 stopTick();
                 setKeepScreenOn(false);
                 host.setControlsVisible(true);
+            } else if (call.inCall() && !audibleInCall) {
+                // Ao entrar a chamada, o Android calou este leitor
+                // de vez: so um novo se ouve.
+                int position = safePosition();
+                startInternal(source,
+                        position >= safeDuration() - 300 ? 0 : position);
+                return;
             } else if (!requestAudioFocus()) {
-                // Chamada em curso: nao tocar por cima.
                 host.setControlsVisible(true);
             } else {
                 if (safeDuration() > 0 && player.getCurrentPosition()

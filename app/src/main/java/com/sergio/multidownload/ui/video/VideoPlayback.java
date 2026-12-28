@@ -22,6 +22,7 @@ import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.PlayerMessage;
 
 import com.sergio.multidownload.download.engine.StoragePaths;
+import com.sergio.multidownload.utils.CallFocus;
 import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.video.SubtitleFiles;
 
@@ -68,6 +69,7 @@ final class VideoPlayback {
     private final Context context;
     private final SurfaceView surface;
     private final Host host;
+    private final CallFocus focus;
     private ExoPlayer player;
     private float speed = 1f;
     private float boost;
@@ -127,6 +129,7 @@ final class VideoPlayback {
         this.context = context;
         this.surface = surface;
         this.host = host;
+        focus = new CallFocus(context, () -> player);
     }
 
     private static boolean lacksDecoder(Tracks tracks, int type) {
@@ -139,6 +142,7 @@ final class VideoPlayback {
     /** beside: legenda com o nome do video, ou null. */
     void open(String path, long positionMs, File beside) {
         if (player == null) create();
+        focus.beforePlay();
         clearLoop();
         // Escolhas do video anterior nao passam para este.
         player.setTrackSelectionParameters(
@@ -204,6 +208,7 @@ final class VideoPlayback {
         speed = 1f;
         boost = 0;
         releaseEnhancer();
+        focus.release();
         if (player == null) return;
         player.removeListener(events);
         player.release();
@@ -213,6 +218,13 @@ final class VideoPlayback {
     // ----------------------------------------------------- estado
 
     boolean isPlaying() {
+        return wantsToPlay() && player.getPlaybackSuppressionReason()
+                == Player.PLAYBACK_SUPPRESSION_REASON_NONE;
+    }
+
+    /** A tocar, ou interrompido por uma chamada e a retomar quando
+     *  ela acabar. */
+    boolean wantsToPlay() {
         return player != null && player.getPlayWhenReady()
                 && (player.getPlaybackState() == Player.STATE_READY
                 || player.getPlaybackState()
@@ -253,6 +265,7 @@ final class VideoPlayback {
         } else if (player.getPlaybackState() == Player.STATE_IDLE) {
             player.prepare();
         }
+        focus.beforePlay();
         player.play();
     }
 

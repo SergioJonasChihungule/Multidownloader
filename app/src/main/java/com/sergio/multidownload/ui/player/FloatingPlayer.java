@@ -28,6 +28,8 @@ public final class FloatingPlayer {
         /** Video dos Recentes aberto e pronto. */
         boolean canFloat();
         boolean isPlaying();
+        /** Tambem true se so uma chamada o interrompeu. */
+        default boolean wantsToPlay() { return isPlaying(); }
         void togglePlay();
         /** Largura/altura, ja com a rotacao; 0 = por saber. */
         float aspect();
@@ -65,7 +67,7 @@ public final class FloatingPlayer {
 
     /** Sair da app agora deixa o video na janela flutuante. */
     public boolean floatsOnLeave() {
-        return isSupported() && host.canFloat() && host.isPlaying();
+        return isSupported() && host.canFloat() && host.wantsToPlay();
     }
 
     /** false se o Android nao deixou (desligado nas Definicoes). */

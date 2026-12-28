@@ -118,9 +118,12 @@ public final class MusicPlayback {
         return current != null && current.equals(track);
     }
 
-    /** A tocar, ou a preparar-se para tocar. */
+    /** A tocar, ou a preparar-se para tocar; nao quando uma
+     *  chamada a interrompeu. */
     public boolean isPlaying() {
         return controller != null && controller.getPlayWhenReady()
+                && controller.getPlaybackSuppressionReason()
+                        == Player.PLAYBACK_SUPPRESSION_REASON_NONE
                 && (controller.getPlaybackState() == Player.STATE_READY
                 || controller.getPlaybackState()
                         == Player.STATE_BUFFERING);

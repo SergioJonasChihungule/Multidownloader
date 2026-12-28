@@ -32,6 +32,8 @@
   deixava de responder com um download a correr. Já não esperam pelas
   gravações do progresso. Tocar na notificação mostra sempre os Recentes,
   mesmo com um leitor aberto.
+- Durante uma chamada já se pode ouvir música e ver vídeos: a chamada
+  continua a pôr o leitor em pausa, mas carregar em play toca na mesma.
 - Transição suave mais limpa: uma música desce aos poucos enquanto a outra
   começa a metade do volume e sobe até ao normal, e os graves passam de uma para a outra a meio, para as duas
   batidas não chocarem.
