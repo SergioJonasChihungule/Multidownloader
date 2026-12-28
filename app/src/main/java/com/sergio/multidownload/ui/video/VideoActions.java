@@ -63,7 +63,9 @@ final class VideoActions {
     void share(Video video) {
         File file = new File(video.path);
         Uri uri = null;
-        if (file.isFile()) {
+        if (video.isOutside()) {
+            uri = video.uri();
+        } else if (file.isFile()) {
             // O provider da app so serve a pasta dela.
             uri = video.mediaId >= 0 ? ContentUris.withAppendedId(
                     MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
@@ -91,7 +93,10 @@ final class VideoActions {
                         R.string.video_details_text, video.title,
                         FormatUtils.formatDuration(
                                 video.durationMs / 1000), size,
-                        FormatUtils.formatSize(video.size), video.path))
+                        FormatUtils.formatSize(video.size),
+                        video.isOutside() ? activity.getString(
+                                R.string.video_outside)
+                                : video.path))
                 .setPositiveButton(R.string.music_done, null)
                 .show();
     }

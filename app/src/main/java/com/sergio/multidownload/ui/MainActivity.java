@@ -32,6 +32,7 @@ import android.widget.Toast;
 import com.sergio.multidownload.R;
 import com.sergio.multidownload.download.engine.YtDlpService;
 import com.sergio.multidownload.music.MusicService;
+import com.sergio.multidownload.music.Track;
 import com.sergio.multidownload.ui.browser.BrowserController;
 import com.sergio.multidownload.ui.browser.MediaRanker;
 import com.sergio.multidownload.ui.browser.PlatformShortcuts;
@@ -41,6 +42,7 @@ import com.sergio.multidownload.ui.download.StorageAccessGate;
 import com.sergio.multidownload.ui.home.HomeController;
 import com.sergio.multidownload.ui.home.VideoSearchController;
 import com.sergio.multidownload.ui.nav.BottomNavController;
+import com.sergio.multidownload.video.Video;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -77,6 +79,8 @@ public class MainActivity extends Activity {
     public final RecentsController recents = new RecentsController(this);
     public final StatusController estados = new StatusController(this);
     public final VaultController cofre = new VaultController(this);
+
+    private final OpenedMedia opened = new OpenedMedia(this);
 
     private final BottomNavController nav =
             new BottomNavController(this, this::onNavClicked);
@@ -211,24 +215,30 @@ public class MainActivity extends Activity {
         // BootReceiver nao tenha corrido.
         PausedJobs.restorePausedOnBootOrOpen(this);
         buildUi();
-        // Notificacoes pedidas logo na entrada da app.
+        // Ja aberto antes de a Activity ser recriada: nao repete.
+        boolean openMedia = savedInstanceState == null
+                && OpenedMedia.isIn(getIntent());
+        // Notificacoes pedidas logo na entrada da app; nao por cima
+        // de um ficheiro que outra app mandou abrir.
         boolean notificationsGranted = Build.VERSION.SDK_INT < 33
                 || checkSelfPermission(
                         "android.permission.POST_NOTIFICATIONS")
                         == android.content.pm.PackageManager
                                 .PERMISSION_GRANTED;
-        if (!notificationsGranted) {
+        if (!notificationsGranted && !openMedia) {
             requestPermissions(new String[]{
                     "android.permission.POST_NOTIFICATIONS"}, 7);
         }
-        if (notificationsGranted
+        if (notificationsGranted && !openMedia
                 && !android.os.Environment.isExternalStorageManager()
                 && !preferences.getBoolean("all_files_asked", false)) {
             preferences.edit().putBoolean("all_files_asked", true).apply();
             StorageAccessGate.ask(this, this::toast, () -> { });
         }
         home.startProgressLoop();
-        if (!handleCompletedNotification(getIntent())
+        if (openMedia) {
+            opened.open(getIntent());
+        } else if (!handleCompletedNotification(getIntent())
                 && !handleMusicNotification(getIntent())) {
             home.handleIntent(getIntent());
         }
@@ -239,7 +249,9 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (!handleCompletedNotification(intent)
+        if (OpenedMedia.isIn(intent)) {
+            opened.open(intent);
+        } else if (!handleCompletedNotification(intent)
                 && !handleMusicNotification(intent)) {
             home.handleIntent(intent);
         }
@@ -269,6 +281,23 @@ public class MainActivity extends Activity {
         return true;
     }
 
+    /** Audio que outra app mandou abrir. */
+    void playOpened(Track track) {
+        showTabForOpened(2);
+        music.playFromOutside(track);
+    }
+
+    /** Video que outra app mandou abrir. */
+    void playOpened(Video video) {
+        showTabForOpened(4);
+        gallery.playFromOutside(video);
+    }
+
+    private void showTabForOpened(int index) {
+        if (cofre.isRecentPlayerVisible()) recents.onBack();
+        onNavClicked(index);
+    }
+
     /** Toque na notificacao da musica: abre o reprodutor. */
     private boolean handleMusicNotification(Intent intent) {
         if (intent == null
@@ -289,6 +318,7 @@ public class MainActivity extends Activity {
         cofre.onActivityStop();
         gallery.onStop();
         music.onStop();
+        opened.onStop();
         super.onStop();
     }
 
@@ -297,6 +327,7 @@ public class MainActivity extends Activity {
         super.onStart();
         music.onStart();
         gallery.onStart();
+        opened.onStart();
         if (!cofre.isVisible()) applyScreenshotPolicy(false);
     }
 

@@ -69,6 +69,7 @@ final class NowPlayingController {
     private final TextView timer;
     private final TextView speed;
     private int mode = COVER;
+    private boolean fromOutside;
     private String shownId = "";
     private String lyricsId = "";
     private boolean seeking;
@@ -210,7 +211,14 @@ final class NowPlayingController {
         panel.animate().cancel();
         panel.setVisibility(View.GONE);
         setMode(COVER);
+        fromOutside = false;
         onVisibility.run();
+    }
+
+    /** Aberto a partir de outra app: voltar regressa a ela. */
+    void openFromOutside() {
+        open();
+        fromOutside = true;
     }
 
     /** Letra ou fila aberta volta a capa; depois fecha. */
@@ -218,7 +226,9 @@ final class NowPlayingController {
         if (mode != COVER) {
             setMode(COVER);
         } else {
+            boolean goBack = fromOutside;
             close();
+            if (goBack) activity.moveTaskToBack(true);
         }
     }
 

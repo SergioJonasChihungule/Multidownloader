@@ -1,5 +1,9 @@
 package com.sergio.multidownload.video;
 
+import android.net.Uri;
+
+import java.io.File;
+
 /** Um video do telemovel. */
 public final class Video {
     public final String path;
@@ -23,6 +27,19 @@ public final class Video {
         this.width = width;
         this.height = height;
         this.mediaId = mediaId;
+    }
+
+    /** Mandado por outra app e so legivel atraves dela: path e um
+     *  endereco content:, sem ficheiro nem pasta. */
+    public boolean isOutside() { return path.startsWith("content:"); }
+
+    public Uri uri() {
+        return isOutside() ? Uri.parse(path)
+                : Uri.fromFile(new File(path));
+    }
+
+    public boolean exists() {
+        return isOutside() || new File(path).isFile();
     }
 
     public String folder() {

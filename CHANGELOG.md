@@ -2,6 +2,10 @@
 
 ## Por lançar
 
+- **Reprodutor do telemóvel**: ao abrir um áudio ou um vídeo no gestor de
+  ficheiros, no WhatsApp ou noutra app, o MultiDownloader aparece em «Abrir
+  com» e pode ficar como predefinido. O áudio toca no reprodutor de música e
+  o vídeo no leitor de vídeo; voltar regressa à app de onde vieste.
 - **Os vídeos vêm com legendas**, quando o site as tem: em português se
   houver, senão na língua original (também as automáticas do YouTube, sem
   as traduzidas). Ficam dentro do próprio ficheiro, aparecem sozinhas nos

@@ -116,6 +116,9 @@ navegador interno para usar a sessão do utilizador.
   sobrepõem-se durante o tempo escolhido). Favoritas,
   listas próprias, mais tocadas e tocadas há pouco. Ao reabrir a app, a
   fila volta ao mesmo sítio.
+- **Reprodutor do telemóvel**: aparece em «Abrir com» para qualquer áudio ou
+  vídeo aberto noutra app e pode ser escolhido como predefinido
+  (`ui/OpenMediaActivity`).
 - **Vídeo**: todos os vídeos do telemóvel (todos, por acabar, pastas; grelha
   ou lista, procura e ordenação), sem os do Cofre. Leitor próprio
   (ExoPlayer) que retoma onde cada vídeo ficou, com legendas embutidas ou de

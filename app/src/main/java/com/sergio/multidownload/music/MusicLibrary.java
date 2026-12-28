@@ -125,6 +125,12 @@ public final class MusicLibrary {
         return found;
     }
 
+    /** Musica de um ficheiro qualquer. Bloqueia: fora da UI. */
+    public static Track of(File file) {
+        Track known = byId.get(file.getPath());
+        return known != null ? known : read(file);
+    }
+
     private static Track read(File file) {
         String title = "";
         String artist = "";

@@ -164,6 +164,10 @@ public final class VideosController {
         player.open(videos, index);
     }
 
+    public void playFromOutside(Video video) {
+        player.openFromOutside(video);
+    }
+
     /** Voltar: leitor, procura, pasta aberta e so depois a aba. */
     public boolean onBack() {
         if (player.isVisible()) {

@@ -14,6 +14,7 @@ import com.sergio.multidownload.music.Track;
 import com.sergio.multidownload.ui.MainActivity;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /** Ecra de Musica: biblioteca do telemovel (LibraryController),
@@ -315,6 +316,11 @@ public final class MusicController {
     public void play(List<Track> tracks, int index) {
         playback.play(tracks, index);
         playback.whenReady(this::openPlayer);
+    }
+
+    public void playFromOutside(Track track) {
+        playback.play(Collections.singletonList(track), 0);
+        playback.whenReady(nowPlaying::openFromOutside);
     }
 
     /** So o som de um video, a partir do sitio onde ia. */

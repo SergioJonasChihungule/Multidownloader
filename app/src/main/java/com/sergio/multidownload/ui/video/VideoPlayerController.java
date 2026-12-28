@@ -36,6 +36,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /** Leitor da aba Video. Liga o motor (VideoPlayback) a imagem
@@ -88,6 +89,7 @@ final class VideoPlayerController {
     private int index = -1;
     private int repeatMode = REPEAT_OFF;
     private boolean dragging;
+    private boolean fromOutside;
     private int normalBars;
     private boolean barsDark;
     private long lastSave;
@@ -240,7 +242,7 @@ final class VideoPlayerController {
 
     private void bindButtons(View unlock) {
         activity.findViewById(R.id.video_player_back)
-                .setOnClickListener(v -> close());
+                .setOnClickListener(v -> leave());
         activity.findViewById(R.id.video_player_subtitles)
                 .setOnClickListener(v -> openMenu(
                         () -> options.showSubtitles(null)));
@@ -334,6 +336,7 @@ final class VideoPlayerController {
         // Uma so coisa a tocar: a musica fica em pausa.
         activity.music.pause();
         activity.music.closePlayer();
+        fromOutside = false;
         videos = new ArrayList<>(list);
         darkBars(true);
         panel.setVisibility(View.VISIBLE);
@@ -359,7 +362,7 @@ final class VideoPlayerController {
         preview.setVideo(video.path);
         // Um temporizador de fim de video ja nao vale neste.
         if (timerAtEnd) clearTimer();
-        if (!new File(video.path).isFile()) {
+        if (!video.exists()) {
             playback.stop();
             activity.toast(activity.getString(
                     R.string.recents_file_missing));
@@ -367,7 +370,7 @@ final class VideoPlayerController {
             return;
         }
         long resume = store.position(video.path);
-        playback.open(video.path, resume,
+        playback.open(video, resume,
                 SubtitleFiles.beside(video.path));
         lastSave = SystemClock.elapsedRealtime();
         if (resume > 0) {
@@ -390,6 +393,7 @@ final class VideoPlayerController {
     void close() {
         if (!isVisible()) return;
         savePosition();
+        fromOutside = false;
         index = -1;
         videos = new ArrayList<>();
         clearTimer();
@@ -424,7 +428,19 @@ final class VideoPlayerController {
             controls.showUnlockButton();
             return;
         }
+        leave();
+    }
+
+    /** Aberto a partir de outra app: voltar regressa a ela. */
+    void openFromOutside(Video video) {
+        open(Collections.singletonList(video), 0);
+        fromOutside = true;
+    }
+
+    private void leave() {
+        boolean goBack = fromOutside;
         close();
+        if (goBack) activity.moveTaskToBack(true);
     }
 
     private void savePosition() {
@@ -828,6 +844,10 @@ final class VideoPlayerController {
             }
             @Override public void capture() {
                 VideoPlayerController.this.capture();
+            }
+            @Override public boolean canListen() {
+                Video video = current();
+                return video != null && !video.isOutside();
             }
             @Override public void listenOnly() {
                 VideoPlayerController.this.listenOnly();

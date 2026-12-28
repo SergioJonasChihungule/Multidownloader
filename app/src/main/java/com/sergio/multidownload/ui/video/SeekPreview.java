@@ -2,6 +2,7 @@ package com.sergio.multidownload.ui.video;
 
 import android.graphics.Bitmap;
 import android.media.MediaMetadataRetriever;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
@@ -91,7 +92,12 @@ final class SeekPreview {
                 closeReader();
                 reader = new MediaMetadataRetriever();
                 readerPath = from;
-                reader.setDataSource(from);
+                if (from.startsWith("content:")) {
+                    reader.setDataSource(box.getContext(),
+                            Uri.parse(from));
+                } else {
+                    reader.setDataSource(from);
+                }
             }
             return reader.getScaledFrameAtTime(positionMs * 1000,
                     MediaMetadataRetriever.OPTION_CLOSEST_SYNC,

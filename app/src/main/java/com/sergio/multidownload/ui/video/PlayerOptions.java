@@ -25,6 +25,8 @@ final class PlayerOptions {
         void onSpeedChanged();
         void onLoopChanged();
         void capture();
+        /** O reprodutor de musica so toca ficheiros. */
+        boolean canListen();
         void listenOnly();
         void showDetails();
         void share();
@@ -78,10 +80,12 @@ final class PlayerOptions {
                 text(R.string.video_capture),
                 text(R.string.video_capture_detail), false,
                 host::capture));
-        items.add(new PlayerSheet.Item(R.drawable.ic_player_headset,
-                text(R.string.video_listen),
-                text(R.string.video_listen_detail), false,
-                host::listenOnly));
+        if (host.canListen()) {
+            items.add(new PlayerSheet.Item(R.drawable.ic_player_headset,
+                    text(R.string.video_listen),
+                    text(R.string.video_listen_detail), false,
+                    host::listenOnly));
+        }
         items.add(new PlayerSheet.Item(R.drawable.ic_share,
                 text(R.string.menu_share), null, false, host::share));
         items.add(new PlayerSheet.Item(R.drawable.ic_info,

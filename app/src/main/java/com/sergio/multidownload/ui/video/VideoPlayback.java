@@ -2,7 +2,6 @@ package com.sergio.multidownload.ui.video;
 
 import android.content.Context;
 import android.media.audiofx.LoudnessEnhancer;
-import android.net.Uri;
 import android.os.Looper;
 import android.view.SurfaceView;
 
@@ -25,6 +24,7 @@ import com.sergio.multidownload.download.engine.StoragePaths;
 import com.sergio.multidownload.utils.CallFocus;
 import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.video.SubtitleFiles;
+import com.sergio.multidownload.video.Video;
 
 import java.io.File;
 import java.io.IOException;
@@ -140,7 +140,7 @@ final class VideoPlayback {
     // ------------------------------------------------ abrir/fechar
 
     /** beside: legenda com o nome do video, ou null. */
-    void open(String path, long positionMs, File beside) {
+    void open(Video video, long positionMs, File beside) {
         if (player == null) create();
         focus.beforePlay();
         clearLoop();
@@ -150,10 +150,10 @@ final class VideoPlayback {
                         .clearOverrides()
                         .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
                         .build());
-        ownSubtitles = beside == null && path.startsWith(
+        ownSubtitles = beside == null && video.path.startsWith(
                 StoragePaths.videoDir().getAbsolutePath());
         load(new MediaItem.Builder()
-                .setUri(Uri.fromFile(new File(path))).build(),
+                .setUri(video.uri()).build(),
                 beside, positionMs);
         player.play();
     }

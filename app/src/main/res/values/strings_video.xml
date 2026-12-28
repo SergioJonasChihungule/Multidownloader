@@ -79,6 +79,7 @@
     <string name="video_capture_detail">Guarda a imagem que está no ecrã</string>
     <string name="video_captured">Imagem guardada em %1$s</string>
     <string name="video_capture_failed">Não consegui guardar a imagem.</string>
+    <string name="video_outside">Aberto a partir de outra app</string>
     <string name="video_listen">Ouvir só o som</string>
     <string name="video_listen_detail">Continua com o ecrã desligado</string>
     <string name="video_no_sound">Este telemóvel não consegue tocar o som deste vídeo.</string>

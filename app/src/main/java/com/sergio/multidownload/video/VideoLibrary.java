@@ -3,6 +3,7 @@ package com.sergio.multidownload.video;
 import android.content.Context;
 import android.database.Cursor;
 import android.media.MediaMetadataRetriever;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
@@ -40,6 +41,14 @@ public final class VideoLibrary {
             new Handler(Looper.getMainLooper());
     private static volatile List<Video> videos = new ArrayList<>();
     private static volatile boolean loaded;
+
+    private static final String[] COLUMNS = {MediaStore.Video.Media._ID,
+            MediaStore.Video.Media.DATA,
+            MediaStore.Video.Media.DURATION,
+            MediaStore.Video.Media.SIZE,
+            MediaStore.Video.Media.DATE_ADDED,
+            MediaStore.Video.Media.WIDTH,
+            MediaStore.Video.Media.HEIGHT};
 
     private VideoLibrary() { }
 
@@ -79,24 +88,14 @@ public final class VideoLibrary {
     private static List<Video> scan(Context context) {
         List<Video> found = new ArrayList<>();
         Set<String> seen = new HashSet<>();
-        String[] columns = {MediaStore.Video.Media._ID,
-                MediaStore.Video.Media.DATA,
-                MediaStore.Video.Media.DURATION,
-                MediaStore.Video.Media.SIZE,
-                MediaStore.Video.Media.DATE_ADDED,
-                MediaStore.Video.Media.WIDTH,
-                MediaStore.Video.Media.HEIGHT};
         try (Cursor cursor = context.getContentResolver().query(
-                MediaStore.Video.Media.EXTERNAL_CONTENT_URI, columns,
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI, COLUMNS,
                 null, null, null)) {
             while (cursor != null && cursor.moveToNext()) {
                 String path = cursor.getString(1);
                 if (path == null || !new File(path).isFile()
                         || !seen.add(path)) continue;
-                found.add(new Video(path, titleOf(path),
-                        cursor.getLong(2), cursor.getLong(3),
-                        cursor.getLong(4), cursor.getInt(5),
-                        cursor.getInt(6), cursor.getLong(0)));
+                found.add(row(cursor));
             }
         } catch (Exception noAccess) {
             Quiet.note(noAccess);
@@ -113,13 +112,51 @@ public final class VideoLibrary {
         return found;
     }
 
+    private static Video row(Cursor cursor) {
+        String path = cursor.getString(1);
+        return new Video(path, titleOf(path), cursor.getLong(2),
+                cursor.getLong(3), cursor.getLong(4),
+                cursor.getInt(5), cursor.getInt(6),
+                cursor.getLong(0));
+    }
+
+    /** Video de um ficheiro qualquer. Bloqueia: fora da UI. */
+    public static Video of(Context context, File file) {
+        try (Cursor cursor = context.getContentResolver().query(
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI, COLUMNS,
+                MediaStore.Video.Media.DATA + "=?",
+                new String[]{file.getPath()}, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                return row(cursor);
+            }
+        } catch (Exception noAccess) {
+            Quiet.note(noAccess);
+        }
+        return read(file);
+    }
+
+    /** Video a que so se chega pela app que o mandou abrir.
+     *  Bloqueia: fora da UI. */
+    public static Video outside(Context context, Uri uri, String name,
+                                long size) {
+        return read(uri.toString(), titleOf(name), size, 0,
+                tags -> tags.setDataSource(context, uri));
+    }
+
     private static Video read(File file) {
+        return read(file.getPath(), titleOf(file.getPath()),
+                file.length(), file.lastModified() / 1000,
+                tags -> tags.setDataSource(file.getPath()));
+    }
+
+    private static Video read(String path, String title, long size,
+            long added, Consumer<MediaMetadataRetriever> source) {
         long duration = 0;
         int width = 0;
         int height = 0;
         MediaMetadataRetriever tags = new MediaMetadataRetriever();
         try {
-            tags.setDataSource(file.getPath());
+            source.accept(tags);
             duration = number(tags,
                     MediaMetadataRetriever.METADATA_KEY_DURATION);
             width = (int) number(tags,
@@ -135,9 +172,8 @@ public final class VideoLibrary {
                 Quiet.note(ignored);
             }
         }
-        return new Video(file.getPath(), titleOf(file.getPath()),
-                duration, file.length(), file.lastModified() / 1000,
-                width, height, -1);
+        return new Video(path, title, duration, size, added, width,
+                height, -1);
     }
 
     private static long number(MediaMetadataRetriever tags, int key) {
