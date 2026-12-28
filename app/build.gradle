@@ -19,7 +19,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     // android.util.Log devolve o valor por omissao nos testes JVM.
-    testOptions { unitTests { returnDefaultValues = true; includeAndroidResources = true } }
+    testOptions { unitTests { returnDefaultValues = true; includeAndroidResources = true; all { testLogging { exceptionFormat = 'full' } } } }
 }
 
 dependencies {
