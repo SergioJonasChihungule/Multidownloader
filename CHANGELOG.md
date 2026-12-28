@@ -2,6 +2,10 @@
 
 ## Por lançar
 
+- Sites que recusam a página ao descarregador («O servidor recusou o
+  download (403)») mas a abrem no navegador da app: o botão amarelo passa
+  a descarregar o vídeo que a página está a tocar, com o título, a capa e
+  a duração dela.
 - Vídeo do Facebook e de outros sites aberto como se fosse do YouTube
   («Duração desconhecida», «tamanho indisponível» e um link
   youtube.com nos Recentes): o id do vídeo era sempre posto num link do

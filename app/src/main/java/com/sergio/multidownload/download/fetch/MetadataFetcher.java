@@ -236,6 +236,10 @@ public final class MetadataFetcher {
                         if (slot) SizeFetcher.METADATA_SLOTS.release();
                     }
                 }
+                if (out == null) {
+                    out = PageStream.extract(s, url, "vd-info-"
+                            + downloadId + "-" + job.seq);
+                }
                 if (out == null) return;
             }
             // LiveClip do Facebook: os metadados adiados
