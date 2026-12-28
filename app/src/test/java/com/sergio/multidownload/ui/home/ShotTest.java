@@ -37,8 +37,8 @@ public class ShotTest {
         Bitmap b = Bitmap.createBitmap(1080, 2340, Bitmap.Config.ARGB_8888);
         root.draw(new Canvas(b));
         new File("/tmp/shots").mkdirs();
-        try (OutputStream out = new FileOutputStream("/tmp/shots/" + name + ".png")) {
-            b.compress(Bitmap.CompressFormat.PNG, 100, out);
+        try (OutputStream out = new FileOutputStream("/tmp/shots/" + name + ".jpg")) {
+            Bitmap.createScaledBitmap(b, 540, 1170, true).compress(Bitmap.CompressFormat.JPEG, 80, out);
         }
     }
     void run(String mode) throws Exception {
