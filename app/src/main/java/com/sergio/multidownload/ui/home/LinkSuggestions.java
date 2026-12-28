@@ -34,12 +34,11 @@ final class LinkSuggestions extends ArrayAdapter<String> {
     }
 
     static boolean matches(String link, CharSequence typed) {
-        if (link == null || typed == null) return false;
-        String text = typed.toString().trim()
+        if (link == null) return false;
+        String text = typed == null ? "" : typed.toString().trim()
                 .toLowerCase(Locale.ROOT);
         String target = link.toLowerCase(Locale.ROOT);
-        return !text.isEmpty() && !target.equals(text)
-                && target.contains(text);
+        return !target.equals(text) && target.contains(text);
     }
 
     private final Filter filter = new Filter() {

@@ -43,13 +43,12 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <AutoCompleteTextView
+                <com.sergio.multidownload.ui.home.HomeField
                     android:id="@+id/video_search_input"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:background="@null"
-                    android:completionThreshold="1"
                     android:dropDownAnchor="@id/video_search_box"
                     android:dropDownVerticalOffset="6dp"
                     android:hint="@string/video_search_hint"

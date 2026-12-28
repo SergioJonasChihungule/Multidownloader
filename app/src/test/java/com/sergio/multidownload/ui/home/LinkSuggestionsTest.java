@@ -15,10 +15,13 @@ public class LinkSuggestionsTest {
         assertFalse(LinkSuggestions.matches(LINK, "kizomba"));
     }
 
+    @Test public void emptyFieldSuggestsLink() {
+        assertTrue(LinkSuggestions.matches(LINK, null));
+        assertTrue(LinkSuggestions.matches(LINK, " "));
+    }
+
     @Test public void nothingToSuggest() {
         assertFalse(LinkSuggestions.matches(null, "http"));
-        assertFalse(LinkSuggestions.matches(LINK, null));
-        assertFalse(LinkSuggestions.matches(LINK, " "));
         assertFalse(LinkSuggestions.matches(LINK, LINK));
     }
 }
