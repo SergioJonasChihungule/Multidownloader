@@ -33,12 +33,14 @@ public class PlaybackMathTest {
         assertEquals(4_000, Fade.overlapMs(10_000, 12_000, 200_000));
         assertEquals(6_000, Fade.overlapMs(6_000, 200_000, -1));
         assertEquals(0, Fade.overlapMs(0, 200_000, 200_000));
-        assertEquals(0f, Fade.in(0f), 0.001f);
+        // A que entra comeca a metade; a que sai acaba calada.
+        assertEquals(0.5f, Fade.in(0f), 0.001f);
         assertEquals(1f, Fade.in(2f), 0.001f);
         assertEquals(0f, Fade.out(1f), 0.001f);
-        assertEquals(0.5f, Fade.in(0.5f), 0.001f);
-        for (float p = 0; p <= 1; p += 0.1f) {
-            assertEquals(1f, Fade.in(p) + Fade.out(p), 0.001f);
+        assertEquals(1f, Fade.out(0f), 0.001f);
+        for (float p = 0.1f; p <= 1; p += 0.1f) {
+            assertTrue(Fade.in(p) > Fade.in(p - 0.1f));
+            assertTrue(Fade.out(p) < Fade.out(p - 0.1f));
         }
         // Os graves passam a meio: nunca estao inteiros nas duas.
         assertEquals(0f, Fade.bass(0.3f), 0.001f);

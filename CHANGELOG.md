@@ -28,7 +28,7 @@
   gravações do progresso. Tocar na notificação mostra sempre os Recentes,
   mesmo com um leitor aberto.
 - Transição suave mais limpa: uma música desce aos poucos enquanto a outra
-  sobe, e os graves passam de uma para a outra a meio, para as duas
+  começa a metade do volume e sobe até ao normal, e os graves passam de uma para a outra a meio, para as duas
   batidas não chocarem.
 - **Playlists inteiras** do YouTube e do YouTube Music: colar ou partilhar
   o link de uma playlist mostra os vídeos dela (até 200), para escolher
