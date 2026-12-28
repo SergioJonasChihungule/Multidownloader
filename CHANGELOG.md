@@ -2,6 +2,10 @@
 
 ## Por lançar
 
+- Tocar na notificação «Áudio guardado» podia bloquear a app («não está a
+  responder») com muitos downloads nos Recentes: o tamanho, a duração e a
+  localização de cada ficheiro liam-se com o ecrã à espera. Agora leem-se
+  em segundo plano e a lista aparece aos poucos.
 - Separador **Vídeo** com todos os vídeos do telemóvel: Todos, Por acabar e
   Pastas, em grelha ou lista, com procura, ordenação, partilhar, detalhes e
   eliminar. Os vídeos do Cofre não aparecem.

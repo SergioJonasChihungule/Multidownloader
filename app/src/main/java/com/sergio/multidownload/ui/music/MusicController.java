@@ -307,6 +307,8 @@ public final class MusicController {
 
     public void openPlayer() { nowPlaying.open(); }
 
+    public boolean isPlayerVisible() { return nowPlaying.isVisible(); }
+
     public void closePlayer() { nowPlaying.close(); }
 
     /** Audios dos Recentes: tocam aqui, nao no leitor de video. */
