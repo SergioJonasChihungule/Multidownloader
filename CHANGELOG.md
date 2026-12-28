@@ -2,6 +2,7 @@
 
 ## Por lançar
 
+- Passo de 1 s nos controlos de início e fim do trecho.
 - Tocar na notificação «Áudio guardado» abre e toca esse áudio no
   reprodutor de música, mesmo com um vídeo aberto (que se fecha).
 - Pré-visualização do trecho só com o ExoPlayer: deixa de passar para o

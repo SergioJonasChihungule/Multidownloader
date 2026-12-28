@@ -34,6 +34,7 @@
     <string name="clip_type_mp3">Áudio MP3</string>
     <string name="clip_quality">Qualidade</string>
     <string name="clip_preview">Pré-visualizar trecho</string>
+    <string name="clip_step_1s">1s</string>
     <string name="clip_step_5s">5s</string>
     <string name="clip_step_1m">1min</string>
     <string name="clip_step_10m">10min</string>
