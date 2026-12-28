@@ -43,6 +43,9 @@
     <string name="clip_start_plus">Início +</string>
     <string name="clip_end_minus">Fim −</string>
     <string name="clip_end_plus">Fim +</string>
+    <string name="clip_speed_1">1×</string>
+    <string name="clip_speed_15">1,5×</string>
+    <string name="clip_speed_2">2×</string>
     <string name="clip_see_start">Ver início</string>
     <string name="clip_see_end">Ver fim</string>
     <string name="clip_download">Baixar trecho</string>

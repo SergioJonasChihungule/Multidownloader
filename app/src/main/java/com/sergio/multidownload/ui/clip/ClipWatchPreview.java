@@ -72,6 +72,10 @@ final class ClipWatchPreview implements ClipPreviewPlayer {
             + "v.addEventListener('error',function(){"
             + "try{AndroidClip.error();}catch(e){}},true);"
             + "}"
+            // A pagina repoe a velocidade ao trocar de video.
+            + "if(window.__clipSpeed"
+            + "&&v.playbackRate!==window.__clipSpeed)"
+            + "v.playbackRate=window.__clipSpeed;"
             + "try{"
             + "var st=document.getElementById('clip-style');"
             + "if(!st){st=document.createElement('style');"
@@ -105,6 +109,7 @@ final class ClipWatchPreview implements ClipPreviewPlayer {
     private boolean errorDelivered;
     private long pendingSeekMs = -1;
     private float volume = 1f;
+    private float speed = 1f;
     private boolean pendingPlay;
     private long readyDurationMs;
 
@@ -228,6 +233,21 @@ final class ClipWatchPreview implements ClipPreviewPlayer {
     }
 
     @Override
+    public void setSpeed(float speed) {
+        this.speed = speed;
+        if (!closed) {
+            evaluate("(function(){window.__clipSpeed=" + speed + ";"
+                    + "var v=document.querySelector('video');"
+                    + "if(v)v.playbackRate=" + speed + ";})()");
+        }
+    }
+
+    @Override
+    public boolean takesFocus() {
+        return true;
+    }
+
+    @Override
     public void seek(long ms) {
         positionMs = ms;
         pendingSeekMs = ms;
@@ -281,6 +301,8 @@ final class ClipWatchPreview implements ClipPreviewPlayer {
                 handler.removeCallbacks(readyTimeout);
                 if (durationMs > 0) readyDurationMs = durationMs;
                 if (first) {
+                    // O que se pediu antes de a pagina abrir perdeu-se.
+                    setSpeed(speed);
                     if (pendingSeekMs >= 0) seek(pendingSeekMs);
                     if (pendingPlay) play();
                     listener.onReady(readyDurationMs);

@@ -1,5 +1,6 @@
 package com.sergio.multidownload.ui.clip;
 
+import com.sergio.multidownload.utils.CallWatch;
 import com.sergio.multidownload.utils.Quiet;
 import android.app.Activity;
 import android.content.Context;
@@ -25,9 +26,9 @@ import android.os.Looper;
  * (AUDIOFOCUS_GAIN_TRANSIENT) e nao definitivo: o dialogo e
  * uma interrupcao temporaria -- a outra app pausa e retoma
  * quando o dialogo fecha e o foco e abandonado, em vez de
- * parar de vez. Aceita ganho adiado: abrir durante uma
- * chamada nao interrompe a chamada; o foco chega quando ela
- * acaba e so entao um play em fila arranca.
+ * parar de vez. Durante uma chamada o Android recusa o foco:
+ * um play nessa altura toca sem ele, como nos outros leitores
+ * da app, e o foco volta a pedir-se quando ela acaba.
  *
  * Ceder: perda transitoria (chamada) pausa e retoma ao
  * recuperar, se estava a tocar ou com play em fila; perda
@@ -47,6 +48,10 @@ final class ClipAudioFocus {
         void resumeAfterFocusGain();
         /** Volume do leitor activo (1 = normal, duck < 1). */
         void setVolume(float volume);
+        /** A tocar durante uma chamada: abrir outra saida de som. */
+        void reopenAudio();
+        /** O leitor activo trata ele proprio do foco (WebView). */
+        boolean playerTakesFocus();
         boolean isClosed();
     }
 
@@ -63,17 +68,30 @@ final class ClipAudioFocus {
     private boolean granted;
     private boolean ducked;
     private boolean resumeOnGain;
+    private final CallWatch call;
+    // Ja se tocou (ou abriu) durante a chamada em curso.
+    private boolean playedInCall;
 
     ClipAudioFocus(Activity activity, Host host) {
         this.activity = activity;
         this.host = host;
+        call = new CallWatch(activity, this::onCallEnded);
     }
 
     /** Pede o foco (ao abrir o dialogo e a cada play).
-     *  true = pode tocar ja; false = chamada/recusa, o play
-     *  fica em fila ate ao ganho. */
+     *  true = pode tocar ja; false = recusa (a chamar, por
+     *  exemplo), o play fica em fila ate ao ganho. */
     boolean request() {
-        if (granted) return true;
+        if (call.inCall()) {
+            if (!playedInCall) {
+                playedInCall = true;
+                call.start();
+                host.reopenAudio();
+            }
+            return true;
+        }
+        // Pedir tambem aqui tirava o foco ao WebView e parava-o.
+        if (granted || host.playerTakesFocus()) return true;
         try {
             AudioManager audio = (AudioManager) activity
                     .getSystemService(Context.AUDIO_SERVICE);
@@ -99,7 +117,7 @@ final class ClipAudioFocus {
             int result = audio.requestAudioFocus(request);
             granted = result
                     == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
-            // DELAYED (chamada em curso) e FAILED: nao tocar
+            // DELAYED (telefone a tocar) e FAILED: nao tocar
             // por cima; o ganho adiado chega no listener.
             return granted;
         } catch (Exception e) {
@@ -110,8 +128,9 @@ final class ClipAudioFocus {
         }
     }
 
-    boolean canPlay() {
-        return granted;
+    private void onCallEnded() {
+        playedInCall = false;
+        if (!host.isClosed() && !request()) host.pauseForFocusLoss();
     }
 
     float volume() {
@@ -121,6 +140,8 @@ final class ClipAudioFocus {
     /** Fechar o dialogo: largar o foco para a outra app
      *  retomar. Chamado depois de parar os leitores. */
     void abandon() {
+        call.stop();
+        playedInCall = false;
         granted = false;
         ducked = false;
         resumeOnGain = false;
@@ -144,7 +165,8 @@ final class ClipAudioFocus {
             // do utilizador volta a pedir.
             granted = false;
             resumeOnGain = false;
-            host.pauseForFocusLoss();
+            // Com o WebView, quem o tomou foi o proprio leitor.
+            if (!host.playerTakesFocus()) host.pauseForFocusLoss();
             abandon();
         } else if (change
                 == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {

@@ -25,6 +25,14 @@ interface ClipPreviewPlayer {
     /** Volume 0..1 (duck do audio focus). Guardado e
      *  aplicado mesmo antes de o leitor ficar pronto. */
     void setVolume(float volume);
+    /** Guardada e aplicada mesmo antes de ficar pronto. */
+    void setSpeed(float speed);
+    /** Ao entrar uma chamada, o Android cala de vez as saidas de som
+     *  abertas: abrir outra antes de tocar durante a chamada. */
+    default void reopenAudio() { }
+    /** O WebView pede ele proprio o foco do audio ao tocar, e com isso
+     *  tira-o ao dialogo. */
+    default boolean takesFocus() { return false; }
     void seek(long ms);
     void close();
 }

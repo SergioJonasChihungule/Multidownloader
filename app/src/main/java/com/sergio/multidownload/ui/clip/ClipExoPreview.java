@@ -284,6 +284,22 @@ final class ClipExoPreview implements ClipPreviewPlayer {
     }
 
     @Override
+    public void setSpeed(float speed) {
+        if (player != null) player.setPlaybackSpeed(speed);
+    }
+
+    @Override
+    public void reopenAudio() {
+        if (player == null) return;
+        int state = player.getPlaybackState();
+        if (state == Player.STATE_READY
+                || state == Player.STATE_BUFFERING) {
+            player.stop();
+            player.prepare();
+        }
+    }
+
+    @Override
     public void seek(long ms) {
         if (player == null) return;
         long target = Math.max(0, ms - offsetMs());
