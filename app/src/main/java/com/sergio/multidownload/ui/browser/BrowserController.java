@@ -23,6 +23,7 @@ import android.widget.TextView;
 
 import com.sergio.multidownload.download.facebook.FacebookFallback;
 import com.sergio.multidownload.download.fetch.LinkResolver;
+import com.sergio.multidownload.download.fetch.PageStream;
 import com.sergio.multidownload.utils.MediaUrlUtils;
 
 import java.util.concurrent.ExecutorService;
@@ -348,6 +349,10 @@ public final class BrowserController {
                 if (url != null && MediaUrlUtils.isCapturableMedia(url)) {
                     capture.capture(url);
                 }
+                if (PageStream.isPlaylist(url)) {
+                    capture.capturePlaylist(url,
+                            request.getRequestHeaders());
+                }
                 return super.shouldInterceptRequest(view, request);
             }
 
@@ -355,6 +360,7 @@ public final class BrowserController {
             public void onPageStarted(WebView view, String url,
                                       android.graphics.Bitmap favicon) {
                 capture.clear();
+                capture.clearPlaylists();
                 if (fab != null) fab.setVisibility(View.GONE);
                 if (url != null && !"about:blank".equals(url)) {
                     pageUrl = url;
@@ -381,6 +387,7 @@ public final class BrowserController {
                 pageUrl = url;
                 prefetchedUrl = null;
                 capture.clear();
+                capture.clearPlaylists();
                 fabVideoVisible = false;
                 if (addressBar.input() != null
                         && !addressBar.input().hasFocus()) {

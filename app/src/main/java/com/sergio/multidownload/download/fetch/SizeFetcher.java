@@ -2,6 +2,7 @@ package com.sergio.multidownload.download.fetch;
 
 import com.sergio.multidownload.utils.Quiet;
 
+import com.sergio.multidownload.utils.DownloadErrors;
 import com.sergio.multidownload.utils.FileUtils;
 
 import com.sergio.multidownload.models.SizeCallback;
@@ -278,9 +279,29 @@ public final class SizeFetcher {
         }
     }
 
+    /** JSON da extraccao; se o site a recusar, a do video que o
+     *  navegador interno ja tinha aberto nessa pagina. */
+    private static String extractInfo(Context context, String url,
+            String sessionCookies, java.io.File cookieFile)
+            throws Exception {
+        try {
+            return extractPage(url, sessionCookies, cookieFile);
+        } catch (Exception refused) {
+            String out = null;
+            try {
+                out = PageStream.extract(context, url,
+                        "vd-sizes-" + System.nanoTime());
+            } catch (Exception ignored) {
+                Quiet.note(ignored);
+            }
+            if (out == null) throw refused;
+            return out;
+        }
+    }
+
     /** JSON da extraccao: anonima no YouTube e, se for recusada,
      *  outra vez com a sessao. */
-    private static String extractInfo(String url, String sessionCookies,
+    private static String extractPage(String url, String sessionCookies,
             java.io.File cookieFile) throws Exception {
         com.yausername.youtubedl_android.YoutubeDLRequest request =
                 new com.yausername.youtubedl_android
@@ -332,7 +353,11 @@ public final class SizeFetcher {
             // Extraccao anonima recusada (403/bot check da
             // app nova sem sessao): repetir cliente por
             // omissao COM cookies, se houver sessao.
-            if (!hasCookies(sessionCookies)) {
+            // Pagina recusada com o video ja aberto no navegador:
+            // repetir igual so atrasava o dialogo.
+            if (!hasCookies(sessionCookies)
+                    || (PageStream.of(url) != null
+                    && DownloadErrors.isForbiddenError(anonFail))) {
                 throw anonFail;
             }
             writeSessionCookies(cookieFile, url, sessionCookies);
@@ -439,7 +464,7 @@ public final class SizeFetcher {
                     sizesCookieFile = new java.io.File(
                             context.getCacheDir(), "vd-cookies.txt");
                 }
-                String out = extractInfo(url, sessionCookies,
+                String out = extractInfo(context, url, sessionCookies,
                         sizesCookieFile);
                 // Extraccao em cache JA: o clique no dialogo nao
                 // espera pelas sondas para reutilizar isto.

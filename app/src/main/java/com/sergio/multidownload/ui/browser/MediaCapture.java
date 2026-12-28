@@ -8,13 +8,21 @@ import android.widget.TextView;
 
 import com.sergio.multidownload.R;
 import com.sergio.multidownload.download.engine.DownloadReceiver;
+import com.sergio.multidownload.download.facebook.FacebookFallback;
 import com.sergio.multidownload.download.fetch.LinkResolver;
+import com.sergio.multidownload.download.fetch.PageStream;
 import com.sergio.multidownload.utils.MediaUrlUtils;
+import com.sergio.multidownload.utils.Quiet;
+import com.sergio.multidownload.utils.UrlUtils;
+
+import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 
 /** Media detetada no navegador interno (pedidos de rede +
@@ -58,7 +66,23 @@ public final class MediaCapture {
         this.statusText = statusText;
     }
 
+    // Manifestos pedidos pela pagina e os cabecalhos com que o
+    // navegador os pediu, por ordem (o primeiro e o principal).
+    private final Map<String, Map<String, String>> playlists =
+            Collections.synchronizedMap(new LinkedHashMap<>());
+
     public void clear() { capturedMedia.clear(); }
+
+    /** So ao mudar de pagina: o leitor nao volta a pedir o
+     *  manifesto quando o video sai e volta ao ecra. */
+    public void clearPlaylists() { playlists.clear(); }
+
+    public void capturePlaylist(String url,
+                                Map<String, String> requestHeaders) {
+        if (playlists.size() >= 16) return;
+        playlists.putIfAbsent(url, requestHeaders == null
+                ? Collections.emptyMap() : requestHeaders);
+    }
 
     public void capture(String url) {
         String cleaned = url; // parâmetros intactos: a assinatura pode cobri-los
@@ -138,9 +162,84 @@ public final class MediaCapture {
             // sem duracao nem tamanhos. Resolver primeiro o
             // video concreto a tocar na pagina.
             PlayingVideoResolver.resolve(host.webView(),
-                    resolved -> openDetected(resolved, currentUrl,
-                            candidates));
+                    resolved -> rememberStream(resolved, currentUrl,
+                            () -> openDetected(resolved, currentUrl,
+                                    candidates)));
         }, 700);
+    }
+
+    // Titulo, capa e video em destaque da pagina. A duracao so
+    // conta com o video em blob/manifesto: num ficheiro solto
+    // pode ser a de um anuncio.
+    private static final String PAGE_JS =
+            "(function(){function meta(p){"
+            + "var m=document.querySelector('meta[property=\"'+p+'\"]');"
+            + "return m&&m.content||'';}"
+            + "var best=null,area=0;"
+            + "[].forEach.call(document.querySelectorAll('video'),function(v){"
+            + "var r=v.getBoundingClientRect(),a=r.width*r.height;"
+            + "if(a>area){area=a;best=v;}});"
+            + "var src=best?(best.currentSrc||best.src||''):'';"
+            + "var d=best&&isFinite(best.duration)?best.duration:0;"
+            + "return {title:meta('og:title')||document.title,"
+            + "image:meta('og:image'),src:src,"
+            + "duration:/^blob:|\\.m3u8/.test(src)?Math.round(d):0};})()";
+
+    /** Guarda o video que a pagina esta a tocar, para quando o
+     *  site recusar a pagina ao yt-dlp. YouTube e Facebook tem
+     *  as suas proprias reservas. */
+    private void rememberStream(String resolved, String pageUrl,
+                                Runnable next) {
+        WebView web = host.webView();
+        if (web == null || pageUrl == null
+                || (resolved != null && !resolved.equals(pageUrl))
+                || UrlUtils.isYouTubeUrl(pageUrl)
+                || FacebookFallback.isFacebookUrl(pageUrl)) {
+            next.run();
+            return;
+        }
+        web.evaluateJavascript(PAGE_JS, value -> {
+            try {
+                JSONObject page = new JSONObject(value);
+                String stream = page.optString("src");
+                Map<String, String> sent = Collections.emptyMap();
+                synchronized (playlists) {
+                    if (!playlists.isEmpty()) {
+                        Map.Entry<String, Map<String, String>> first =
+                                playlists.entrySet().iterator().next();
+                        stream = first.getKey();
+                        sent = first.getValue();
+                    }
+                }
+                if (stream.startsWith("http")) {
+                    PageStream.remember(pageUrl, new PageStream(stream,
+                            streamHeaders(sent, pageUrl,
+                                    web.getSettings()
+                                            .getUserAgentString()),
+                            page.optString("title"),
+                            page.optString("image"),
+                            page.optLong("duration")));
+                }
+            } catch (Exception ignored) {
+                Quiet.note(ignored);
+            }
+            next.run();
+        });
+    }
+
+    static Map<String, String> streamHeaders(Map<String, String> sent,
+            String pageUrl, String userAgent) {
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("User-Agent", userAgent);
+        headers.put("Referer", pageUrl);
+        for (Map.Entry<String, String> h : sent.entrySet()) {
+            if ("Referer".equalsIgnoreCase(h.getKey())) {
+                headers.put("Referer", h.getValue());
+            } else if ("Origin".equalsIgnoreCase(h.getKey())) {
+                headers.put("Origin", h.getValue());
+            }
+        }
+        return headers;
     }
 
     private void openDetected(String resolved, String currentUrl,
