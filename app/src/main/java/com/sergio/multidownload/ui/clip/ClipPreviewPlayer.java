@@ -3,8 +3,8 @@ package com.sergio.multidownload.ui.clip;
 import android.view.View;
 
 /** Leitor de pre-visualizacao do trecho (pagina movel do
- *  YouTube, incorporado oficial ou, fora daqui, stream no
- *  MediaPlayer): mesma superficie para o ClipController
+ *  YouTube, incorporado oficial ou stream no ExoPlayer):
+ *  mesma superficie para o ClipController
  *  poder trocar de reserva sem duplicar logica. */
 interface ClipPreviewPlayer {
 
@@ -17,6 +17,8 @@ interface ClipPreviewPlayer {
     View view();
     boolean isReady();
     boolean isPlaying();
+    /** Chegou ao fim do ficheiro: so volta a tocar com seek. */
+    default boolean hasEnded() { return false; }
     long positionMs();
     void play();
     void pause();

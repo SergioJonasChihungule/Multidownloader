@@ -13,8 +13,7 @@ import android.os.Looper;
  * Foco de audio do dialogo de pre-visualizacao do trecho.
  *
  * Problema: nenhum leitor da pre-visualizacao (ExoPlayer,
- * pagina movel/incorporado do YouTube, MediaPlayer de
- * reserva) pedia audio focus. A pre-visualizacao tocava por
+ * pagina movel/incorporado do YouTube) pedia audio focus. A pre-visualizacao tocava por
  * cima de outra app e, pior, por cima de uma chamada: nada
  * a pausava quando a chamada entrava. O leitor interno
  * (Recentes/Cofre) ja tratava disto no VideoEngine; o
