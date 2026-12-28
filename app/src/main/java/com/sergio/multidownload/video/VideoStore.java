@@ -52,8 +52,9 @@ public final class VideoStore {
     public int tab() { return prefs.getInt("tab", 0); }
     public void setTab(int tab) { put("tab", tab); }
 
-    public int sort() { return prefs.getInt("sort", 0); }
-    public void setSort(int sort) { put("sort", sort); }
+    /** Do mais recente ao mais antigo enquanto nao se escolhe outra. */
+    public int sort() { return prefs.getInt("order", VideoLibrary.SORT_ADDED); }
+    public void setSort(int sort) { put("order", sort); }
 
     public boolean grid() { return prefs.getBoolean("grid", true); }
     public void setGrid(boolean grid) {

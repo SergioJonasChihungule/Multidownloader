@@ -856,7 +856,7 @@ final class VideoPlayerController {
                 actions.showDetails(current());
             }
             @Override public void share() {
-                actions.share(current());
+                actions.share(Collections.singletonList(current()));
             }
         };
     }

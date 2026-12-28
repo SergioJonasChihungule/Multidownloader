@@ -24,8 +24,9 @@ public final class MusicSettings {
     public int tab() { return prefs.getInt("tab", 0); }
     public void setTab(int tab) { put("tab", tab); }
 
-    public int sort() { return prefs.getInt("sort", 0); }
-    public void setSort(int sort) { put("sort", sort); }
+    /** Do mais recente ao mais antigo enquanto nao se escolhe outra. */
+    public int sort() { return prefs.getInt("order", MusicLibrary.SORT_ADDED); }
+    public void setSort(int sort) { put("order", sort); }
 
     public boolean eqOn() { return prefs.getBoolean("eq_on", false); }
     public void setEqOn(boolean on) { put("eq_on", on); }

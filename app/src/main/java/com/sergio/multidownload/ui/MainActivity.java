@@ -448,6 +448,14 @@ public class MainActivity extends Activity {
         nav.restoreBottomNav();
     }
 
+    /** Barra inferior em modo selecao da Musica e do Video. */
+    void showSelectionActions(
+            java.util.List<BottomNavController.Action> actions) {
+        nav.showActions(actions);
+    }
+
+    void restoreSelectionActions() { nav.restoreActions(); }
+
     public void restoreVaultSelectionNav() {
         nav.restoreVaultSelectionNav();
     }

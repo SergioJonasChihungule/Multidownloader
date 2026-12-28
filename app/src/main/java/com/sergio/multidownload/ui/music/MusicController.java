@@ -213,6 +213,7 @@ public final class MusicController {
         settings.setTab(next);
         tabs.select(next);
         boolean online = next == LibraryController.ONLINE;
+        library.exitSelection();
         library.setVisible(!online);
         activity.findViewById(R.id.online_box).setVisibility(
                 online ? View.VISIBLE : View.GONE);
@@ -274,7 +275,9 @@ public final class MusicController {
     // ------------------------------------------------------ ecra
 
     public void hidePanel() {
-        if (musicPanel != null) musicPanel.setVisibility(View.GONE);
+        if (musicPanel == null) return;
+        library.exitSelection();
+        musicPanel.setVisibility(View.GONE);
     }
 
     public void showMusic() {

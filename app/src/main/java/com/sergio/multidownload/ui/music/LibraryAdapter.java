@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
+import android.widget.CheckBox;
 import android.widget.ImageView;
 import android.widget.SectionIndexer;
 import android.widget.TextView;
@@ -49,6 +50,8 @@ final class LibraryAdapter extends BaseAdapter
     interface Host {
         boolean isCurrent(Track track);
         void onMenu(View anchor, Row row);
+        boolean selecting();
+        boolean isSelected(Track track);
     }
 
     private final Activity activity;
@@ -134,8 +137,13 @@ final class LibraryAdapter extends BaseAdapter
         if (menu != null) {
             // Albuns, artistas e pastas nao tem opcoes proprias.
             boolean has = row.track != null || row.listId >= 0;
-            menu.setVisibility(has ? View.VISIBLE : View.GONE);
+            boolean selecting = row.track != null && host.selecting();
+            menu.setVisibility(!has ? View.GONE
+                    : selecting ? View.INVISIBLE : View.VISIBLE);
             menu.setOnClickListener(v -> host.onMenu(v, row));
+            CheckBox check = view.findViewById(R.id.track_check);
+            check.setVisibility(selecting ? View.VISIBLE : View.GONE);
+            check.setChecked(selecting && host.isSelected(row.track));
         }
         return view;
     }

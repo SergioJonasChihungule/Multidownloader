@@ -147,16 +147,16 @@ public final class MusicStore {
         return added;
     }
 
-    public void remove(long id, Track track) {
+    public void remove(long id, Collection<Track> tracks) {
         Playlist list = playlist(id);
-        if (list != null && list.tracks.remove(track)) changed();
+        if (list != null && list.tracks.removeAll(tracks)) changed();
     }
 
-    /** Ficheiro eliminado: sai de todas as listas. */
-    public void forget(Track track) {
-        favourites.remove(track);
-        for (Playlist list : playlists) list.tracks.remove(track);
-        plays.remove(track.id);
+    /** Ficheiros eliminados: saem de todas as listas. */
+    public void forget(Collection<Track> tracks) {
+        favourites.removeAll(tracks);
+        for (Playlist list : playlists) list.tracks.removeAll(tracks);
+        for (Track track : tracks) plays.remove(track.id);
         changed();
     }
 

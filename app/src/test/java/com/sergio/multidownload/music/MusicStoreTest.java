@@ -48,7 +48,7 @@ public class MusicStoreTest {
         long id = store.create("L").id;
         store.add(id, Arrays.asList(a, b));
         store.played(a);
-        store.forget(a);
+        store.forget(java.util.Collections.singletonList(a));
         assertFalse(store.isFavourite(a.id));
         assertEquals(Arrays.asList(b), store.playlist(id).tracks);
         assertTrue(store.mostPlayed(10).isEmpty());

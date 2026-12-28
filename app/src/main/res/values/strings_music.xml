@@ -27,9 +27,9 @@
     <string name="music_play_all">Tocar tudo</string>
     <string name="music_sort">Ordenar</string>
     <string-array name="music_sorts">
+        <item>Mais recentes</item>
         <item>Título</item>
         <item>Artista</item>
-        <item>Mais recentes</item>
         <item>Duração</item>
     </string-array>
     <string name="music_new_list">Nova lista</string>
@@ -54,10 +54,20 @@
     <string name="music_details_file">\nTamanho: %1$s\nFicheiro: %2$s</string>
     <string name="music_delete">Eliminar do telemóvel</string>
     <string name="music_delete_message">«%1$s» é apagada do telemóvel. Não dá para recuperar.</string>
-    <string name="music_deleted">Música eliminada.</string>
+    <plurals name="music_delete_many">
+        <item quantity="one">%1$d música é apagada do telemóvel. Não dá para recuperar.</item>
+        <item quantity="other">%1$d músicas são apagadas do telemóvel. Não dá para recuperar.</item>
+    </plurals>
+    <plurals name="music_deleted">
+        <item quantity="one">Música eliminada.</item>
+        <item quantity="other">%1$d músicas eliminadas.</item>
+    </plurals>
     <string name="music_will_play_next">Toca a seguir.</string>
     <string name="music_enqueued">Adicionada à fila.</string>
-    <string name="music_added_to">Adicionada a «%1$s».</string>
+    <plurals name="music_added_to">
+        <item quantity="one">Adicionada a «%2$s».</item>
+        <item quantity="other">%1$d músicas adicionadas a «%2$s».</item>
+    </plurals>
     <string name="music_already_in">Já está em «%1$s».</string>
     <string name="music_failed">Não consegui tocar «%1$s».</string>
     <string name="music_now_playing">A tocar</string>

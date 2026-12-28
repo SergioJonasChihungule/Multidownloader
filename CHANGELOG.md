@@ -33,6 +33,12 @@
   um trecho; avançar imagem a imagem; imagem do sítio ao arrastar a barra;
   volume até 200%; capturar imagem; temporizador; ouvir só o som com o ecrã
   desligado; janela flutuante.
+- **Selecionar vários** nos separadores Vídeo e Música: um toque longo (ou
+  «Selecionar» no menu ⋮) começa a escolha, com selecionar tudo, tocar só
+  os escolhidos, partilhar e eliminar; nas músicas também juntar a uma lista
+  ou retirar dela.
+- As músicas e os vídeos aparecem do mais recente ao mais antigo por
+  padrão; a ordem continua a poder mudar-se no botão de ordenar.
 - Botões da notificação de download (Pausar, Retomar, Cancelar): a app
   deixava de responder com um download a correr. Já não esperam pelas
   gravações do progresso. Tocar na notificação mostra sempre os Recentes,

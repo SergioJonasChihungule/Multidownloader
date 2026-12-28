@@ -42,6 +42,19 @@
             android:layout_gravity="bottom"
             android:max="1000"
             android:progressDrawable="@drawable/player_seek_progress" />
+
+        <CheckBox
+            android:id="@+id/device_video_check"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="top|start"
+            android:layout_margin="6dp"
+            android:background="@drawable/bg_video_badge"
+            android:buttonTint="#FFFFFF"
+            android:clickable="false"
+            android:focusable="false"
+            android:gravity="center"
+            android:visibility="gone" />
     </FrameLayout>
 
     <LinearLayout

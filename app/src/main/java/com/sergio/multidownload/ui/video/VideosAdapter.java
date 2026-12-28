@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
+import android.widget.CheckBox;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -36,6 +37,8 @@ final class VideosAdapter extends BaseAdapter {
         /** 0..1 do video ja visto. */
         float progress(Video video);
         void onMenu(View anchor, Video video);
+        boolean selecting();
+        boolean isSelected(Video video);
     }
 
     private final Activity activity;
@@ -90,7 +93,12 @@ final class VideosAdapter extends BaseAdapter {
         VideoThumbs.into((ImageView) view.findViewById(
                 R.id.device_video_thumb), video);
         View menu = view.findViewById(R.id.device_video_menu);
-        menu.setVisibility(folder ? View.GONE : View.VISIBLE);
+        boolean selecting = !folder && host.selecting();
+        CheckBox check = view.findViewById(R.id.device_video_check);
+        check.setVisibility(selecting ? View.VISIBLE : View.GONE);
+        check.setChecked(selecting && host.isSelected(video));
+        menu.setVisibility(folder ? View.GONE
+                : selecting ? View.INVISIBLE : View.VISIBLE);
         menu.setOnClickListener(v -> host.onMenu(v, video));
         return view;
     }

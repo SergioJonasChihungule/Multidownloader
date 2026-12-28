@@ -19,6 +19,7 @@ import com.sergio.multidownload.music.Track;
 import com.sergio.multidownload.utils.Quiet;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Random;
 import java.util.function.Consumer;
@@ -328,11 +329,13 @@ public final class MusicPlayback {
     }
 
     /** Ficheiro eliminado: sai da fila onde estiver. */
-    public void removeAll(Track track) {
+    public void removeAll(Collection<Track> tracks) {
         if (controller == null) return;
         List<Track> queue = queue();
         for (int i = queue.size() - 1; i >= 0; i--) {
-            if (queue.get(i).equals(track)) controller.removeMediaItem(i);
+            if (tracks.contains(queue.get(i))) {
+                controller.removeMediaItem(i);
+            }
         }
     }
 

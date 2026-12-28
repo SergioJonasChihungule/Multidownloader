@@ -12,15 +12,19 @@ import android.widget.TextView;
 import com.sergio.multidownload.R;
 import com.sergio.multidownload.download.engine.StoragePaths;
 import com.sergio.multidownload.ui.MainActivity;
+import com.sergio.multidownload.ui.MultiSelection;
 import com.sergio.multidownload.ui.music.MusicTabs;
+import com.sergio.multidownload.ui.nav.BottomNavController;
 import com.sergio.multidownload.video.Video;
 import com.sergio.multidownload.video.VideoLibrary;
 import com.sergio.multidownload.video.VideoStore;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Aba Video: todos os videos do telemovel, os que ficaram a meio
  *  e as pastas, com procura, ordenacao e grelha ou lista. Os
@@ -35,6 +39,7 @@ public final class VideosController {
     private VideoActions actions;
     private VideoPlayerController player;
     private VideosAdapter adapter;
+    private MultiSelection selection;
     private MusicTabs tabs;
     private View panel;
     private EditText filter;
@@ -80,10 +85,37 @@ public final class VideosController {
             @Override public void onMenu(View anchor, Video video) {
                 showMenu(anchor, video);
             }
+            @Override public boolean selecting() {
+                return selection.isActive();
+            }
+            @Override public boolean isSelected(Video video) {
+                return selection.contains(video.path);
+            }
         });
+        selection = new MultiSelection(activity,
+                activity.findViewById(R.id.videos_header),
+                activity.findViewById(R.id.videos_selection),
+                new MultiSelection.Host() {
+                    @Override public List<String> selectable() {
+                        List<String> paths = new ArrayList<>();
+                        for (Video video : shown) paths.add(video.path);
+                        return paths;
+                    }
+                    @Override public List<BottomNavController.Action>
+                            actions() {
+                        return selectionActions();
+                    }
+                    @Override public void onSelectionChanged() {
+                        adapter.notifyDataSetChanged();
+                    }
+                });
         grid.setAdapter(adapter);
         grid.setOnItemClickListener((list, view, position, id) -> {
             VideosAdapter.Row row = adapter.getItem(position);
+            if (selection.isActive()) {
+                selection.toggle(row.videos.get(0).path);
+                return;
+            }
             if (row.folder == null) {
                 player.open(shown, position);
                 return;
@@ -96,7 +128,7 @@ public final class VideosController {
         grid.setOnItemLongClickListener((list, view, position, id) -> {
             VideosAdapter.Row row = adapter.getItem(position);
             if (row.folder != null) return false;
-            showMenu(view, row.videos.get(0));
+            selection.toggle(row.videos.get(0).path);
             return true;
         });
         filter.addTextChangedListener(new TextWatcher() {
@@ -147,6 +179,7 @@ public final class VideosController {
     }
 
     public void hidePanel() {
+        selection.exit();
         player.close();
         panel.setVisibility(View.GONE);
     }
@@ -174,7 +207,12 @@ public final class VideosController {
             player.onBack();
             return true;
         }
-        return isVisible() && closeInner();
+        if (!isVisible()) return false;
+        if (selection.isActive()) {
+            selection.exit();
+            return true;
+        }
+        return closeInner();
     }
 
     private boolean closeInner() {
@@ -190,6 +228,7 @@ public final class VideosController {
     }
 
     private void showTab(int next) {
+        selection.exit();
         tab = next;
         folder = null;
         store.setTab(next);
@@ -235,6 +274,7 @@ public final class VideosController {
         grid.setNumColumns(tiles ? Math.max(2, activity.getResources()
                 .getConfiguration().screenWidthDp / 200) : 1);
         adapter.show(rows, tiles);
+        selection.retainVisible();
         back.setVisibility(folder != null ? View.VISIBLE : View.GONE);
         // «Por acabar» tem ordem propria: o ultimo visto primeiro.
         sort.setVisibility(groups || tab == UNFINISHED
@@ -276,15 +316,52 @@ public final class VideosController {
 
     private void showMenu(View anchor, Video video) {
         actions.showMenu(anchor, video,
-                store.position(video.path) > 0, () -> {
+                store.position(video.path) > 0,
+                () -> selection.toggle(video.path), () -> {
                     store.forget(video.path);
                     // Em «Por acabar» o video sai da lista.
                     List<Video> list = shown;
                     player.open(list, list.indexOf(video));
-                }, () -> {
-                    store.forget(video.path);
-                    refresh();
-                });
+                }, this::onDeleted);
+    }
+
+    private void onDeleted(Set<String> paths) {
+        for (String path : paths) store.forget(path);
+        selection.exit();
+        refresh();
+    }
+
+    /** Os escolhidos, pela ordem do ecra. */
+    private List<Video> selected() {
+        List<Video> videos = new ArrayList<>();
+        for (Video video : shown) {
+            if (selection.contains(video.path)) videos.add(video);
+        }
+        return videos;
+    }
+
+    private List<BottomNavController.Action> selectionActions() {
+        return Arrays.asList(
+                new BottomNavController.Action(
+                        R.string.nav_selection_delete,
+                        R.string.menu_delete, R.drawable.ic_delete,
+                        R.color.error, () -> actions.confirmDelete(
+                                selected(), this::onDeleted)),
+                new BottomNavController.Action(
+                        R.string.nav_selection_share,
+                        R.string.menu_share, R.drawable.ic_share,
+                        R.color.nav_unselected, () -> {
+                            actions.share(selected());
+                            selection.exit();
+                        }),
+                new BottomNavController.Action(
+                        R.string.nav_selection_play,
+                        R.string.menu_play, R.drawable.ic_play,
+                        R.color.nav_selected, () -> {
+                            List<Video> videos = selected();
+                            selection.exit();
+                            player.open(videos, 0);
+                        }));
     }
 
     private void showSort(View anchor) {

@@ -34,6 +34,10 @@
     <string name="video_details_text">Título: %1$s\n\nDuração: %2$s\nImagem: %3$s\nTamanho: %4$s\n\n%5$s</string>
     <string name="video_delete">Eliminar do telemóvel</string>
     <string name="video_delete_message">«%1$s» é apagado do telemóvel. Não dá para recuperar.</string>
+    <plurals name="video_delete_many">
+        <item quantity="one">%1$d vídeo é apagado do telemóvel. Não dá para recuperar.</item>
+        <item quantity="other">%1$d vídeos são apagados do telemóvel. Não dá para recuperar.</item>
+    </plurals>
 
     <!-- Leitor. -->
     <string name="video_options">Opções</string>

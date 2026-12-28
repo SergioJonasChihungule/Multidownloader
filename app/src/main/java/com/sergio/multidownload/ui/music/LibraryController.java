@@ -17,6 +17,8 @@ import com.sergio.multidownload.music.MusicSettings;
 import com.sergio.multidownload.music.MusicStore;
 import com.sergio.multidownload.music.Track;
 import com.sergio.multidownload.ui.MainActivity;
+import com.sergio.multidownload.ui.MultiSelection;
+import com.sergio.multidownload.ui.nav.BottomNavController;
 import com.sergio.multidownload.utils.FormatUtils;
 
 import java.util.ArrayList;
@@ -42,6 +44,7 @@ final class LibraryController {
     private final MusicActions actions;
     private final Runnable openPlayer;
     private final LibraryAdapter adapter;
+    private MultiSelection selection;
     private View box;
     private EditText filter;
     private TextView title;
@@ -81,6 +84,12 @@ final class LibraryController {
                             LibraryAdapter.Row row) {
                         showMenu(anchor, row);
                     }
+                    @Override public boolean selecting() {
+                        return selection.isActive();
+                    }
+                    @Override public boolean isSelected(Track track) {
+                        return selection.contains(track.id);
+                    }
                 });
     }
 
@@ -97,6 +106,23 @@ final class LibraryController {
         sort = activity.findViewById(R.id.library_sort);
         shuffle = activity.findViewById(R.id.library_shuffle);
         play = activity.findViewById(R.id.library_play);
+        selection = new MultiSelection(activity,
+                activity.findViewById(R.id.library_header),
+                activity.findViewById(R.id.library_selection),
+                new MultiSelection.Host() {
+                    @Override public List<String> selectable() {
+                        List<String> ids = new ArrayList<>();
+                        for (Track track : shown) ids.add(track.id);
+                        return ids;
+                    }
+                    @Override public List<BottomNavController.Action>
+                            actions() {
+                        return selectionActions();
+                    }
+                    @Override public void onSelectionChanged() {
+                        adapter.notifyDataSetChanged();
+                    }
+                });
         grid.setAdapter(adapter);
         // Parada, a barra de rolar depressa ficava por cima do ⋮ e
         // apanhava-lhe os toques: so existe enquanto se rola.
@@ -119,7 +145,11 @@ final class LibraryController {
         grid.setOnItemLongClickListener((list, view, position, id) -> {
             LibraryAdapter.Row row = adapter.getItem(position);
             if (row.track == null && row.listId < 0) return false;
-            showMenu(view, row);
+            if (row.track != null) {
+                selection.toggle(row.track.id);
+            } else {
+                showMenu(view, row);
+            }
             return true;
         });
         filter.addTextChangedListener(new TextWatcher() {
@@ -156,7 +186,10 @@ final class LibraryController {
         box.setVisibility(visible ? View.VISIBLE : View.GONE);
     }
 
+    void exitSelection() { selection.exit(); }
+
     void showTab(int next) {
+        selection.exit();
         tab = next;
         open = null;
         openList = -1;
@@ -181,6 +214,10 @@ final class LibraryController {
 
     /** Fecha a procura ou o grupo aberto; false = nada a fechar. */
     boolean onBack() {
+        if (selection.isActive()) {
+            selection.exit();
+            return true;
+        }
         if (filter.length() > 0) {
             filter.setText("");
             return true;
@@ -218,6 +255,7 @@ final class LibraryController {
         grid.setNumColumns(albums ? Math.max(2, activity.getResources()
                 .getConfiguration().screenWidthDp / 180) : 1);
         adapter.show(rows, albums, sortedByTitle(groups));
+        selection.retainVisible();
         boolean list = open != null;
         back.setVisibility(list ? View.VISIBLE : View.GONE);
         add.setVisibility(groups && tab == LISTS
@@ -360,6 +398,8 @@ final class LibraryController {
             openList = row.listId;
             render();
             grid.setSelection(0);
+        } else if (selection.isActive()) {
+            selection.toggle(row.track.id);
         } else if (playback.isCurrent(row.track)) {
             openPlayer.run();
         } else {
@@ -370,10 +410,61 @@ final class LibraryController {
     private void showMenu(View anchor, LibraryAdapter.Row row) {
         MusicStore.Playlist list = store.playlist(row.listId);
         if (row.track != null) {
-            actions.showMenu(anchor, row.track, list);
+            actions.showMenu(anchor, row.track, list,
+                    () -> selection.toggle(row.track.id));
         } else if (list != null) {
             actions.showListMenu(anchor, list);
         }
+    }
+
+    /** As escolhidas, pela ordem do ecra. */
+    private List<Track> selected() {
+        List<Track> tracks = new ArrayList<>();
+        for (Track track : shown) {
+            if (selection.contains(track.id)) tracks.add(track);
+        }
+        return tracks;
+    }
+
+    private List<BottomNavController.Action> selectionActions() {
+        List<BottomNavController.Action> found = new ArrayList<>();
+        boolean files = false;
+        for (Track track : selected()) files |= !track.isOnline();
+        if (files) {
+            found.add(new BottomNavController.Action(
+                    R.string.nav_selection_delete, R.string.menu_delete,
+                    R.drawable.ic_delete, R.color.error,
+                    () -> actions.confirmDelete(selected(),
+                            selection::exit)));
+        }
+        if (store.playlist(openList) != null) {
+            found.add(new BottomNavController.Action(
+                    R.string.nav_selection_take_out,
+                    R.string.music_remove_from_list,
+                    R.drawable.ic_remove, R.color.nav_unselected, () -> {
+                        List<Track> tracks = selected();
+                        selection.exit();
+                        store.remove(openList, tracks);
+                    }));
+        }
+        found.add(new BottomNavController.Action(
+                R.string.nav_selection_share, R.string.menu_share,
+                R.drawable.ic_share, R.color.nav_unselected, () -> {
+                    actions.share(selected());
+                    selection.exit();
+                }));
+        found.add(new BottomNavController.Action(
+                R.string.nav_selection_list, R.string.music_add_to_list,
+                R.drawable.ic_add, R.color.nav_unselected,
+                () -> actions.addToList(selected(), selection::exit)));
+        found.add(new BottomNavController.Action(
+                R.string.nav_selection_play, R.string.menu_play,
+                R.drawable.ic_play, R.color.nav_selected, () -> {
+                    List<Track> tracks = selected();
+                    selection.exit();
+                    playback.play(tracks, 0);
+                }));
+        return found;
     }
 
     private void showSort(View anchor) {

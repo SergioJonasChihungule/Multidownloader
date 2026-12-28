@@ -17,6 +17,24 @@ public final class BottomNavController {
         void onNavClicked(int index);
     }
 
+    /** Funcao de um lugar da barra durante uma selecao. */
+    public static final class Action {
+        final int label;
+        final int description;
+        final int icon;
+        final int color;
+        final Runnable run;
+
+        public Action(int label, int description, int icon, int color,
+                      Runnable run) {
+            this.label = label;
+            this.description = description;
+            this.icon = icon;
+            this.color = color;
+            this.run = run;
+        }
+    }
+
     private final Activity activity;
     private final Host host;
     private LinearLayout bottomNav;
@@ -25,7 +43,8 @@ public final class BottomNavController {
     // Modo selecao: a barra inferior troca os separadores
     // pelas funcoes; sair da selecao restaura a navegacao.
     private boolean selectionActive;
-    // Dono da barra de selecao: 1=Recentes, 2=Cofre. Restaurar
+    // Dono da barra de selecao: 1=Recentes, 2=Cofre,
+    // 3=Musica/Video. Restaurar
     // so pelo dono (trancar o Cofre nao mata a selecao dos
     // Recentes e vice-versa).
     private int selectionOwner;
@@ -187,6 +206,42 @@ public final class BottomNavController {
             navItems[i].setCompoundDrawables(null, icon, null, null);
         }
         if (bottomNav != null) bottomNav.bringToFront();
+    }
+
+    /** Barra inferior em modo selecao da Musica e do Video, com um
+     *  lugar por acao (no maximo 5). */
+    public void showActions(java.util.List<Action> actions) {
+        if (navItems == null) return;
+        selectionActive = true;
+        selectionOwner = 3;
+        for (int i = 0; i < navItems.length; i++) {
+            // Pela ordem do ecra, que nao e a dos separadores.
+            TextView item = (TextView) bottomNav.getChildAt(i);
+            boolean used = i < actions.size();
+            item.setVisibility(used ? View.VISIBLE : View.GONE);
+            if (!used) continue;
+            Action action = actions.get(i);
+            int color = activity.getColor(action.color);
+            item.setText(action.label);
+            item.setContentDescription(
+                    activity.getString(action.description));
+            item.setOnClickListener(v -> action.run.run());
+            item.setTextColor(color);
+            item.setTypeface(Typeface.DEFAULT);
+            item.setTextSize(14);
+            android.graphics.drawable.Drawable icon =
+                    activity.getDrawable(action.icon).mutate();
+            icon.setTint(color);
+            icon.setBounds(0, 0, dp(22), dp(22));
+            item.setCompoundDrawablePadding(dp(2));
+            item.setCompoundDrawables(null, icon, null, null);
+        }
+        bottomNav.bringToFront();
+    }
+
+    public void restoreActions() {
+        if (selectionOwner != 3) return;
+        restoreSelectionNav();
     }
 
     /** Sair da selecao: separadores e cliques normais de volta,

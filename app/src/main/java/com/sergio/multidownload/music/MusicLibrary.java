@@ -33,9 +33,9 @@ import java.util.function.Function;
 /** Musicas do telemovel: as do indice do Android mais as da
  *  pasta da app que ele ainda nao tenha visto. */
 public final class MusicLibrary {
-    public static final int SORT_TITLE = 0;
-    public static final int SORT_ARTIST = 1;
-    public static final int SORT_ADDED = 2;
+    public static final int SORT_ADDED = 0;
+    public static final int SORT_TITLE = 1;
+    public static final int SORT_ARTIST = 2;
     public static final int SORT_DURATION = 3;
 
     private static final ExecutorService POOL =

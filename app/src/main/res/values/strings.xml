@@ -154,6 +154,9 @@
     <string name="nav_selection_delete">Eliminar</string>
     <string name="nav_selection_remove">Remover</string>
     <string name="nav_selection_share">Partilhar</string>
+    <string name="nav_selection_play">Tocar</string>
+    <string name="nav_selection_list">Lista</string>
+    <string name="nav_selection_take_out">Retirar</string>
     <string name="nav_selection_lock">Trancar</string>
     <string name="recents_selected_count">%1$d selecionado(s)</string>
     <string name="recents_delete_selected_title">Eliminar selecionados?</string>
@@ -172,6 +175,9 @@
     <string name="vault_pin_for_share">PIN do Cofre para partilhar</string>
     <string name="vault_share_pin_message">Confirma o PIN para partilhar os itens selecionados.</string>
     <string name="vault_share_failed">Não consegui partilhar. Continua no Cofre.</string>
+    <string name="selection_start">Selecionar</string>
+    <string name="selection_close">Sair da seleção</string>
+    <string name="share_too_many">São demasiados ficheiros para partilhar de uma vez. Escolhe menos.</string>
     <string name="recents_select_all">Selecionar tudo</string>
     <string name="recents_deselect_all">Desmarcar tudo</string>
     <string name="vault_create_failed">Não consegui criar o PIN do Cofre. Confirma o acesso ao armazenamento e tenta outra vez.</string>

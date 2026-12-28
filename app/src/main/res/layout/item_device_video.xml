@@ -10,6 +10,15 @@
     android:paddingTop="6dp"
     android:paddingBottom="6dp">
 
+    <CheckBox
+        android:id="@+id/device_video_check"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:clickable="false"
+        android:focusable="false"
+        android:gravity="center"
+        android:visibility="gone" />
+
     <FrameLayout
         android:layout_width="132dp"
         android:layout_height="wrap_content"

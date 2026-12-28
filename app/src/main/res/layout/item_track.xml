@@ -8,6 +8,15 @@
     android:orientation="horizontal"
     android:paddingStart="4dp">
 
+    <CheckBox
+        android:id="@+id/track_check"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:clickable="false"
+        android:focusable="false"
+        android:gravity="center"
+        android:visibility="gone" />
+
     <ImageView
         android:id="@+id/track_cover"
         android:layout_width="48dp"

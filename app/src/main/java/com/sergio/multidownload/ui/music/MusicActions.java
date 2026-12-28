@@ -1,9 +1,7 @@
 package com.sergio.multidownload.ui.music;
 
 import android.app.AlertDialog;
-import android.content.ClipData;
 import android.content.ContentUris;
-import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.MediaStore;
@@ -21,14 +19,18 @@ import com.sergio.multidownload.R;
 import com.sergio.multidownload.download.engine.StoragePaths;
 import com.sergio.multidownload.music.MusicStore;
 import com.sergio.multidownload.music.Track;
+import com.sergio.multidownload.ui.DeviceFiles;
 import com.sergio.multidownload.ui.MainActivity;
 import com.sergio.multidownload.ui.status.StatusFileProvider;
 import com.sergio.multidownload.utils.FormatUtils;
 import com.sergio.multidownload.utils.Quiet;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /** O que se pode fazer a uma musica (menu ⋮) e as listas. */
@@ -41,6 +43,7 @@ public final class MusicActions {
     private static final int SHARE = 6;
     private static final int DETAILS = 7;
     private static final int DELETE = 8;
+    private static final int SELECT = 9;
 
     private final MainActivity activity;
     private final MusicPlayback playback;
@@ -57,9 +60,10 @@ public final class MusicActions {
 
     /** list: lista do utilizador onde a musica esta, ou null. */
     public void showMenu(View anchor, Track track,
-                         MusicStore.Playlist list) {
+                         MusicStore.Playlist list, Runnable onSelect) {
         PopupMenu popup = new PopupMenu(activity, anchor);
         Menu menu = popup.getMenu();
+        menu.add(0, SELECT, 0, R.string.selection_start);
         menu.add(0, NEXT, 0, R.string.music_play_next);
         menu.add(0, ENQUEUE, 0, R.string.music_enqueue);
         menu.add(0, ADD, 0, R.string.music_add_to_list);
@@ -71,7 +75,9 @@ public final class MusicActions {
         }
         addFileItems(menu, track);
         popup.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == NEXT) {
+            if (item.getItemId() == SELECT) {
+                onSelect.run();
+            } else if (item.getItemId() == NEXT) {
                 playback.playNext(track);
                 activity.toast(activity.getString(
                         R.string.music_will_play_next));
@@ -82,7 +88,8 @@ public final class MusicActions {
             } else if (item.getItemId() == FAVOURITE) {
                 store.toggleFavourite(track);
             } else if (item.getItemId() == TAKE_OUT) {
-                store.remove(list.id, track);
+                store.remove(list.id,
+                        Collections.singletonList(track));
             } else {
                 onFileItem(item.getItemId(), track);
             }
@@ -109,13 +116,13 @@ public final class MusicActions {
 
     boolean onFileItem(int id, Track track) {
         if (id == ADD) {
-            addToList(Collections.singletonList(track));
+            addToList(Collections.singletonList(track), () -> { });
         } else if (id == SHARE) {
-            share(track);
+            share(Collections.singletonList(track));
         } else if (id == DETAILS) {
             showDetails(track);
         } else if (id == DELETE) {
-            confirmDelete(track);
+            confirmDelete(Collections.singletonList(track), () -> { });
         } else {
             return false;
         }
@@ -124,7 +131,8 @@ public final class MusicActions {
 
     // --------------------------------------------------- listas
 
-    public void addToList(List<Track> tracks) {
+    /** done: so quando ficam mesmo na lista. */
+    void addToList(List<Track> tracks, Runnable done) {
         List<MusicStore.Playlist> lists = store.playlists();
         String[] names = new String[lists.size() + 1];
         names[0] = "+ " + activity.getString(R.string.music_new_list);
@@ -135,9 +143,10 @@ public final class MusicActions {
                 .setTitle(R.string.music_add_to_list)
                 .setItems(names, (d, which) -> {
                     if (which == 0) {
-                        createList(tracks);
+                        createList(tracks, done);
                     } else {
                         addTo(lists.get(which - 1), tracks);
+                        done.run();
                     }
                 })
                 .setNegativeButton(R.string.cancel, null)
@@ -145,18 +154,25 @@ public final class MusicActions {
     }
 
     public void createList(List<Track> tracks) {
+        createList(tracks, () -> { });
+    }
+
+    private void createList(List<Track> tracks, Runnable done) {
         askName(R.string.music_new_list, R.string.music_list_create,
                 "", name -> {
                     MusicStore.Playlist list = store.create(name);
                     if (!tracks.isEmpty()) addTo(list, tracks);
+                    done.run();
                 });
     }
 
     private void addTo(MusicStore.Playlist list, List<Track> tracks) {
         int added = store.add(list.id, tracks);
-        activity.toast(activity.getString(added > 0
-                ? R.string.music_added_to
-                : R.string.music_already_in, list.name));
+        activity.toast(added == 0 ? activity.getString(
+                R.string.music_already_in, list.name)
+                : activity.getResources().getQuantityString(
+                        R.plurals.music_added_to, added, added,
+                        list.name));
     }
 
     public void showListMenu(View anchor, MusicStore.Playlist list) {
@@ -214,24 +230,19 @@ public final class MusicActions {
 
     // ------------------------------------------------- ficheiro
 
-    private void share(Track track) {
-        Intent send = new Intent(Intent.ACTION_SEND);
-        if (track.isOnline()) {
-            send.setType("text/plain");
-            send.putExtra(Intent.EXTRA_TEXT, track.pageUrl());
-        } else {
-            Uri uri = shareUri(track);
-            if (uri == null) {
-                activity.toast(activity.getString(
-                        R.string.recents_file_missing));
-                return;
-            }
-            send.setType("audio/*");
-            send.putExtra(Intent.EXTRA_STREAM, uri);
-            send.setClipData(ClipData.newRawUri("", uri));
-            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    void share(List<Track> tracks) {
+        List<String> links = new ArrayList<>();
+        for (Track track : tracks) {
+            if (track.isOnline()) links.add(track.pageUrl());
         }
-        activity.startActivity(Intent.createChooser(send, null));
+        DeviceFiles.share(activity, "audio/*", () -> {
+            List<Uri> uris = new ArrayList<>();
+            for (Track track : tracks) {
+                Uri uri = track.isOnline() ? null : shareUri(track);
+                if (uri != null) uris.add(uri);
+            }
+            return uris;
+        }, String.join("\n", links));
     }
 
     private Uri shareUri(Track track) {
@@ -272,30 +283,29 @@ public final class MusicActions {
                 .show();
     }
 
-    private void confirmDelete(Track track) {
-        AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle(R.string.music_delete)
-                .setMessage(activity.getString(
-                        R.string.music_delete_message, track.title))
-                .setPositiveButton(R.string.menu_delete,
-                        (d, w) -> delete(track))
-                .setNegativeButton(R.string.cancel, null)
-                .show();
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setTextColor(activity.getColor(R.color.error));
-    }
-
-    private void delete(Track track) {
-        File file = new File(track.id);
-        if (file.exists() && !file.delete()) {
-            activity.toast(activity.getString(R.string.delete_failed));
-            return;
+    /** As da internet nao tem ficheiro e ficam de fora. */
+    void confirmDelete(List<Track> chosen, Runnable done) {
+        Map<String, Track> files = new LinkedHashMap<>();
+        for (Track track : chosen) {
+            if (!track.isOnline()) files.put(track.id, track);
         }
-        StoragePaths.scanAsync(activity, file, null);
-        playback.removeAll(track);
-        store.forget(track);
-        activity.toast(activity.getString(R.string.music_deleted));
-        onDeleted.run();
+        int count = files.size();
+        String message = count == 1 ? activity.getString(
+                R.string.music_delete_message,
+                files.values().iterator().next().title)
+                : activity.getResources().getQuantityString(
+                        R.plurals.music_delete_many, count, count);
+        DeviceFiles.confirmDelete(activity, R.string.music_delete,
+                message, new ArrayList<>(files.keySet()), gone -> {
+                    files.keySet().retainAll(gone);
+                    playback.removeAll(files.values());
+                    store.forget(files.values());
+                    activity.toast(activity.getResources()
+                            .getQuantityString(R.plurals.music_deleted,
+                                    files.size(), files.size()));
+                    done.run();
+                    onDeleted.run();
+                });
     }
 
     String artistOf(Track track) {
