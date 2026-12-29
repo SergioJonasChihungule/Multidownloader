@@ -15,22 +15,29 @@ public final class VideoText {
      *  «1,2 M de visualizações»; negativo = desconhecido. */
     public static String views(long count) {
         if (count < 0) return "";
+        if (Lang.isEnglish()) {
+            return shortCount(count) + (count == 1 ? " view" : " views");
+        }
         if (count == 1) return "1 visualização";
         return shortCount(count) + (count >= 1_000_000 ? " de" : "")
                 + " visualizações";
     }
 
     public static String watching(long count) {
-        return count < 0 ? "" : shortCount(count) + " a ver";
+        return count < 0 ? "" : shortCount(count)
+                + Lang.pick(" a ver", " watching");
     }
 
     static String shortCount(long count) {
         if (count < 1_000) return String.valueOf(count);
-        if (count < 1_000_000) return scaled(count, 1_000) + " mil";
+        if (count < 1_000_000) return scaled(count, 1_000)
+                    + Lang.pick(" mil", "K");
         if (count < 1_000_000_000) {
-            return scaled(count, 1_000_000) + " M";
+            return scaled(count, 1_000_000)
+                    + Lang.pick(" M", "M");
         }
-        return scaled(count, 1_000_000_000) + " mil M";
+        return scaled(count, 1_000_000_000)
+                + Lang.pick(" mil M", "B");
     }
 
     // Uma casa decimal so abaixo de 10, sempre por defeito:
@@ -40,8 +47,8 @@ public final class VideoText {
         if (tenths >= 100 || tenths % 10 == 0) {
             return String.valueOf(tenths / 10);
         }
-        return String.format(Locale.ROOT, "%d,%d",
-                tenths / 10, tenths % 10);
+        return Lang.decimal(String.format(Locale.ROOT, "%d.%d",
+                tenths / 10, tenths % 10));
     }
 
     /** «há 3 anos». A data da pesquisa e aproximada («3 years
@@ -51,21 +58,21 @@ public final class VideoText {
         if (timestamp <= 0) return "";
         long seconds = Math.max(0, now - timestamp);
         long minutes = Math.round(seconds / 60.0);
-        if (minutes < 1) return "agora mesmo";
-        if (minutes < 60) return ago(minutes, "minuto", "minutos");
+        if (minutes < 1) return Lang.pick("agora mesmo", "just now");
+        if (minutes < 60) return ago(minutes, "minuto", "minutos", "minute");
         long hours = Math.round(seconds / 3600.0);
-        if (hours < 24) return ago(hours, "hora", "horas");
+        if (hours < 24) return ago(hours, "hora", "horas", "hour");
         long days = Math.round(seconds / 86400.0);
-        if (days < 7) return ago(days, "dia", "dias");
+        if (days < 7) return ago(days, "dia", "dias", "day");
         Period period = Period.between(date(timestamp),
                 date(now).plusDays(1));
         if (period.getYears() > 0) {
-            return ago(period.getYears(), "ano", "anos");
+            return ago(period.getYears(), "ano", "anos", "year");
         }
         if (period.getMonths() > 0) {
-            return ago(period.getMonths(), "mês", "meses");
+            return ago(period.getMonths(), "mês", "meses", "month");
         }
-        return ago(days / 7, "semana", "semanas");
+        return ago(days / 7, "semana", "semanas", "week");
     }
 
     private static LocalDate date(long timestamp) {
@@ -73,7 +80,12 @@ public final class VideoText {
                 .atZone(ZoneOffset.UTC).toLocalDate();
     }
 
-    private static String ago(long count, String one, String many) {
+    private static String ago(long count, String one, String many,
+                              String english) {
+        if (Lang.isEnglish()) {
+            return count + " " + english + (count == 1 ? "" : "s")
+                    + " ago";
+        }
         return "há " + count + " " + (count == 1 ? one : many);
     }
 
@@ -99,17 +111,22 @@ public final class VideoText {
     public static String buttonLabel(String status, int progress) {
         if (status == null || status.startsWith("Falhou")
                 || status.startsWith("Cancelado")) return null;
-        if (status.startsWith("Guardado")) return "Guardado";
+        if (status.startsWith("Guardado")) return Lang.show("Guardado");
         String percent = progress > 0 ? " " + progress + "%" : "";
         if (ProgressUtils.isWaitingNetwork(status)) {
-            return "Aguardando ligação" + percent;
+            return Lang.pick("Aguardando ligação",
+                    "Waiting") + percent;
         }
-        if (status.startsWith("Pausado")) return "Pausado" + percent;
+        if (status.startsWith("Pausado")) {
+            return Lang.show("Pausado") + percent;
+        }
         if (status.startsWith("A descarregar")) {
-            return "A descarregar" + percent;
+            return Lang.show("A descarregar") + percent;
         }
         if (status.startsWith("A guardar")
-                || status.startsWith("A converter")) return "A guardar";
-        return "A preparar";
+                || status.startsWith("A converter")) {
+            return Lang.show("A guardar");
+        }
+        return Lang.show("A preparar");
     }
 }

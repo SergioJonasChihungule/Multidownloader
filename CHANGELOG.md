@@ -7,6 +7,13 @@
   artista, o álbum e a capa. «Ouvir e baixar» procura logo essa música no
   separador Online. A gravação não sai do telemóvel: só segue uma impressão
   digital do som. Precisa de Internet e da autorização do microfone.
+- **A app também em inglês.** Segue o idioma do telemóvel (português, ou
+  inglês em todos os outros idiomas) e escolhe-se nas Definições. Muda tudo:
+  ecrãs, avisos, notificações, erros e os downloads que já estavam nos
+  Recentes. Com a app em inglês, as legendas procuram-se primeiro em inglês.
+- **Definições** novas, na roda dentada do Início: idioma, tema (claro,
+  escuro ou igual ao telemóvel), formato e qualidade preferidos, descarregar
+  só por Wi-Fi, legendas nos vídeos, letras das músicas, permissões e versão.
 - **Reprodutor do telemóvel**: ao abrir um áudio ou um vídeo no gestor de
   ficheiros, no WhatsApp ou noutra app, o MultiDownloader aparece em «Abrir
   com» e pode ficar como predefinido. O áudio toca no reprodutor de música e

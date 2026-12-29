@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Os textos que nao vem daqui seguem isto (utils/Lang). -->
+    <bool name="english">true</bool>
+</resources>

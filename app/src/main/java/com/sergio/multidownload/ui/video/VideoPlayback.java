@@ -20,6 +20,7 @@ import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.PlayerMessage;
 
+import com.sergio.multidownload.utils.Lang;
 import com.sergio.multidownload.download.engine.StoragePaths;
 import com.sergio.multidownload.utils.CallFocus;
 import com.sergio.multidownload.utils.Quiet;
@@ -381,7 +382,7 @@ final class VideoPlayback {
         List<String> parts = new ArrayList<>();
         if (format.language != null
                 && !C.LANGUAGE_UNDETERMINED.equals(format.language)) {
-            Locale pt = Locale.forLanguageTag("pt-PT");
+            Locale pt = Lang.locale();
             String name = Locale.forLanguageTag(format.language)
                     .getDisplayLanguage(pt);
             if (!name.isEmpty()) {

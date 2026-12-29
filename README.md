@@ -6,6 +6,12 @@ navegador interno para usar a sessão do utilizador.
 
 ## O que faz
 
+- Em português e em inglês. Os textos em inglês estão em `res/values` e os
+  portugueses em `res/values-pt`: um texto novo entra nos dois. O estado de
+  cada download grava-se em português e traduz-se só ao mostrar
+  (`utils/Lang` e `utils/StoredText`).
+- **Definições** na roda dentada do Início: idioma, tema, formato e
+  qualidade preferidos, só por Wi-Fi, legendas, letras e permissões.
 - Pesquisa vídeos do YouTube no ecrã **Início** e mostra-os numa lista ao
   estilo do YouTube, cada um com o botão **Descarregar**.
 - **Identificar música** (no Início e no separador Música): ouve um trecho

@@ -174,7 +174,8 @@ public final class RecentsActions {
         }
         intent.setClipData(clip);
         activity.startActivity(
-                Intent.createChooser(intent, "Partilhar"));
+                Intent.createChooser(intent,
+                        activity.getString(R.string.menu_share)));
     }
 
     public void lockSelected() {
@@ -244,13 +245,15 @@ public final class RecentsActions {
     public void shareRecent(org.json.JSONObject item) {
         android.net.Uri uri = host.recentUri(item);
         if (uri == null) {
-            host.toast("Ficheiro não encontrado no telemóvel.");
+            host.toast(activity.getString(
+                    R.string.recents_file_missing));
             return;
         }
         Intent intent = new Intent(Intent.ACTION_SEND);
         intent.setType(host.recentMime(item));
         intent.putExtra(Intent.EXTRA_STREAM, uri);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        activity.startActivity(Intent.createChooser(intent, "Partilhar"));
+        activity.startActivity(Intent.createChooser(intent,
+                        activity.getString(R.string.menu_share)));
     }
 }

@@ -30,6 +30,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.sergio.multidownload.R;
+import com.sergio.multidownload.utils.Lang;
 import com.sergio.multidownload.download.engine.YtDlpService;
 import com.sergio.multidownload.music.MusicService;
 import com.sergio.multidownload.music.Track;
@@ -207,6 +208,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Lang.update(this);
         // Arranque fora do Cofre: captura permitida desde o
         // primeiro frame (nunca herdar FLAG_SECURE).
         applyScreenshotPolicy(false);
@@ -568,6 +570,9 @@ public class MainActivity extends Activity {
                 v -> identify.open());
         // FAB só no navegador, quando há vídeo detetado.
         fab.setOnClickListener(v -> browser.downloadDetected());
+        findViewById(R.id.settings_button).setOnClickListener(v ->
+                startActivity(new Intent(this,
+                        SettingsActivity.class)));
         // Status Saver dentro do ecra Mais (plataformas).
         findViewById(R.id.status_entry).setOnClickListener(v -> {
             applyScreenshotPolicy(false);

@@ -153,7 +153,8 @@ public final class MusicRowBinder {
             circle.setPercent(-1);
             // Tocar no circulo cancela o download deste item.
             circle.setClickable(true);
-            circle.setContentDescription("Cancelar download");
+            circle.setContentDescription(activity.getString(
+                    R.string.music_cancel_download));
             circle.setOnClickListener(cv -> {
                 org.json.JSONArray list =
                         com.sergio.multidownload.data.DownloadStore

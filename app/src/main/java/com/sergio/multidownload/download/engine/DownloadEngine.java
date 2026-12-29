@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.engine;
 
+import com.sergio.multidownload.R;
 import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.facebook.FacebookFallback;
 import com.sergio.multidownload.download.subtitle.VideoSubtitles;
@@ -447,11 +448,14 @@ public final class DownloadEngine {
             }
             DownloadLog.phaseLog(job, "guardado");
             s.notifications.notifyDone(job, audioOnly ? "Áudio guardado" : "Vídeo guardado",
-                    savedName + " (" + size + ") em "
-                            + (audioOnly ? StoragePaths.AUDIO_LABEL
-                                    : StoragePaths.VIDEO_LABEL) + "."
-                            + (lyricsFolder != null
-                                    ? " Letra .lrc em " + lyricsFolder + "."
+                    s.getString(R.string.notification_saved_in,
+                            savedName, size,
+                            audioOnly ? StoragePaths.AUDIO_LABEL
+                                    : StoragePaths.VIDEO_LABEL)
+                            + (lyricsFolder != null ? " "
+                                    + s.getString(R.string
+                                            .notification_lyrics_in,
+                                            lyricsFolder)
                                     : "")
                             + subtitles.summary());
         } catch (DownloadCancelledException e) {

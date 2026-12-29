@@ -6,6 +6,7 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import com.sergio.multidownload.utils.Lang;
 import com.sergio.multidownload.R;
 import com.sergio.multidownload.data.DownloadStore;
 
@@ -233,7 +234,7 @@ public final class RecentsRenderer {
                                     item.optString("detail", ""),
                                     item.optBoolean("audio"),
                                     item.optLong("duration", 0)));
-                    statusView.setText(lines[0]);
+                    statusView.setText(Lang.show(lines[0]));
                     host.bindPauseButton(card, item.optLong("id"), status);
                     ProgressBar bar = card.findViewById(R.id.item_progress);
                     bar.setIndeterminate(status.startsWith("A preparar")
@@ -243,7 +244,7 @@ public final class RecentsRenderer {
                             Math.min(100, item.optInt("progress", 0))));
                     String detail = lines[1];
                     TextView detailView = card.findViewById(R.id.item_detail);
-                    detailView.setText(detail);
+                    detailView.setText(Lang.show(detail));
                     detailView.setVisibility(
                             detail.isEmpty() ? View.GONE : View.VISIBLE);
                     cardContents.put(item.optLong("id"),

@@ -1,5 +1,7 @@
 package com.sergio.multidownload.ui;
 
+import com.sergio.multidownload.R;
+import com.sergio.multidownload.utils.Lang;
 import com.sergio.multidownload.download.fetch.VideoLinks;
 import com.sergio.multidownload.ui.download.DownloadOptionsDialog;
 import com.sergio.multidownload.ui.download.NotVideoDialog;
@@ -23,6 +25,7 @@ public class ShareActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Lang.update(this);
         String shared = null;
         Intent intent = getIntent();
         if (intent != null && Intent.ACTION_SEND.equals(intent.getAction())) {
@@ -30,7 +33,7 @@ public class ShareActivity extends Activity {
         }
         String url = extractUrl(shared);
         if (url == null) {
-            Toast.makeText(this, "Não encontrei um link válido.",
+            Toast.makeText(this, R.string.share_no_link,
                     Toast.LENGTH_LONG).show();
             finish();
             return;

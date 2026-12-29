@@ -176,11 +176,11 @@ public final class IdentifyController {
     }
 
     private void showSong(Song song) {
-        microphone.setVisibility(View.GONE);
-        pulse.setVisibility(View.GONE);
-        cover.setVisibility(View.VISIBLE);
+        pulse.setVisibility(View.INVISIBLE);
         cover.setImageDrawable(null);
         if (!song.cover.isEmpty()) {
+            microphone.setVisibility(View.GONE);
+            cover.setVisibility(View.VISIBLE);
             ThumbLoader.load(cover, song.cover, null, 480);
         }
         title.setText(song.title);

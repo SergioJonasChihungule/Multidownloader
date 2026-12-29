@@ -140,7 +140,8 @@ public final class ProgressUtils {
     public static String pausedText(DownloadJob job) {
         int pct = percent(job);
         if (pct < 0) pct = job.lastPercent;
-        return (job.waitingNetwork ? WAITING_NETWORK : "Pausado")
+        return (job.waitingNetwork ? WAITING_NETWORK
+                        + (job.waitingWifi ? " Wi-Fi" : "") : "Pausado")
                 + (pct > 0 ? "... " + pct + "%"
                         : job.waitingNetwork ? "..." : "")
                 + progressBytesText(job);

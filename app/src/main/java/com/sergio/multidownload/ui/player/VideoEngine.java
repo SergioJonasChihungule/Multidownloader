@@ -16,6 +16,7 @@ import android.widget.ImageButton;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
+import com.sergio.multidownload.utils.Lang;
 import com.sergio.multidownload.R;
 import com.sergio.multidownload.utils.CallWatch;
 
@@ -769,7 +770,7 @@ public final class VideoEngine {
                 SPEEDS[speedIndex]);
         value = value.replaceAll("0+$", "").replaceAll("\\.$", "");
         return activity.getString(R.string.vault_player_speed_value,
-                value.replace('.', ','));
+                Lang.decimal(value));
     }
 
     public void updateSpeedLabel() {

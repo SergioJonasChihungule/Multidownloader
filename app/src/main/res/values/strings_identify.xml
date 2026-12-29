@@ -1,24 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="identify_open">Identificar música</string>
-    <string name="identify_listening">A ouvir…</string>
-    <string name="identify_listening_detail">Aproxima o telemóvel da música.</string>
-    <string name="identify_search">Ouvir e baixar</string>
-    <string name="identify_again">Identificar outra</string>
-    <string name="identify_retry">Tentar outra vez</string>
-    <string name="identify_close">Fechar</string>
-    <string name="identify_not_found">Não reconheci esta música</string>
-    <string name="identify_not_found_detail">Tenta mais perto do som, com menos ruído ou noutra parte da música.</string>
-    <string name="identify_silence">Não ouvi nenhum som</string>
-    <string name="identify_silence_detail">Vê se a música está a tocar e se o microfone não está bloqueado.</string>
-    <string name="identify_microphone">Microfone indisponível</string>
-    <string name="identify_microphone_detail">Pode estar a ser usado por outra app ou por uma chamada.</string>
-    <string name="identify_network">Sem ligação ao serviço</string>
-    <string name="identify_network_detail">Verifica a Internet e tenta outra vez.</string>
-    <string name="identify_busy">Demasiados pedidos</string>
-    <string name="identify_busy_detail">Espera um pouco antes de tentar outra vez.</string>
-    <string name="identify_permission">Preciso do microfone</string>
-    <string name="identify_permission_detail">Só para ouvir a música. A gravação não sai do telemóvel.</string>
-    <string name="identify_allow">Permitir</string>
-    <string name="identify_settings">Abrir definições</string>
+    <string name="identify_open">Identify song</string>
+    <string name="identify_listening">Listening…</string>
+    <string name="identify_listening_detail">Hold your phone close to the music.</string>
+    <string name="identify_search">Play and download</string>
+    <string name="identify_again">Identify another</string>
+    <string name="identify_retry">Try again</string>
+    <string name="identify_close">Close</string>
+    <string name="identify_not_found">I didn\'t recognise this song</string>
+    <string name="identify_not_found_detail">Try closer to the sound, with less noise or during another part of the song.</string>
+    <string name="identify_silence">I didn\'t hear anything</string>
+    <string name="identify_silence_detail">Check that the music is playing and that the microphone isn\'t blocked.</string>
+    <string name="identify_microphone">Microphone unavailable</string>
+    <string name="identify_microphone_detail">Another app or a call may be using it.</string>
+    <string name="identify_network">Can\'t reach the service</string>
+    <string name="identify_network_detail">Check your Internet connection and try again.</string>
+    <string name="identify_busy">Too many requests</string>
+    <string name="identify_busy_detail">Wait a little before trying again.</string>
+    <string name="identify_permission">I need the microphone</string>
+    <string name="identify_permission_detail">Only to hear the music. The recording never leaves your phone.</string>
+    <string name="identify_allow">Allow</string>
+    <string name="identify_settings">Open settings</string>
+    <string name="settings_microphone">Microphone (identify songs)</string>
 </resources>

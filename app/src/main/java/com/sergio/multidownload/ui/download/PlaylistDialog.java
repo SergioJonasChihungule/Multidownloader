@@ -1,5 +1,6 @@
 package com.sergio.multidownload.ui.download;
 
+import com.sergio.multidownload.data.AppSettings;
 import com.sergio.multidownload.download.engine.DownloadStarter;
 import com.sergio.multidownload.download.fetch.PlaylistLinks;
 import com.sergio.multidownload.download.fetch.VideoLister;
@@ -38,7 +39,6 @@ import java.util.Set;
 public final class PlaylistDialog {
     // Pela ordem da lista; 0 e so audio.
     private static final int[] HEIGHTS = {1080, 720, 480, 360, 0, 0};
-    private static final int DEFAULT_FORMAT = 1;
     private static final int MP3_FORMAT = 4;
 
     private final Activity activity;
@@ -122,6 +122,21 @@ public final class PlaylistDialog {
                 });
     }
 
+    /** O formato e a qualidade das Definicoes. */
+    private int preferredFormat() {
+        AppSettings settings = new AppSettings(activity);
+        if (settings.format() == AppSettings.FORMAT_MP3) {
+            return MP3_FORMAT;
+        }
+        if (settings.format() == AppSettings.FORMAT_M4A) {
+            return MP3_FORMAT + 1;
+        }
+        for (int i = 0; i < MP3_FORMAT; i++) {
+            if (HEIGHTS[i] == settings.quality()) return i;
+        }
+        return 1;
+    }
+
     private void bindFormats() {
         List<String> labels = new ArrayList<>();
         for (int i = 0; i < MP3_FORMAT; i++) {
@@ -136,7 +151,7 @@ public final class PlaylistDialog {
         formats.setDropDownViewResource(
                 R.layout.spinner_dropdown_item);
         format.setAdapter(formats);
-        format.setSelection(DEFAULT_FORMAT);
+        format.setSelection(preferredFormat());
     }
 
     private void open(String url) {

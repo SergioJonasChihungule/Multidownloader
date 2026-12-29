@@ -1,5 +1,6 @@
 package com.sergio.multidownload.lyrics;
 
+import com.sergio.multidownload.data.AppSettings;
 import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.engine.StoragePaths;
 
@@ -17,6 +18,11 @@ public final class LyricsManager {
 
     public LyricsManager(Context context) {
         this.context = context;
+    }
+
+    /** Definicoes: guardar a letra ao lado de cada musica. */
+    private boolean enabled() {
+        return new AppSettings(context).lyrics();
     }
 
     // Legendas para o .lrc, sem pedir faixas traduzidas: "pt.*,en.*"
@@ -39,6 +45,7 @@ public final class LyricsManager {
     public boolean fetchLyrics(String url, File dir, String sourceName,
                                 File cookieFile, String processSuffix,
                                 File infoFile) {
+        if (!enabled()) return false;
         if (infoFile != null && infoFile.isFile()
                 && infoFile.length() > 0) {
             if (fetchLyricsFrom(url, dir, sourceName, cookieFile,
@@ -235,6 +242,7 @@ public final class LyricsManager {
 
     public void fetchLrclib(File dir, String title, String artist,
                             String track, long duration) {
+        if (!enabled()) return;
         LrclibClient.fetchLrclib(dir, title, artist, track, duration);
     }
 

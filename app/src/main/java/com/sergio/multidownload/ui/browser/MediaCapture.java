@@ -101,8 +101,8 @@ public final class MediaCapture {
         int count;
         synchronized (capturedMedia) { count = capturedMedia.size(); }
         if (statusText != null && count > 0) {
-            statusText.setText("Vídeo detetado nesta página. "
-                    + "Prime o botão amarelo para guardar no telemóvel.");
+            statusText.setText(activity.getString(
+                    R.string.browser_detected));
         }
     }
 
@@ -261,25 +261,23 @@ public final class MediaCapture {
                 String cookies = android.webkit.CookieManager
                         .getInstance().getCookie(videoUrl);
                 Runnable after = () -> statusText.setText(
-                        "A descarregar em segundo plano "
-                                + "Acompanha nas notificações e em Recentes.");
+                        activity.getString(
+                                R.string.browser_background));
                 host.showDownloadOptions(videoUrl, cookies, after);
                 return;
             }
             if (!host.ensureStorageAccess(() -> { })) return;
             if (candidates.isEmpty()) {
-                statusText.setText(PlayingVideoResolver
+                statusText.setText(activity.getString(PlayingVideoResolver
                         .isHomeOrFeed(currentUrl)
-                        ? "Abre o vídeo que queres guardar e "
-                                + "prime outra vez o botão amarelo."
-                        : "Ainda não detetei nenhum vídeo. "
-                                + "Põe o vídeo a tocar durante uns "
-                                + "segundos e tenta outra vez.");
+                        ? R.string.browser_open_video
+                        : R.string.browser_none_yet));
                 return;
             }
             // A app só deteta; o processamento vai para segundo plano e
             // avisa por notificação, como o Sérgio sugeriu.
-            statusText.setText("A enviar para a área de transferências...");
+            statusText.setText(activity.getString(
+                    R.string.browser_sending));
             String pageUrl = host.pageUrl();
             String title = host.webView() == null ? null : host.webView().getTitle();
             executor.execute(() -> {
@@ -296,10 +294,10 @@ public final class MediaCapture {
                     // Gestor de transferências do Android: aparece na lista
                     // de Transferências, com progresso, pausa e cancelar.
                     DownloadReceiver.enqueue(activity, ranked, cleanTitle, pageUrl);
-                    statusText.setText("Na área de transferências "
-                            + "Podes fechar a app; acompanha o progresso nas "
-                            + "notificações/Transferências.");
-                    host.setStatus("Download na área de transferências do telemóvel.");
+                    statusText.setText(activity.getString(
+                            R.string.browser_sent));
+                    host.setStatus(activity.getString(
+                            R.string.browser_sent_short));
                     host.toast(activity.getString(R.string.download_starting));
                 });
             });

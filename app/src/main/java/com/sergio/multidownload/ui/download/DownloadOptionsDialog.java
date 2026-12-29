@@ -1,5 +1,6 @@
 package com.sergio.multidownload.ui.download;
 
+import com.sergio.multidownload.data.AppSettings;
 import com.sergio.multidownload.ui.clip.ClipParams;
 
 import com.sergio.multidownload.ui.clip.ClipController;
@@ -64,7 +65,13 @@ public final class DownloadOptionsDialog {
                     new android.graphics.drawable.ColorDrawable(
                             android.graphics.Color.TRANSPARENT));
         }
-        DownloadChoice choice = new DownloadChoice();
+        AppSettings settings = new AppSettings(activity);
+        DownloadChoice choice =
+                new DownloadChoice(settings.quality());
+        choice.videoSelected = settings.format()
+                == AppSettings.FORMAT_VIDEO;
+        choice.audioMp3 = settings.format()
+                != AppSettings.FORMAT_M4A;
         if (initialClip != null) {
             choice.videoSelected = !initialClip.audioMp3;
             choice.audioMp3 = true;
@@ -181,20 +188,18 @@ public final class DownloadOptionsDialog {
         audioAdapter.setDropDownViewResource(
                 R.layout.spinner_dropdown_item);
         audioSpinner.setAdapter(audioAdapter);
-        audioSpinner.setSelection(0);
+        audioSpinner.setSelection(choice.audioMp3 ? 0 : 1);
         audioSpinner.setOnItemSelectedListener(
                 new AdapterView.OnItemSelectedListener() {
                     @Override
                     public void onItemSelected(AdapterView<?> parent,
                             View item, int position, long id) {
                         boolean mp3 = position == 0;
-                        if (mp3 != choice.audioMp3) {
-                            choiceTouched[0] = true;
-                        }
+                        // A primeira chamada vem do proprio spinner.
+                        boolean mp3Changed = mp3 != choice.audioMp3;
+                        if (mp3Changed) choiceTouched[0] = true;
                         choice.audioMp3 = mp3;
-                        if (position != 0 || !choice.videoSelected) {
-                            choice.videoSelected = false;
-                        }
+                        if (mp3Changed) choice.videoSelected = false;
                         refreshSelection.run();
                         refreshSizes.run();
                     }

@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.engine;
 
+import com.sergio.multidownload.data.AppSettings;
 import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.utils.FileUtils;
 
@@ -69,8 +70,10 @@ public class DownloadReceiver extends BroadcastReceiver {
         String pageUrl = prefs.getString("queue_page", null);
         if (index >= candidates.size()) {
             String detail = prefs.getString("queue_last_error", "");
-            notify(context, "Não consegui guardar o vídeo",
-                    "Todas as versões falharam. Último erro: " + detail);
+            notify(context, context.getString(
+                    R.string.notification_not_saved),
+                    context.getString(
+                            R.string.notification_all_failed, detail));
             return;
         }
         String url = candidates.get(index);
@@ -86,6 +89,10 @@ public class DownloadReceiver extends BroadcastReceiver {
         request.setNotificationVisibility(
                 DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
         request.setAllowedOverMetered(true);
+        if (new AppSettings(context).wifiOnly()) {
+            request.setAllowedNetworkTypes(
+                    DownloadManager.Request.NETWORK_WIFI);
+        }
         request.setAllowedOverRoaming(true);
         // Temporario em MultiDownloader/.private/temp (fora dos
         // dados internos); o destino final continua
@@ -213,9 +220,10 @@ public class DownloadReceiver extends BroadcastReceiver {
                     Quiet.note(ignored);
                 }
                 manager.remove(finishedId);
-                notify(context, "Não consegui guardar o vídeo",
-                        "Abre a app e deixa-a aceder aos ficheiros "
-                                + "do telemóvel para o poder guardar.");
+                notify(context, context.getString(
+                    R.string.notification_not_saved),
+                        context.getString(
+                                R.string.notification_needs_access));
                 prefs.edit().remove("queue_candidates").apply();
                 return;
             }
@@ -225,8 +233,10 @@ public class DownloadReceiver extends BroadcastReceiver {
             addHistory(context, savedName + " ("
                     + FormatUtils.formatSize(downloadedBytes > 0
                             ? downloadedBytes : totalBytes) + ")");
-            notify(context, "Vídeo guardado",
-                    savedName + " — em " + StoragePaths.VIDEO_LABEL);
+            notify(context, context.getString(
+                    R.string.notification_video_saved),
+                    context.getString(R.string.notification_file_in,
+                            savedName, StoragePaths.VIDEO_LABEL));
             prefs.edit().remove("queue_candidates").apply();
         } else {
             // O gestor pode aceitar o pedido e recusar depois o
@@ -298,7 +308,8 @@ public class DownloadReceiver extends BroadcastReceiver {
                 context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(new NotificationChannel(
-                    "downloads", "Downloads de vídeo",
+                    "downloads", context.getString(
+                            R.string.notification_video_channel),
                     NotificationManager.IMPORTANCE_DEFAULT));
         }
         Intent openApp = new Intent(context, MainActivity.class);

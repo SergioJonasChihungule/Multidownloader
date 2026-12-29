@@ -14,7 +14,7 @@ final class DownloadChoice {
     boolean audioMp3 = true;
     boolean sizesComplete;
     int maxQuality;
-    int selectedQuality = 720;
+    int selectedQuality;
     long mp3Bytes;
     long m4aBytes;
 
@@ -27,11 +27,16 @@ final class DownloadChoice {
     private final List<Integer> qualities = new ArrayList<>();
     private final Map<Integer, Long> videoBytes = new HashMap<>();
 
-    DownloadChoice() {
-        // Provisorio ate os formatos chegarem: 720p e a
-        // preferencia; um original mais baixo descarrega na
+    private final int preferred;
+
+    /** preferred: qualidade das Definicoes (720p por omissao). */
+    DownloadChoice(int preferred) {
+        this.preferred = preferred;
+        selectedQuality = preferred;
+        // Provisorio ate os formatos chegarem: fica a
+        // preferida; um original mais baixo descarrega na
         // altura real pelo maxHeight.
-        qualities.add(720);
+        qualities.add(preferred);
     }
 
     List<Integer> qualities() {
@@ -112,14 +117,14 @@ final class DownloadChoice {
     }
 
     private int preferredQuality() {
-        // Mais proxima de 720p, empate para a maior: com
+        // Mais proxima da preferida, empate para a maior: com
         // opcoes [1080, 360] (hd/sd do Facebook sem DASH) a
         // regra antiga «maior <= 720» escolhia o sd 360p
         // por omissao em vez do hd.
         int best = qualities.get(0);
         for (int quality : qualities) {
-            int diff = Math.abs(quality - 720);
-            int bestDiff = Math.abs(best - 720);
+            int diff = Math.abs(quality - preferred);
+            int bestDiff = Math.abs(best - preferred);
             if (diff < bestDiff
                     || (diff == bestDiff && quality > best)) {
                 best = quality;

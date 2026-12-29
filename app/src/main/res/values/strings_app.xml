@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_channel">Transfers</string>
+    <string name="notification_video_channel">Video downloads</string>
+    <string name="notification_downloads_paused">Downloads paused</string>
+    <string name="notification_downloads_preparing">Preparing downloads</string>
+    <string name="notification_saved_in">%1$s (%2$s) in %3$s.</string>
+    <string name="notification_file_in">%1$s — in %2$s</string>
+    <string name="notification_lyrics_in">.lrc lyrics in %1$s.</string>
+    <string name="notification_subtitles">With subtitles.</string>
+    <string name="notification_subtitles_in">Subtitles in %1$s.</string>
+    <string name="notification_not_saved">Couldn\'t save the video</string>
+    <string name="notification_all_failed">All versions failed. Last error: %1$s</string>
+    <string name="notification_needs_access">Open the app and let it access the files on your phone so it can save the video.</string>
+    <string name="notification_video_saved">Video saved</string>
+    <string name="menu_prioritize">Prioritise</string>
+    <string name="menu_retry">Retry</string>
+    <string name="recents_prioritized">It will be the next one to start.</string>
+    <string name="recents_no_link">No link to retry.</string>
+    <string name="recents_removed">Entry removed.</string>
+    <string name="browser_facebook_retry">Trying another Facebook route...</string>
+    <string name="browser_choose">Choose a platform.</string>
+    <string name="browser_opening">Opening %1$s... If asked, sign in, play the video and then press the yellow button.</string>
+    <string name="browser_detected">Video detected on this page. Press the yellow button to save it to your phone.</string>
+    <string name="browser_background">Downloading in the background. Follow it in the notifications and in Recents.</string>
+    <string name="browser_open_video">Open the video you want to save and press the yellow button again.</string>
+    <string name="browser_none_yet">I haven\'t detected any video yet. Play the video for a few seconds and try again.</string>
+    <string name="browser_sending">Sending to the phone\'s downloads...</string>
+    <string name="browser_sent">In the phone\'s downloads. You can close the app; follow the progress in the notifications/Downloads.</string>
+    <string name="browser_sent_short">Download sent to the phone\'s downloads.</string>
+    <string name="home_link_received">Link received. Press the yellow button when you\'re ready.</string>
+    <string name="home_link_pasted">Link pasted: %1$s</string>
+    <string name="home_open_gallery">Open the Gallery and look for the MultiDownloader album.</string>
+    <string name="home_paste_first">First paste a valid link (http or https).</string>
+    <string name="home_checking">Checking the %1$s link...</string>
+    <string name="home_downloading">Downloading: %1$s</string>
+    <string name="home_saved_in">Saved in MultiDownloader/vídeo: %1$s</string>
+    <string name="home_saved">Video saved.</string>
+    <string name="home_direct_failed">The direct download didn\'t work for this link. I opened it in the app\'s browser: sign in if asked, play the video and press the yellow button.</string>
+    <string name="home_no_downloads">There are no downloads in this app yet.</string>
+    <string name="home_wifi_only">You\'re on mobile data, and Settings only allow downloads over Wi-Fi.</string>
+    <string name="share_no_link">I didn\'t find a valid link.</string>
+    <string name="music_cancel_download">Cancel download</string>
+    <string name="music_type_name">Type the name of the song.</string>
+
+    <!-- Settings. -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_general">General</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">Automatic (phone language)</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_downloads">Downloads</string>
+    <string name="settings_format">Preferred format</string>
+    <string name="settings_format_detail">%1$s. You can change it for each download.</string>
+    <string name="settings_quality">Video quality</string>
+    <string name="settings_quality_value">%1$dp or the closest one</string>
+    <string name="settings_wifi_only">Download over Wi-Fi only</string>
+    <string name="settings_wifi_only_detail">On mobile data, downloads wait for Wi-Fi.</string>
+    <string name="settings_subtitles">Subtitles in videos</string>
+    <string name="settings_subtitles_detail">In English if available, otherwise in the original language.</string>
+    <string name="settings_lyrics">Song lyrics</string>
+    <string name="settings_lyrics_detail">Saves the lyrics (.lrc) next to each song.</string>
+    <string name="settings_permissions">Permissions</string>
+    <string name="settings_files">File access</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_allowed">Allowed</string>
+    <string name="settings_not_allowed">Not allowed. Tap to allow.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_source">Source code</string>
+    <string name="settings_open_failed">Couldn\'t open this screen.</string>
+    <string-array name="settings_themes">
+        <item>Same as the phone</item>
+        <item>Light</item>
+        <item>Dark</item>
+    </string-array>
+    <string-array name="settings_formats">
+        <item>Video</item>
+        <item>MP3 audio</item>
+        <item>M4A audio</item>
+    </string-array>
+</resources>

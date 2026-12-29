@@ -1,5 +1,8 @@
 package com.sergio.multidownload.download.subtitle;
 
+import com.sergio.multidownload.data.AppSettings;
+import com.sergio.multidownload.R;
+import com.sergio.multidownload.utils.Lang;
 import com.sergio.multidownload.download.engine.DownloadCancelledException;
 import com.sergio.multidownload.download.engine.Ffmpeg;
 import com.sergio.multidownload.download.engine.StoragePaths;
@@ -51,6 +54,7 @@ public final class VideoSubtitles {
     /** Comeca a procurar, uma vez so. */
     public synchronized void start() {
         if (thread != null || job.audioOnly || job.facebookLiveClip
+                || !new AppSettings(s).subtitles()
                 || LiveInfo.isLive(job.url)) {
             return;
         }
@@ -89,7 +93,8 @@ public final class VideoSubtitles {
             Files.write(info.toPath(), video.toString()
                     .getBytes(StandardCharsets.UTF_8));
         }
-        List<String> tracks = SubtitlePicker.rank(video);
+        List<String> tracks = SubtitlePicker.rank(video,
+                Lang.pick("pt", "en"));
         unavailable = tracks.isEmpty();
         for (int i = 0; i < Math.min(ATTEMPTS, tracks.size()); i++) {
             if (stopped()) return;
@@ -300,8 +305,9 @@ public final class VideoSubtitles {
     public String summary() {
         if (!included) return "";
         String name = Locale.forLanguageTag(language)
-                .getDisplayLanguage(Locale.forLanguageTag("pt-PT"));
-        return name.isEmpty() ? " Com legendas."
-                : " Legendas em " + name + ".";
+                .getDisplayLanguage(Lang.locale());
+        return " " + (name.isEmpty()
+                ? s.getString(R.string.notification_subtitles)
+                : s.getString(R.string.notification_subtitles_in, name));
     }
 }
