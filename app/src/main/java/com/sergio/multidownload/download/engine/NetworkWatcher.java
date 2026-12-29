@@ -48,7 +48,9 @@ public final class NetworkWatcher {
     private HandlerThread thread;
     private Handler handler;
     private long retryMs = FIRST_RETRY_MS;
-    private final AppSettings settings;
+    // So em start(): o servico cria este objecto antes de o Android
+    // lhe dar o contexto, e ler preferencias ai fechava a app.
+    private AppSettings settings;
     // As preferencias so guardam uma referencia fraca.
     private final SharedPreferences.OnSharedPreferenceChangeListener
             wifiOnlyChanged = (prefs, key) -> {
@@ -61,10 +63,10 @@ public final class NetworkWatcher {
 
     public NetworkWatcher(YtDlpService s) {
         this.s = s;
-        settings = new AppSettings(s);
     }
 
     public void start() {
+        settings = new AppSettings(s);
         thread = new HandlerThread("rede-downloads");
         thread.start();
         handler = new Handler(thread.getLooper());
