@@ -46,21 +46,21 @@ public final class CleanupActivity extends Activity {
     private static final long BROWSER_CLEAR_MS = 1500;
 
     /** Pela ordem de Kind. */
-    private static final int[] NAMES = {R.string.cleanup_trash,
-            R.string.cleanup_temporary, R.string.cleanup_installers,
-            R.string.cleanup_duplicates, R.string.cleanup_large};
-    private static final int[] HINTS = {R.string.cleanup_trash_hint,
-            R.string.cleanup_temporary_hint,
-            R.string.cleanup_installers_hint,
+    private static final int[] NAMES = {R.string.cleanup_duplicates,
+            R.string.cleanup_large, R.string.cleanup_trash,
+            R.string.cleanup_temporary, R.string.cleanup_installers};
+    private static final int[] HINTS = {
             R.string.cleanup_duplicates_hint,
-            R.string.cleanup_large_hint};
+            R.string.cleanup_large_hint, R.string.cleanup_trash_hint,
+            R.string.cleanup_temporary_hint,
+            R.string.cleanup_installers_hint};
 
-    private static final int[] ICONS = {R.drawable.ic_delete,
-            R.drawable.ic_timer, R.drawable.ic_download,
-            R.drawable.ic_copy, R.drawable.ic_file};
-    /** Circulos: vermelho, azul, verde, turquesa e roxo. */
-    private static final int[] COLORS = {0xFFC62828, 0xFF1565C0,
-            0xFF1E7A46, 0xFF00796B, 0xFF6A3FB5};
+    private static final int[] ICONS = {R.drawable.ic_copy,
+            R.drawable.ic_file, R.drawable.ic_delete,
+            R.drawable.ic_timer, R.drawable.ic_download};
+    /** Circulos: turquesa, roxo, vermelho, azul e verde. */
+    private static final int[] COLORS = {0xFF00796B, 0xFF6A3FB5,
+            0xFFC62828, 0xFF1565C0, 0xFF1E7A46};
 
     private final ExecutorService worker =
             Executors.newSingleThreadExecutor();
