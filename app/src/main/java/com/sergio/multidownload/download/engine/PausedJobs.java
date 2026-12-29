@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.engine;
 
+import com.sergio.multidownload.utils.Lang;
 import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.engine.DownloadNotifications;
 
@@ -269,7 +270,8 @@ public final class PausedJobs {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 manager.createNotificationChannel(
                         new NotificationChannel(DownloadNotifications.CHANNEL_ID,
-                                "Transferências",
+                                context.getString(
+                                        R.string.notification_channel),
                                 NotificationManager.IMPORTANCE_LOW));
             }
             org.json.JSONArray list = DownloadStore.read(context);
@@ -286,7 +288,8 @@ public final class PausedJobs {
                 if (title.isEmpty()) {
                     title = record.optString("title", "");
                 }
-                String text = record.optString("status", "Pausado")
+                String text = Lang.show(
+                        record.optString("status", "Pausado"))
                         + (canStartService ? "" : context.getString(
                                 R.string.paused_open_app_suffix));
                 Intent open = new Intent(context, MainActivity.class);
@@ -323,7 +326,8 @@ public final class PausedJobs {
                     resume.setAction("resume");
                     resume.putExtra("pause_id", id);
                     builder.addAction(new Notification.Action.Builder(
-                            android.R.drawable.ic_media_play, "Retomar",
+                            android.R.drawable.ic_media_play,
+                            context.getString(R.string.menu_resume),
                             android.app.PendingIntent.getForegroundService(
                                     context,
                                     300000 + (int) (id % 100000), resume,
@@ -338,7 +342,7 @@ public final class PausedJobs {
                     cancel.putExtra("cancel_id", id);
                     builder.addAction(new Notification.Action.Builder(
                             android.R.drawable.ic_menu_close_clear_cancel,
-                            "Cancelar",
+                            context.getString(R.string.cancel),
                             android.app.PendingIntent.getForegroundService(
                                     context, (int) (id % 100000), cancel,
                                     android.app.PendingIntent

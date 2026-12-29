@@ -8,7 +8,7 @@ public final class FormatUtils {
     // Velocidade com duas casas decimais, base decimal como os
     // tamanhos: «3,21 MB/s».
     public static String formatSpeed(double bytesPerSecond) {
-        java.util.Locale pt = java.util.Locale.forLanguageTag("pt-PT");
+        java.util.Locale pt = Lang.locale();
         if (bytesPerSecond >= 1000000000.0) {
             return String.format(pt, "%.2f GB/s",
                     bytesPerSecond / 1000000000.0);
@@ -44,7 +44,7 @@ public final class FormatUtils {
     // do Sergio, como a galeria): «766,00 KB», «7,45 MB»,
     // «96,76 MB» — nunca «0 MB» num ficheiro pequeno.
     public static String formatSize(long bytes) {
-        java.util.Locale pt = java.util.Locale.forLanguageTag("pt-PT");
+        java.util.Locale pt = Lang.locale();
         double mb = bytes / 1000000.0;
         if (mb < 1) {
             return String.format(pt, "%.2f KB", bytes / 1000.0);

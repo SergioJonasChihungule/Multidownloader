@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/** Que legendas do site acompanham o video: em portugues se as
- *  houver, senao as da lingua original. Nunca as que o YouTube
+/** Que legendas do site acompanham o video: na lingua da app se
+ *  as houver, senao as da lingua original. Nunca as que o YouTube
  *  traduz na hora: recusa-as quase sempre com HTTP 429. */
 final class SubtitlePicker {
     private SubtitlePicker() { }
@@ -27,19 +27,26 @@ final class SubtitlePicker {
     /** Faixas por ordem de preferencia, com o nome que o yt-dlp
      *  lhes da; vazia se o video nao tem legendas. */
     static List<String> rank(JSONObject info) {
+        return rank(info, "pt");
+    }
+
+    /** wanted: a lingua da app, «pt» ou «en». */
+    static List<String> rank(JSONObject info, String wanted) {
         List<String> manual = keys(info.optJSONObject("subtitles"));
         List<String> auto = keys(
                 info.optJSONObject("automatic_captions"));
         Set<String> found = new LinkedHashSet<>();
-        for (String exact : new String[]{"pt", "pt-pt", "pt-br"}) {
+        for (String exact : wanted.equals("en")
+                ? new String[]{"en", "en-gb", "en-us"}
+                : new String[]{"pt", "pt-pt", "pt-br"}) {
             for (String key : manual) {
                 if (key.replace('_', '-').equalsIgnoreCase(exact)) {
                     found.add(key);
                 }
             }
         }
-        addLanguage(found, manual, "pt");
-        addLanguage(found, auto, "pt");
+        addLanguage(found, manual, wanted);
+        addLanguage(found, auto, wanted);
         String original = info.isNull("language") ? ""
                 : info.optString("language", "");
         for (String key : auto) {

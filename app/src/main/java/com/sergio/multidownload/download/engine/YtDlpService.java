@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.engine;
 
+import com.sergio.multidownload.R;
 import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.clip.ClipParallelDownloader;
 
@@ -197,7 +198,7 @@ public class YtDlpService extends Service {
                 getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
-                    DownloadNotifications.CHANNEL_ID, "Transferências", NotificationManager.IMPORTANCE_LOW);
+                    DownloadNotifications.CHANNEL_ID, getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW);
             notificationManager.createNotificationChannel(channel);
         }
         network.start();

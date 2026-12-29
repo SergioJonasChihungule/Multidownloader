@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.engine;
 
+import com.sergio.multidownload.utils.Lang;
 import com.sergio.multidownload.download.engine.YtDlpService;
 
 import com.sergio.multidownload.R;
@@ -306,12 +307,13 @@ public final class DownloadNotifications {
                 ? new Notification.Builder(s, CHANNEL_ID)
                 : new Notification.Builder(s);
         String title = downloadId >= 0 ? YtDlpService.titles.get(downloadId) : null;
+        String shown = Lang.show(text);
         builder.setSmallIcon(android.R.drawable.stat_sys_download)
                 .setContentTitle(title != null && !title.isEmpty()
                         ? title : "MultiDownloader")
-                .setContentText(text)
+                .setContentText(shown)
                 .setStyle(new Notification.BigTextStyle()
-                        .bigText(text))
+                        .bigText(shown))
                 .setOngoing(true)
                 .setContentIntent(recentsIntent())
                 .setOnlyAlertOnce(true);
@@ -339,7 +341,8 @@ public final class DownloadNotifications {
                         pausable
                                 ? android.R.drawable.ic_media_pause
                                 : android.R.drawable.ic_media_play,
-                        pausable ? "Pausar" : "Retomar",
+                        s.getString(pausable ? R.string.menu_pause
+                                : R.string.menu_resume),
                         pauseIntent).build());
             }
             Intent cancel = new Intent(s, YtDlpService.class);
@@ -352,7 +355,7 @@ public final class DownloadNotifications {
                                     | android.app.PendingIntent.FLAG_IMMUTABLE);
             builder.addAction(new Notification.Action.Builder(
                     android.R.drawable.ic_menu_close_clear_cancel,
-                    "Cancelar", cancelIntent).build());
+                    s.getString(R.string.cancel), cancelIntent).build());
         }
         if (indeterminate) {
             builder.setProgress(0, 0, true);
@@ -489,12 +492,16 @@ public final class DownloadNotifications {
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                             ? new Notification.Builder(s, doneChannel())
                             : new Notification.Builder(s);
+            // O de um guardado ja vem no idioma da app e tem o nome
+            // do ficheiro, que nao se traduz.
+            String shown = title.endsWith(" guardado")
+                    ? text : Lang.show(text);
             builder.setSmallIcon(
                             android.R.drawable.stat_sys_download_done)
-                    .setContentTitle(title)
-                    .setContentText(text)
+                    .setContentTitle(Lang.show(title))
+                    .setContentText(shown)
                     .setStyle(new Notification.BigTextStyle()
-                            .bigText(text))
+                            .bigText(shown))
                     // Guardado abre o ficheiro no leitor
                     // interno; Falhou fica nos Recentes
                     // (Repetir no menu do cartao).
@@ -628,9 +635,9 @@ public final class DownloadNotifications {
                         : new Notification.Builder(s);
         builder.setSmallIcon(android.R.drawable.stat_sys_download)
                 .setContentTitle("MultiDownloader")
-                .setContentText(anyPaused
-                        ? "Downloads pausados"
-                        : "A preparar downloads")
+                .setContentText(s.getString(anyPaused
+                        ? R.string.notification_downloads_paused
+                        : R.string.notification_downloads_preparing))
                 .setOngoing(true)
                 .setProgress(0, 0, false)
                 .setOnlyAlertOnce(true)

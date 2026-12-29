@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_channel">Transferências</string>
+    <string name="notification_video_channel">Downloads de vídeo</string>
+    <string name="notification_downloads_paused">Downloads pausados</string>
+    <string name="notification_downloads_preparing">A preparar downloads</string>
+    <string name="notification_saved_in">%1$s (%2$s) em %3$s.</string>
+    <string name="notification_file_in">%1$s — em %2$s</string>
+    <string name="notification_lyrics_in">Letra .lrc em %1$s.</string>
+    <string name="notification_subtitles">Com legendas.</string>
+    <string name="notification_subtitles_in">Legendas em %1$s.</string>
+    <string name="notification_not_saved">Não consegui guardar o vídeo</string>
+    <string name="notification_all_failed">Todas as versões falharam. Último erro: %1$s</string>
+    <string name="notification_needs_access">Abre a app e deixa-a aceder aos ficheiros do telemóvel para o poder guardar.</string>
+    <string name="notification_video_saved">Vídeo guardado</string>
+    <string name="menu_prioritize">Priorizar</string>
+    <string name="menu_retry">Repetir</string>
+    <string name="recents_prioritized">Vai ser o próximo a preparar.</string>
+    <string name="recents_no_link">Sem link para repetir.</string>
+    <string name="recents_removed">Registo removido.</string>
+    <string name="browser_facebook_retry">A tentar outra rota do Facebook...</string>
+    <string name="browser_choose">Escolhe uma plataforma.</string>
+    <string name="browser_opening">A abrir %1$s... Se for pedido, inicia sessão, põe o vídeo a tocar e depois prime o botão amarelo.</string>
+    <string name="browser_detected">Vídeo detetado nesta página. Prime o botão amarelo para guardar no telemóvel.</string>
+    <string name="browser_background">A descarregar em segundo plano. Acompanha nas notificações e em Recentes.</string>
+    <string name="browser_open_video">Abre o vídeo que queres guardar e prime outra vez o botão amarelo.</string>
+    <string name="browser_none_yet">Ainda não detetei nenhum vídeo. Põe o vídeo a tocar durante uns segundos e tenta outra vez.</string>
+    <string name="browser_sending">A enviar para a área de transferências...</string>
+    <string name="browser_sent">Na área de transferências. Podes fechar a app; acompanha o progresso nas notificações/Transferências.</string>
+    <string name="browser_sent_short">Download na área de transferências do telemóvel.</string>
+    <string name="home_link_received">Link recebido. Prime o botão amarelo quando estiveres pronto.</string>
+    <string name="home_link_pasted">Link colado: %1$s</string>
+    <string name="home_open_gallery">Abre a Galeria e procura o álbum MultiDownloader.</string>
+    <string name="home_paste_first">Cola primeiro um link válido (http ou https).</string>
+    <string name="home_checking">A analisar o link de %1$s...</string>
+    <string name="home_downloading">A descarregar: %1$s</string>
+    <string name="home_saved_in">Guardado em MultiDownloader/vídeo: %1$s</string>
+    <string name="home_saved">Vídeo guardado.</string>
+    <string name="home_direct_failed">O download direto não resultou neste link. Abri-o no navegador da app: inicia sessão se for pedido, põe o vídeo a tocar e prime o botão amarelo.</string>
+    <string name="home_no_downloads">Ainda não há downloads nesta app.</string>
+    <string name="home_wifi_only">Estás a usar dados móveis e as Definições só deixam descarregar por Wi-Fi.</string>
+    <string name="share_no_link">Não encontrei um link válido.</string>
+    <string name="music_cancel_download">Cancelar download</string>
+    <string name="music_type_name">Escreve o nome da música.</string>
+
+    <!-- Definicoes. -->
+    <string name="settings_title">Definições</string>
+    <string name="settings_general">Geral</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_language_system">Automático (idioma do telemóvel)</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_downloads">Downloads</string>
+    <string name="settings_format">Formato preferido</string>
+    <string name="settings_format_detail">%1$s. Podes mudar em cada download.</string>
+    <string name="settings_quality">Qualidade do vídeo</string>
+    <string name="settings_quality_value">%1$dp ou a mais próxima</string>
+    <string name="settings_wifi_only">Descarregar só por Wi-Fi</string>
+    <string name="settings_wifi_only_detail">Com dados móveis, os downloads esperam pelo Wi-Fi.</string>
+    <string name="settings_subtitles">Legendas nos vídeos</string>
+    <string name="settings_subtitles_detail">Em português se houver, senão na língua original.</string>
+    <string name="settings_lyrics">Letras das músicas</string>
+    <string name="settings_lyrics_detail">Guarda a letra (.lrc) ao lado de cada música.</string>
+    <string name="settings_permissions">Permissões</string>
+    <string name="settings_files">Acesso aos ficheiros</string>
+    <string name="settings_notifications">Notificações</string>
+    <string name="settings_allowed">Permitido</string>
+    <string name="settings_not_allowed">Não permitido. Toca para permitir.</string>
+    <string name="settings_about">Sobre</string>
+    <string name="settings_version">Versão</string>
+    <string name="settings_source">Código-fonte</string>
+    <string name="settings_open_failed">Não consegui abrir este ecrã.</string>
+    <string-array name="settings_themes">
+        <item>Igual ao telemóvel</item>
+        <item>Claro</item>
+        <item>Escuro</item>
+    </string-array>
+    <string-array name="settings_formats">
+        <item>Vídeo</item>
+        <item>Áudio MP3</item>
+        <item>Áudio M4A</item>
+    </string-array>
+</resources>

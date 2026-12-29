@@ -59,4 +59,13 @@ public class SubtitlePickerTest {
         assertEquals("por", SubtitlePicker.iso3("pt"));
         assertEquals("und", SubtitlePicker.iso3("??"));
     }
+
+    @Test
+    public void englishFirstWhenTheAppIsInEnglish() throws Exception {
+        JSONObject info = new JSONObject("{\"subtitles\":{"
+                + "\"pt\":[{\"url\":\"a\"}],"
+                + "\"en\":[{\"url\":\"b\"}]}}");
+        assertEquals("en", SubtitlePicker.rank(info, "en").get(0));
+        assertEquals("pt", SubtitlePicker.rank(info, "pt").get(0));
+    }
 }

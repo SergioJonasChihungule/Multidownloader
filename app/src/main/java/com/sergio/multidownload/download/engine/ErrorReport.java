@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.engine;
 
+import com.sergio.multidownload.utils.Lang;
 import com.sergio.multidownload.data.DownloadStore;
 import com.sergio.multidownload.models.DownloadJob;
 import com.sergio.multidownload.services.CookieHelper;
@@ -41,18 +42,18 @@ public final class ErrorReport {
                             Exception last) {
         try {
             StringBuilder out = new StringBuilder();
-            line(out, "Rede", network(context));
-            line(out, "Sessão iniciada no site",
+            line(out, Lang.pick("Rede", "Network"), network(context));
+            line(out, Lang.pick("Sessão iniciada no site", "Signed in to the site"),
                     CookieHelper.sessionCookies(job.url) != null
-                            ? "sim" : "não");
+                            ? Lang.pick("sim", "yes") : Lang.pick("não", "no"));
             line(out, "yt-dlp",
                     YoutubeDL.getInstance().version(context));
-            line(out, "Etapas", job.phases());
+            line(out, Lang.pick("Etapas", "Steps"), job.phases());
             Exception first = job.firstError;
             if (first != null && first != last) {
-                error(out, "Primeiro erro", first, job.url);
+                error(out, Lang.pick("Primeiro erro", "First error"), first, job.url);
             }
-            error(out, "Erro final", last, job.url);
+            error(out, Lang.pick("Erro final", "Final error"), last, job.url);
             File file = file(context, job.downloadId);
             File dir = file.getParentFile();
             if (!dir.isDirectory()) dir.mkdirs();
@@ -69,17 +70,17 @@ public final class ErrorReport {
     public static String read(Context context, JSONObject item) {
         String url = item.optString("url");
         StringBuilder out =
-                new StringBuilder("MultiDownloader: erro de download\n");
+                new StringBuilder(Lang.pick("MultiDownloader: erro de download\n", "MultiDownloader: download error\n"));
         line(out, "App", appVersion(context));
-        line(out, "Telemóvel", Build.MANUFACTURER + " " + Build.MODEL
+        line(out, Lang.pick("Telemóvel", "Phone"), Build.MANUFACTURER + " " + Build.MODEL
                 + ", Android " + Build.VERSION.RELEASE);
-        line(out, "Quando", new SimpleDateFormat("dd/MM/yyyy HH:mm",
+        line(out, Lang.pick("Quando", "When"), new SimpleDateFormat("dd/MM/yyyy HH:mm",
                 Locale.ROOT).format(new Date(item.optLong(
                         "finished_at", item.optLong("time")))));
         line(out, "Link", ReportText.link(url));
-        line(out, "Pedido", request(item));
-        line(out, "Aviso", ReportText.error(
-                item.optString("detail"), url));
+        line(out, Lang.pick("Pedido", "Request"), request(item));
+        line(out, Lang.pick("Aviso", "Message"), ReportText.error(
+                Lang.show(item.optString("detail")), url));
         try {
             File file = file(context, item.optLong("id"));
             if (file.isFile()) {
@@ -94,11 +95,11 @@ public final class ErrorReport {
 
     private static String request(JSONObject item) {
         String format = item.optBoolean("audio")
-                ? item.optBoolean("mp3") ? "áudio MP3" : "áudio M4A"
-                : "vídeo " + item.optInt("height") + "p";
+                ? item.optBoolean("mp3") ? Lang.pick("áudio MP3", "MP3 audio") : Lang.pick("áudio M4A", "M4A audio")
+                : Lang.pick("vídeo ", "video ") + item.optInt("height") + "p";
         long start = item.optLong("clip_start");
         long end = item.optLong("clip_end");
-        return end <= start ? format : format + ", trecho "
+        return end <= start ? format : format + Lang.pick(", trecho ", ", clip ")
                 + FormatUtils.clipTimeLabel(start) + "–"
                 + FormatUtils.clipTimeLabel(end);
     }
@@ -114,7 +115,7 @@ public final class ErrorReport {
         StringBuilder text = new StringBuilder();
         Throwable cause = e;
         for (int depth = 0; cause != null && depth < 4; depth++) {
-            if (depth > 0) text.append("\ncausa: ");
+            if (depth > 0) text.append(Lang.pick("\ncausa: ", "\ncause: "));
             text.append(cause);
             cause = cause.getCause();
         }
@@ -141,14 +142,14 @@ public final class ErrorReport {
         NetworkCapabilities now = manager == null ? null
                 : manager.getNetworkCapabilities(
                         manager.getActiveNetwork());
-        if (now == null) return "sem ligação";
+        if (now == null) return Lang.pick("sem ligação", "no connection");
         String type = now.hasTransport(
                 NetworkCapabilities.TRANSPORT_WIFI) ? "Wi-Fi"
                 : now.hasTransport(
                         NetworkCapabilities.TRANSPORT_CELLULAR)
-                ? "dados móveis" : "outra";
+                ? Lang.pick("dados móveis", "mobile data") : Lang.pick("outra", "other");
         return now.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
-                ? type + " com VPN" : type;
+                ? type + Lang.pick(" com VPN", " with VPN") : type;
     }
 
     /** Relatorios de downloads que ja sairam dos Recentes. */

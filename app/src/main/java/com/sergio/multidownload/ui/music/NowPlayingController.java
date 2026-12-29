@@ -12,6 +12,7 @@ import android.widget.TextView;
 
 import androidx.media3.common.Player;
 
+import com.sergio.multidownload.utils.Lang;
 import com.sergio.multidownload.R;
 import com.sergio.multidownload.music.CoverColor;
 import com.sergio.multidownload.music.Covers;
@@ -468,9 +469,8 @@ final class NowPlayingController {
     }
 
     private static String speedLabel(float value) {
-        return String.format(Locale.ROOT, "%.2f", value)
-                .replaceAll("0+$", "").replaceAll("\\.$", "")
-                .replace('.', ',') + "×";
+        return Lang.decimal(String.format(Locale.ROOT, "%.2f", value)
+                .replaceAll("0+$", "").replaceAll("\\.$", "")) + "×";
     }
 
     private void showFade() {

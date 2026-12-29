@@ -1,91 +1,91 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="nav_videos">Vídeo</string>
-    <string name="video_screen_title">Vídeo</string>
+    <string name="nav_videos">Video</string>
+    <string name="video_screen_title">Video</string>
     <string-array name="video_tabs">
-        <item>Todos</item>
-        <item>Por acabar</item>
-        <item>Pastas</item>
+        <item>All</item>
+        <item>Unfinished</item>
+        <item>Folders</item>
     </string-array>
-    <string name="video_filter_hint">Procurar nos teus vídeos</string>
+    <string name="video_filter_hint">Search your videos</string>
     <plurals name="video_count">
-        <item quantity="one">%d vídeo</item>
-        <item quantity="other">%d vídeos</item>
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
     </plurals>
     <plurals name="video_folder_count">
-        <item quantity="one">%d pasta</item>
-        <item quantity="other">%d pastas</item>
+        <item quantity="one">%d folder</item>
+        <item quantity="other">%d folders</item>
     </plurals>
-    <string name="video_empty">Ainda não há vídeos no telemóvel.</string>
-    <string name="video_empty_unfinished">Os vídeos que deixares a meio aparecem aqui, para continuares onde ficaste.</string>
-    <string name="video_no_match">Nenhum vídeo com esse nome.</string>
-    <string name="video_no_access">Deixa a app aceder aos ficheiros para mostrar os vídeos do telemóvel.</string>
-    <string name="video_loading">A procurar vídeos…</string>
-    <string name="video_as_list">Ver em lista</string>
-    <string name="video_as_grid">Ver em grelha</string>
+    <string name="video_empty">There are no videos on the phone yet.</string>
+    <string name="video_empty_unfinished">Videos you leave halfway appear here, so you can pick up where you left off.</string>
+    <string name="video_no_match">No video with that name.</string>
+    <string name="video_no_access">Let the app access your files to show the videos on the phone.</string>
+    <string name="video_loading">Looking for videos…</string>
+    <string name="video_as_list">View as list</string>
+    <string name="video_as_grid">View as grid</string>
     <string-array name="video_sorts">
-        <item>Mais recentes</item>
-        <item>Título</item>
-        <item>Duração</item>
-        <item>Tamanho</item>
+        <item>Most recent</item>
+        <item>Title</item>
+        <item>Duration</item>
+        <item>Size</item>
     </string-array>
-    <string name="video_restart">Ver do início</string>
-    <string name="video_details">Detalhes</string>
-    <string name="video_details_text">Título: %1$s\n\nDuração: %2$s\nImagem: %3$s\nTamanho: %4$s\n\n%5$s</string>
-    <string name="video_delete">Eliminar do telemóvel</string>
-    <string name="video_delete_message">«%1$s» é apagado do telemóvel. Não dá para recuperar.</string>
+    <string name="video_restart">Play from the start</string>
+    <string name="video_details">Details</string>
+    <string name="video_details_text">Title: %1$s\n\nDuration: %2$s\nPicture: %3$s\nSize: %4$s\n\n%5$s</string>
+    <string name="video_delete">Delete from the phone</string>
+    <string name="video_delete_message">“%1$s” is deleted from the phone. This can\'t be undone.</string>
     <plurals name="video_delete_many">
-        <item quantity="one">%1$d vídeo é apagado do telemóvel. Não dá para recuperar.</item>
-        <item quantity="other">%1$d vídeos são apagados do telemóvel. Não dá para recuperar.</item>
+        <item quantity="one">%1$d video is deleted from the phone. This can\'t be undone.</item>
+        <item quantity="other">%1$d videos are deleted from the phone. This can\'t be undone.</item>
     </plurals>
 
-    <!-- Leitor. -->
-    <string name="video_options">Opções</string>
-    <string name="video_selected">Escolhido</string>
-    <string name="video_resumed">A continuar em %1$s</string>
-    <string name="video_hurry">2× enquanto premires</string>
+    <!-- Player. -->
+    <string name="video_options">Options</string>
+    <string name="video_selected">Selected</string>
+    <string name="video_resumed">Resuming at %1$s</string>
+    <string name="video_hurry">2× while you hold</string>
     <string name="video_skip_back">−%1$ds</string>
     <string name="video_skip_forward">+%1$ds</string>
-    <string name="video_step_back">Imagem anterior</string>
-    <string name="video_step_forward">Imagem seguinte</string>
-    <string name="video_track">Faixa %1$d</string>
-    <string name="video_subtitles">Legendas</string>
-    <string name="video_subtitles_off">Sem legendas</string>
-    <string name="video_subtitles_file">Escolher um ficheiro</string>
-    <string name="video_subtitles_none">Não há ficheiros de legendas (.srt, .vtt, .ass) no telemóvel.</string>
-    <string name="video_subtitles_size">Tamanho das legendas</string>
+    <string name="video_step_back">Previous frame</string>
+    <string name="video_step_forward">Next frame</string>
+    <string name="video_track">Track %1$d</string>
+    <string name="video_subtitles">Subtitles</string>
+    <string name="video_subtitles_off">No subtitles</string>
+    <string name="video_subtitles_file">Choose a file</string>
+    <string name="video_subtitles_none">There are no subtitle files (.srt, .vtt, .ass) on the phone.</string>
+    <string name="video_subtitles_size">Subtitle size</string>
     <string-array name="video_subtitle_sizes">
-        <item>Pequeno</item>
+        <item>Small</item>
         <item>Normal</item>
-        <item>Grande</item>
-        <item>Muito grande</item>
+        <item>Large</item>
+        <item>Very large</item>
     </string-array>
-    <string name="video_audio">Faixa de áudio</string>
-    <string name="video_audio_none">Sem som</string>
-    <string name="video_aspect">Ajuste da imagem</string>
+    <string name="video_audio">Audio track</string>
+    <string name="video_audio_none">No sound</string>
+    <string name="video_aspect">Picture fit</string>
     <string-array name="video_aspects">
-        <item>Ajustar ao ecrã</item>
-        <item>Preencher o ecrã</item>
-        <item>Esticar</item>
+        <item>Fit to screen</item>
+        <item>Fill the screen</item>
+        <item>Stretch</item>
     </string-array>
-    <string name="video_loop">Repetir um trecho</string>
-    <string name="video_loop_detail">Começa no sítio onde estás</string>
-    <string name="video_loop_from">Desde %1$s</string>
-    <string name="video_loop_mark_end">Desde %1$s · Marcar fim</string>
-    <string name="video_loop_mark_end_desc">Marcar aqui o fim do trecho a repetir</string>
-    <string name="video_loop_off">Deixar de repetir o trecho</string>
-    <string name="video_loop_short">O fim tem de ficar depois do início do trecho.</string>
-    <string name="video_timer_title">Parar o vídeo daqui a</string>
-    <string name="video_timer_off">Desligado</string>
-    <string name="video_timer_end">No fim deste vídeo</string>
+    <string name="video_loop">Repeat a section</string>
+    <string name="video_loop_detail">Starts where you are now</string>
+    <string name="video_loop_from">From %1$s</string>
+    <string name="video_loop_mark_end">From %1$s · Mark end</string>
+    <string name="video_loop_mark_end_desc">Mark the end of the section to repeat here</string>
+    <string name="video_loop_off">Stop repeating the section</string>
+    <string name="video_loop_short">The end must come after the start of the section.</string>
+    <string name="video_timer_title">Stop the video in</string>
+    <string name="video_timer_off">Off</string>
+    <string name="video_timer_end">At the end of this video</string>
     <string name="video_timer_minutes">%1$d min</string>
-    <string name="video_capture">Capturar imagem</string>
-    <string name="video_capture_detail">Guarda a imagem que está no ecrã</string>
-    <string name="video_captured">Imagem guardada em %1$s</string>
-    <string name="video_capture_failed">Não consegui guardar a imagem.</string>
-    <string name="video_outside">Aberto a partir de outra app</string>
-    <string name="video_listen">Ouvir só o som</string>
-    <string name="video_listen_detail">Continua com o ecrã desligado</string>
-    <string name="video_no_sound">Este telemóvel não consegue tocar o som deste vídeo.</string>
-    <string name="video_no_picture">Este telemóvel não consegue mostrar a imagem deste vídeo.</string>
+    <string name="video_capture">Capture frame</string>
+    <string name="video_capture_detail">Saves the picture on the screen</string>
+    <string name="video_captured">Image saved to %1$s</string>
+    <string name="video_capture_failed">Couldn\'t save the image.</string>
+    <string name="video_outside">Opened from another app</string>
+    <string name="video_listen">Listen to audio only</string>
+    <string name="video_listen_detail">Keeps playing with the screen off</string>
+    <string name="video_no_sound">This phone can\'t play the sound of this video.</string>
+    <string name="video_no_picture">This phone can\'t show the picture of this video.</string>
 </resources>

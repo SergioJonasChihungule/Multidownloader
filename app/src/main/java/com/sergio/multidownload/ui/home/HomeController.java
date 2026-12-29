@@ -11,6 +11,9 @@ import android.widget.EditText;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import com.sergio.multidownload.data.AppSettings;
+import com.sergio.multidownload.R;
+import com.sergio.multidownload.utils.Lang;
 import com.sergio.multidownload.data.DownloadHistory;
 import com.sergio.multidownload.data.DownloadStore;
 import com.sergio.multidownload.download.fetch.LinkResolver;
@@ -143,9 +146,9 @@ public final class HomeController {
                     if (at >= lastAt) { lastAt = at; last = it; }
                 }
                 String s = last == null ? "" : last.optString("status", "");
-                setStatus(s.startsWith("Falhou") ? "Falhou."
+                setStatus(Lang.show(s.startsWith("Falhou") ? "Falhou."
                         : s.startsWith("Cancelado") ? "Cancelado."
-                        : "Guardado");
+                        : "Guardado"));
             }
             return;
         }
@@ -158,8 +161,9 @@ public final class HomeController {
         progressBar.setVisibility(View.VISIBLE);
         progressBar.setIndeterminate(preparing || progress < 0);
         if (!preparing && progress >= 0) progressBar.setProgress(progress);
-        setStatus(!preparing && progress >= 0 && !status.contains("%")
-                ? status + " " + progress + "%" : status);
+        setStatus(Lang.show(!preparing && progress >= 0
+                && !status.contains("%")
+                ? status + " " + progress + "%" : status));
     }
 
     public void handleIntent(Intent intent) {
@@ -178,7 +182,7 @@ public final class HomeController {
         if (url != null) {
             host.onLinkReceived();
             linkInput.setText(url);
-            setStatus("Link recebido. Prime o botão amarelo quando estiveres pronto.");
+            setStatus(activity.getString(R.string.home_link_received));
         }
     }
 
@@ -187,7 +191,8 @@ public final class HomeController {
         host.onLinkReceived();
         linkInput.setText(url);
         linkInput.setSelection(linkInput.length());
-        setStatus("Link colado: " + LinkResolver.platformName(url));
+        setStatus(activity.getString(R.string.home_link_pasted,
+                LinkResolver.platformName(url)));
     }
 
     private void openVideos() {
@@ -196,7 +201,7 @@ public final class HomeController {
             intent.setDataAndType(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video/*");
             activity.startActivity(intent);
         } catch (Exception e) {
-            host.toast("Abre a Galeria e procura o álbum MultiDownloader.");
+            host.toast(activity.getString(R.string.home_open_gallery));
         }
     }
 
@@ -204,7 +209,7 @@ public final class HomeController {
         if (busy) return;
         String url = LinkResolver.extractUrl(linkInput.getText().toString());
         if (url == null) {
-            setStatus("Cola primeiro um link válido (http ou https).");
+            setStatus(activity.getString(R.string.home_paste_first));
             return;
         }
         if (VideoLinks.check(url) == VideoLinks.Kind.NOT_VIDEO) {
@@ -222,8 +227,18 @@ public final class HomeController {
         downloadButton.setEnabled(false);
         progressBar.setVisibility(View.VISIBLE);
         progressBar.setIndeterminate(true);
-        setStatus("A analisar o link de " + LinkResolver.platformName(url) + "...");
+        setStatus(activity.getString(R.string.home_checking,
+                LinkResolver.platformName(url)));
 
+        if (LinkResolver.isDirectMedia(url)
+                && AppSettings.isBlockedNow(activity)) {
+            // Estes descarregam-se logo aqui, fora da fila.
+            busy = false;
+            downloadButton.setEnabled(true);
+            progressBar.setVisibility(View.GONE);
+            setStatus(activity.getString(R.string.home_wifi_only));
+            return;
+        }
         if (!LinkResolver.isDirectMedia(url)) {
             // Páginas (YouTube, Facebook, Instagram, TikTok...): o yt-dlp
             // embutido resolve e descarrega em segundo plano.
@@ -235,7 +250,7 @@ public final class HomeController {
                     .getInstance().getCookie(url);
             // So «A descarregar» depois de confirmar no dialogo.
             host.showDownloadOptions(url, cookies,
-                    () -> setStatus("A descarregar..."));
+                    () -> setStatus(Lang.show("A descarregar...")));
             busy = false;
             downloadButton.setEnabled(true);
             progressBar.setVisibility(View.GONE);
@@ -259,20 +274,22 @@ public final class HomeController {
                 activity.runOnUiThread(() -> {
                     progressBar.setIndeterminate(false);
                     progressBar.setProgress(0);
-                    setStatus("A descarregar: " + video.title);
+                    setStatus(activity.getString(
+                            R.string.home_downloading, video.title));
                 });
                 String savedName = resolver.downloadToGallery(video);
                 history.add(savedName);
                 activity.runOnUiThread(() -> {
-                    setStatus("Guardado em MultiDownloader/vídeo: " + savedName);
-                    host.toast("Vídeo guardado.");
+                    setStatus(activity.getString(
+                            R.string.home_saved_in, savedName));
+                    host.toast(activity.getString(
+                            R.string.home_saved));
                     refreshHistory();
                 });
             } catch (Exception e) {
                 activity.runOnUiThread(() -> {
-                    setStatus("O download direto não resultou neste link. "
-                            + "Abri-o no navegador da app: inicia sessão se for "
-                            + "pedido, põe o vídeo a tocar e prime o botão amarelo.");
+                    setStatus(activity.getString(
+                            R.string.home_direct_failed));
                     host.openBrowser(url);
                 });
             } finally {
@@ -288,7 +305,7 @@ public final class HomeController {
     public void refreshHistory() {
         List<String> history = this.history.list();
         if (history.isEmpty()) {
-            historyText.setText("Ainda não há downloads nesta app.");
+            historyText.setText(activity.getString(R.string.home_no_downloads));
             return;
         }
         StringBuilder builder = new StringBuilder();

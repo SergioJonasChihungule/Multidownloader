@@ -73,10 +73,10 @@ public final class RecentsCardMenu {
         }
         if (!freshDone && !freshFailed
                 && !freshStatus.startsWith("Cancelado")) {
-            menu.getMenu().add(0, 5, 0, "Cancelar");
+            menu.getMenu().add(0, 5, 0, R.string.cancel);
         }
         if (freshStatus.startsWith("Pendente")) {
-            menu.getMenu().add(0, 7, 0, "Priorizar");
+            menu.getMenu().add(0, 7, 0, R.string.menu_prioritize);
             if (pendingCount(all) > 1) {
                 menu.getMenu().add(0, 11, 1,
                         R.string.menu_cancel_pending);
@@ -90,7 +90,7 @@ public final class RecentsCardMenu {
             menu.getMenu().add(0, 9, 0, R.string.menu_resume);
         }
         if (freshFailed || freshStatus.startsWith("Cancelado")) {
-            menu.getMenu().add(0, 6, 0, "Repetir");
+            menu.getMenu().add(0, 6, 0, R.string.menu_retry);
         }
         if (freshFailed) {
             menu.getMenu().add(0, 10, 1, R.string.menu_copy_error);
@@ -144,7 +144,8 @@ public final class RecentsCardMenu {
                 } else {
                     activity.startService(prioritize);
                 }
-                host.toast("Vai ser o próximo a preparar.");
+                host.toast(activity.getString(
+                        R.string.recents_prioritized));
                 host.invalidateAndRefresh();
             } else if (mi.getItemId() == 6) {
                 // Repetir volta a mostrar o dialogo de opcoes
@@ -154,7 +155,8 @@ public final class RecentsCardMenu {
                 // dialogo/recorte.
                 String retryUrl = freshItem.optString("url", "");
                 if (retryUrl.isEmpty()) {
-                    host.toast("Sem link para repetir.");
+                    host.toast(activity.getString(
+                            R.string.recents_no_link));
                     return true;
                 }
                 String retryCookies = com.sergio.multidownload
@@ -254,7 +256,8 @@ public final class RecentsCardMenu {
                     new java.io.File(thumbFile).delete();
                 }
                 host.refresh();
-                host.toast("Registo removido.");
+                host.toast(activity.getString(
+                        R.string.recents_removed));
             }
             return true;
         });

@@ -1,5 +1,6 @@
 package com.sergio.multidownload.ui.video;
 
+import com.sergio.multidownload.utils.Lang;
 import com.sergio.multidownload.R;
 import com.sergio.multidownload.ui.MainActivity;
 import com.sergio.multidownload.ui.player.PlayerFormat;
@@ -221,7 +222,7 @@ final class PlayerOptions {
         String value = String.format(Locale.ROOT, "%.2f", speed)
                 .replaceAll("0+$", "").replaceAll("\\.$", "");
         return activity.getString(R.string.vault_player_speed_value,
-                value.replace('.', ','));
+                Lang.decimal(value));
     }
 
     private void showAspect() {

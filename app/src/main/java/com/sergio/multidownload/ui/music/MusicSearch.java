@@ -1,5 +1,6 @@
 package com.sergio.multidownload.ui.music;
 
+import com.sergio.multidownload.R;
 import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.services.YtDlpRuntime;
 
@@ -88,7 +89,7 @@ public final class MusicSearch {
         }
         String query = input.getText().toString().trim();
         if (query.isEmpty()) {
-            host.toast("Escreve o nome da música.");
+            host.toast(activity.getString(R.string.music_type_name));
             return;
         }
         // Pesquisa nova mata a anterior ainda a correr: sem isto as
@@ -239,8 +240,7 @@ public final class MusicSearch {
                     hasMore = false;
                     if (host.cardsEmpty()) {
                         results.removeAllViews();
-                        status.setText("Não consegui pesquisar. "
-                                + "Verifica a ligação e tenta outra vez.");
+                        status.setText(R.string.video_search_failed);
                         status.setVisibility(View.VISIBLE);
                     }
                     // Com resultados já apresentados, ficam: um erro
@@ -316,7 +316,7 @@ public final class MusicSearch {
         count = end;
         if (host.cardsEmpty()) {
             hasMore = false;
-            status.setText("Sem resultados.");
+            status.setText(R.string.video_search_none);
             status.setVisibility(View.VISIBLE);
             return;
         }

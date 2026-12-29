@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.engine;
 
+import com.sergio.multidownload.data.AppSettings;
 import com.sergio.multidownload.data.DownloadStore;
 import com.sergio.multidownload.models.DownloadJob;
 import com.sergio.multidownload.utils.DownloadErrors;
@@ -8,6 +9,7 @@ import com.sergio.multidownload.utils.Quiet;
 import com.yausername.youtubedl_android.YoutubeDL;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -46,17 +48,28 @@ public final class NetworkWatcher {
     private HandlerThread thread;
     private Handler handler;
     private long retryMs = FIRST_RETRY_MS;
+    private final AppSettings settings;
+    // As preferencias so guardam uma referencia fraca.
+    private final SharedPreferences.OnSharedPreferenceChangeListener
+            wifiOnlyChanged = (prefs, key) -> {
+                if (!AppSettings.WIFI_ONLY.equals(key)) return;
+                handler.post(this::holdRunning);
+                checkNow();
+            };
     private final Runnable check = this::resumeIfOnline;
     private final Runnable holdAll = this::holdRunning;
 
     public NetworkWatcher(YtDlpService s) {
         this.s = s;
+        settings = new AppSettings(s);
     }
 
     public void start() {
         thread = new HandlerThread("rede-downloads");
         thread.start();
         handler = new Handler(thread.getLooper());
+        settings.prefs().registerOnSharedPreferenceChangeListener(
+                wifiOnlyChanged);
         manager = (ConnectivityManager)
                 s.getSystemService(Context.CONNECTIVITY_SERVICE);
         callback = new ConnectivityManager.NetworkCallback() {
@@ -67,6 +80,11 @@ public final class NetworkWatcher {
                 changes.incrementAndGet();
                 validated = false;
                 handler.removeCallbacks(holdAll);
+                // Do Wi-Fi para os dados moveis: com «So por Wi-Fi»
+                // os que estao a correr param.
+                if (settings.wifiOnly()) {
+                    handler.postDelayed(holdAll, LOSS_GRACE_MS);
+                }
                 checkNow();
             }
 
@@ -95,6 +113,8 @@ public final class NetworkWatcher {
     }
 
     public void stop() {
+        settings.prefs().unregisterOnSharedPreferenceChangeListener(
+                wifiOnlyChanged);
         if (callback != null) {
             manager.unregisterNetworkCallback(callback);
             callback = null;
@@ -114,7 +134,8 @@ public final class NetworkWatcher {
             NetworkCapabilities caps = active == null ? null
                     : manager.getNetworkCapabilities(active);
             return caps != null && caps.hasCapability(
-                    NetworkCapabilities.NET_CAPABILITY_INTERNET);
+                    NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    && !settings.blocks(caps);
         } catch (RuntimeException e) {
             Quiet.note(e);
             return true;
@@ -247,6 +268,7 @@ public final class NetworkWatcher {
                 return;
             }
             job.waitingNetwork = true;
+            job.waitingWifi = AppSettings.isBlockedNow(s);
             job.paused = true;
         }
         ProgressUtils.resetSpeed(job);

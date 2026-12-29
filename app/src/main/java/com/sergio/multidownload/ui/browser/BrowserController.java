@@ -1,5 +1,6 @@
 package com.sergio.multidownload.ui.browser;
 
+import com.sergio.multidownload.R;
 import com.sergio.multidownload.download.fetch.SizeFetcher;
 
 import com.sergio.multidownload.services.YtDlpRuntime;
@@ -422,8 +423,8 @@ public final class BrowserController {
                 String next = FacebookFallback.nextBrowserUrl(
                         failed, fbTriedHosts);
                 if (next != null) {
-                    status.setText("A tentar outra rota do "
-                            + "Facebook...");
+                    status.setText(activity.getString(
+                            R.string.browser_facebook_retry));
                     view.loadUrl(next);
                 }
             }
@@ -483,7 +484,7 @@ public final class BrowserController {
         addressBar.updateButton();
         restartWatcher();
         capture.clear();
-        status.setText("Escolhe uma plataforma.");
+        status.setText(activity.getString(R.string.browser_choose));
         if (fab != null) fab.setVisibility(View.GONE);
         if (bottomNav != null) bottomNav.bringToFront();
         host.selectNav(1);
@@ -556,9 +557,8 @@ public final class BrowserController {
         if (bottomNav != null) bottomNav.bringToFront();
         if (fab != null) fab.bringToFront();
         host.selectNav(1);
-        status.setText("A abrir " + LinkResolver.platformName(url)
-                + "... Se for pedido, inicia sessão, põe o vídeo a tocar "
-                + "e depois prime «Descarregar vídeo detetado».");
+        status.setText(activity.getString(R.string.browser_opening,
+                LinkResolver.platformName(url)));
         if (addressBar.input() != null) addressBar.setText(url);
         mediaPause.prepareNavigation(url);
         addressBar.updateButton();

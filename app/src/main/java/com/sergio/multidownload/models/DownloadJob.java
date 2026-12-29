@@ -55,6 +55,8 @@ public final class DownloadJob {
     // Pausado pela app por falta de Internet: retoma sozinho
     // quando ela volta (NetworkWatcher).
     public volatile boolean waitingNetwork;
+    // Ha dados moveis, mas so se descarrega por Wi-Fi.
+    public volatile boolean waitingWifi;
     // Pausado restaurado depois de reinicio/morte do
     // processo: registo + parciais existem, mas nao ha
     // thread viva. Retomar arranca uma thread nova sobre a

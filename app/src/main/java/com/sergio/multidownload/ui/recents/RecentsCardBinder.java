@@ -1,5 +1,6 @@
 package com.sergio.multidownload.ui.recents;
 
+import com.sergio.multidownload.utils.Lang;
 import com.sergio.multidownload.utils.FormatUtils;
 
 import android.app.Activity;
@@ -124,7 +125,7 @@ public final class RecentsCardBinder {
         long sizeBytes = item.optLong("size_bytes", 0);
         String size = sizeBytes > 0
                 ? FormatUtils.formatSize(sizeBytes)
-                : detail.split("·")[0].trim();
+                : Lang.show(detail.split("·")[0].trim());
         long duration = item.optLong("duration", 0);
         if (sizeBytes <= 0 || duration <= 0) host.probe(item);
         String name = item.optString("title", "");
@@ -149,7 +150,7 @@ public final class RecentsCardBinder {
                         item.optBoolean("audio"),
                         item.optLong("duration", 0)));
         statusView.setVisibility(View.VISIBLE);
-        statusView.setText(lines[0]);
+        statusView.setText(Lang.show(lines[0]));
         statusView.setTextColor(activity.getColor(failed ? R.color.error
                 : R.color.warning));
         bar.setVisibility(View.VISIBLE);
@@ -158,7 +159,7 @@ public final class RecentsCardBinder {
                 || status.startsWith("A tentar"));
         bar.setProgress(Math.max(0,
                 Math.min(100, item.optInt("progress", 0))));
-        detailView.setText(lines[1]);
+        detailView.setText(Lang.show(lines[1]));
         detailView.setVisibility(
                 lines[1].isEmpty() ? View.GONE : View.VISIBLE);
     }
@@ -220,8 +221,8 @@ public final class RecentsCardBinder {
                 if (f.optString("status", "")
                         .startsWith("Guardado")) {
                     if (host.isMissing(f)) {
-                        host.toast("Ficheiro já não "
-                                + "está no telemóvel.");
+                        host.toast(activity.getString(
+                                R.string.recents_file_missing));
                     } else {
                         host.playRecent(f);
                     }

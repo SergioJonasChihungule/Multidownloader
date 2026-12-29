@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_screen_title">Música</string>
+    <string name="music_channel">Reprodutor de música</string>
+    <string-array name="music_tabs">
+        <item>Músicas</item>
+        <item>Online</item>
+        <item>Listas</item>
+        <item>Álbuns</item>
+        <item>Artistas</item>
+        <item>Pastas</item>
+    </string-array>
+    <string name="music_filter_hint">Procurar nas tuas músicas</string>
+    <plurals name="music_count">
+        <item quantity="one">%d música</item>
+        <item quantity="other">%d músicas</item>
+    </plurals>
+    <string name="music_unknown_artist">Artista desconhecido</string>
+    <string name="music_unknown_album">Álbum desconhecido</string>
+    <string name="music_empty">Ainda não há músicas no telemóvel. Baixa uma no separador Online.</string>
+    <string name="music_empty_list">Esta lista ainda está vazia. O coração junta uma música às favoritas; o menu ⋮ junta-a às tuas listas.</string>
+    <string name="music_no_match">Nenhuma música com esse nome.</string>
+    <string name="music_no_access">Deixa a app aceder aos ficheiros para mostrar as músicas do telemóvel.</string>
+    <string name="music_give_access">Permitir</string>
+    <string name="music_loading">A procurar músicas…</string>
+    <string name="music_shuffle_all">Tocar em modo aleatório</string>
+    <string name="music_play_all">Tocar tudo</string>
+    <string name="music_sort">Ordenar</string>
+    <string-array name="music_sorts">
+        <item>Mais recentes</item>
+        <item>Título</item>
+        <item>Artista</item>
+        <item>Duração</item>
+    </string-array>
+    <string name="music_new_list">Nova lista</string>
+    <string name="music_list_name">Nome da lista</string>
+    <string name="music_list_create">Criar</string>
+    <string name="music_list_rename">Mudar o nome</string>
+    <string name="music_list_delete">Eliminar lista</string>
+    <string name="music_list_delete_message">As músicas ficam no telemóvel; só a lista «%1$s» desaparece.</string>
+    <string name="music_save">Guardar</string>
+    <string name="music_list_favourites">Favoritas</string>
+    <string name="music_list_added">Adicionadas há pouco</string>
+    <string name="music_list_most">Mais tocadas</string>
+    <string name="music_list_last">Tocadas há pouco</string>
+    <string name="music_play_next">Tocar a seguir</string>
+    <string name="music_enqueue">Adicionar à fila</string>
+    <string name="music_add_to_list">Adicionar a uma lista</string>
+    <string name="music_remove_from_list">Retirar desta lista</string>
+    <string name="music_favourite">Adicionar às favoritas</string>
+    <string name="music_unfavourite">Retirar das favoritas</string>
+    <string name="music_details">Detalhes</string>
+    <string name="music_details_text">Título: %1$s\nArtista: %2$s\nÁlbum: %3$s\nDuração: %4$s</string>
+    <string name="music_details_file">\nTamanho: %1$s\nFicheiro: %2$s</string>
+    <string name="music_delete">Eliminar do telemóvel</string>
+    <string name="music_delete_message">«%1$s» é apagada do telemóvel. Não dá para recuperar.</string>
+    <plurals name="music_delete_many">
+        <item quantity="one">%1$d música é apagada do telemóvel. Não dá para recuperar.</item>
+        <item quantity="other">%1$d músicas são apagadas do telemóvel. Não dá para recuperar.</item>
+    </plurals>
+    <plurals name="music_deleted">
+        <item quantity="one">Música eliminada.</item>
+        <item quantity="other">%1$d músicas eliminadas.</item>
+    </plurals>
+    <string name="music_will_play_next">Toca a seguir.</string>
+    <string name="music_enqueued">Adicionada à fila.</string>
+    <plurals name="music_added_to">
+        <item quantity="one">Adicionada a «%2$s».</item>
+        <item quantity="other">%1$d músicas adicionadas a «%2$s».</item>
+    </plurals>
+    <string name="music_already_in">Já está em «%1$s».</string>
+    <string name="music_failed">Não consegui tocar «%1$s».</string>
+    <string name="music_now_playing">A tocar</string>
+    <string name="music_paused">Em pausa</string>
+    <string name="music_preparing">A preparar…</string>
+    <string name="music_close_player">Fechar o reprodutor</string>
+    <string name="music_open_player">Abrir o reprodutor</string>
+    <string name="music_back">Voltar</string>
+    <string name="music_more">Mais opções</string>
+    <string name="music_previous">Anterior</string>
+    <string name="music_next">Seguinte</string>
+    <string name="music_shuffle_on">Modo aleatório ligado</string>
+    <string name="music_shuffle_off">Modo aleatório desligado</string>
+    <string name="music_repeat_off">Repetir desligado</string>
+    <string name="music_repeat_all">Repetir a fila</string>
+    <string name="music_repeat_one">Repetir esta música</string>
+    <string name="music_lyrics">Letra</string>
+    <string name="music_lyrics_loading">A procurar a letra…</string>
+    <string name="music_lyrics_none">Não encontrei a letra desta música.</string>
+    <string name="music_queue">Fila</string>
+    <string name="music_queue_save">Guardar como lista</string>
+    <string name="music_queue_remove">Retirar da fila</string>
+    <string name="music_queue_drag">Arrastar para mudar a ordem</string>
+    <string name="music_equalizer">Equalizador</string>
+    <string name="music_equalizer_none">Este telemóvel não deixa a app usar o equalizador.</string>
+    <string-array name="music_eq_presets">
+        <item>Normal</item>
+        <item>Pop</item>
+        <item>Rock</item>
+        <item>Jazz</item>
+        <item>Clássica</item>
+        <item>Dança</item>
+        <item>Graves</item>
+        <item>Agudos</item>
+        <item>Voz</item>
+    </string-array>
+    <string name="music_eq_bass">Reforço de graves</string>
+    <string name="music_eq_surround">Som envolvente</string>
+    <string name="music_done">Concluído</string>
+    <string name="music_timer">Temporizador</string>
+    <string name="music_timer_title">Parar a música daqui a</string>
+    <string-array name="music_timer_options">
+        <item>15 minutos</item>
+        <item>30 minutos</item>
+        <item>45 minutos</item>
+        <item>1 hora</item>
+        <item>No fim desta música</item>
+    </string-array>
+    <string name="music_timer_off">Desligar temporizador</string>
+    <string name="music_timer_end">Fim da música</string>
+    <string name="music_speed">Velocidade</string>
+    <string name="music_fade">Transição suave</string>
+    <string-array name="music_fade_options">
+        <item>Desligada</item>
+        <item>2 segundos</item>
+        <item>4 segundos</item>
+        <item>6 segundos</item>
+        <item>10 segundos</item>
+    </string-array>
+    <string name="music_stop">Parar e fechar</string>
+</resources>

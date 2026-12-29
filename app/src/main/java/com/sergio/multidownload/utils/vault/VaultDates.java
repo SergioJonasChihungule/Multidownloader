@@ -2,11 +2,11 @@ package com.sergio.multidownload.utils.vault;
 
 import android.content.Context;
 
+import com.sergio.multidownload.utils.Lang;
 import com.sergio.multidownload.R;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
-import java.util.Locale;
 
 /** Rotulos de data do picker (Hoje/Ontem/data). */
 public final class VaultDates {
@@ -24,8 +24,9 @@ public final class VaultDates {
         if (sameDay(day, today)) {
             return context.getString(R.string.vault_yesterday);
         }
-        return new SimpleDateFormat("d 'de' MMMM 'de' yyyy",
-                new Locale("pt", "PT")).format(day.getTime());
+        return new SimpleDateFormat(Lang.pick(
+                "d 'de' MMMM 'de' yyyy", "d MMMM yyyy"),
+                Lang.locale()).format(day.getTime());
     }
 
     private static boolean sameDay(Calendar a, Calendar b) {

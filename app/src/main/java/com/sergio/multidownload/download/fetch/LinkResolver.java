@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.fetch;
 
+import com.sergio.multidownload.R;
 import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.engine.StoragePaths;
 
@@ -295,7 +296,8 @@ public final class LinkResolver {
                     if (percent != lastPercent) {
                         lastPercent = percent;
                         status.onProgress(percent);
-                        status.onStatus("A descarregar: " + video.title
+                        status.onStatus(context.getString(
+                                R.string.home_downloading, video.title)
                                 + " (" + percent + "% \u00b7 "
                                 + FormatUtils.formatSize(
                                         Math.min(downloaded, total))
@@ -305,7 +307,8 @@ public final class LinkResolver {
                 } else if (downloaded / 1000000 != lastPercent) {
                     // Sem total exacto: so os dados ja carregados.
                     lastPercent = (int) (downloaded / 1000000);
-                    status.onStatus("A descarregar: " + video.title
+                    status.onStatus(context.getString(
+                                R.string.home_downloading, video.title)
                             + " (" + FormatUtils.formatSize(downloaded)
                             + ")");
                 }
