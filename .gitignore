@@ -9,3 +9,8 @@
 
 # Ignore Gradle build output directory
 build
+
+# Assinatura propria: nunca vai para o GitHub
+assinatura.properties
+*.jks
+*.keystore

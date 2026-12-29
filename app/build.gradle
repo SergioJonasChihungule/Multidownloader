@@ -1,5 +1,15 @@
 apply plugin: 'com.android.application'
 
+// Assinatura propria (opcional): app/assinatura.properties e a chave
+// ficam so no telemovel, fora do Git. Sem o ficheiro, a versao release
+// usa a chave de debug do IDE, a mesma da versao de debug, e por isso
+// instala por cima dela sem apagar os dados.
+def assinatura = new Properties()
+def ficheiroAssinatura = file('assinatura.properties')
+if (ficheiroAssinatura.exists()) {
+    ficheiroAssinatura.withInputStream { assinatura.load(it) }
+}
+
 android {
     namespace 'com.sergio.multidownload'
     compileSdk 36
@@ -13,7 +23,29 @@ android {
         versionCode 225
         versionName '1.0.61'
     }
-    buildTypes { release { minifyEnabled false } }
+    signingConfigs {
+        if (ficheiroAssinatura.exists()) {
+            release {
+                storeFile file(assinatura['ficheiro'])
+                storePassword assinatura['palavraPasse']
+                keyAlias assinatura['nome']
+                keyPassword assinatura['palavraPasseChave']
+                        ?: assinatura['palavraPasse']
+            }
+        }
+    }
+    buildTypes {
+        // Versao para usar no dia a dia: sem o codigo nem os
+        // recursos das bibliotecas que a app nunca usa.
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile(
+                    'proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig ficheiroAssinatura.exists()
+                    ? signingConfigs.release : signingConfigs.debug
+        }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

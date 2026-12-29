@@ -205,6 +205,34 @@ APK gerado em:
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
+### Versão release (mais pequena)
+
+```bash
+./gradlew app:assembleRelease
+```
+
+O APK fica em `app/build/outputs/apk/release/app-release.apk`. No IDE,
+escolhe a variante `release` em vez de `debug`. O R8 retira o código e os
+recursos que a app não usa (cerca de 11 MB a menos); as exceções estão em
+`app/proguard-rules.pro`. Código novo que use reflexão pode precisar de
+uma regra aí.
+
+Sem mais nada, a release é assinada com a chave de debug do IDE, a mesma
+da versão de debug, e instala por cima dela mantendo os dados. Para usar
+uma chave própria (por exemplo, para publicar), cria
+`app/assinatura.properties`, que o Git ignora:
+
+```properties
+ficheiro=/caminho/para/a/chave.jks
+nome=nome-da-chave
+palavraPasse=...
+palavraPasseChave=...
+```
+
+Com outra chave, o Android obriga a desinstalar a app antes, o que apaga
+o histórico e as definições. Guarda uma cópia da chave: sem ela não é
+possível atualizar a app instalada.
+
 - `applicationId`: `com.sergio.multidownload`
 - `minSdk`: 33 · `targetSdk`/`compileSdk`: 36
 - Versão: 1.0.61 (versionCode 225)

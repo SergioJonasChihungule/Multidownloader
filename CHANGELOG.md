@@ -7,6 +7,9 @@
   qualidade nem tamanho. Ao alto e deitado guardam-se separadamente.
 - **Último vídeo visto destacado**: ao sair do leitor, a lista mostra-o com
   uma moldura e vai até ele se não estava à vista.
+- **App mais pequena** na versão release: menos cerca de 11 MB, sem o
+  código das bibliotecas que a app nunca usa. Os downloads, o FFmpeg e o
+  Python ficam iguais.
 - **Listas de músicas e vídeos mais rápidas.** A app guarda a última lista
   e mostra-a logo ao abrir, enquanto procura em segundo plano o que mudou.
   A procura também ficou mais leve: deixa de abrir outra vez, de cada vez,
