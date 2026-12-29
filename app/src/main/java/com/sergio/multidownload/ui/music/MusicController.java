@@ -208,6 +208,14 @@ public final class MusicController {
         });
     }
 
+    /** Procura no separador Online, com o texto ja escrito. */
+    public void searchOnline(String query) {
+        showTab(LibraryController.ONLINE);
+        EditText input = activity.findViewById(R.id.music_input);
+        input.setText(query);
+        search.searchMusic();
+    }
+
     private void showTab(int next) {
         tab = next;
         settings.setTab(next);

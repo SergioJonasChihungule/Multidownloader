@@ -41,6 +41,7 @@ import com.sergio.multidownload.ui.download.PlaylistDialog;
 import com.sergio.multidownload.ui.download.StorageAccessGate;
 import com.sergio.multidownload.ui.home.HomeController;
 import com.sergio.multidownload.ui.home.VideoSearchController;
+import com.sergio.multidownload.ui.identify.IdentifyController;
 import com.sergio.multidownload.ui.nav.BottomNavController;
 import com.sergio.multidownload.video.Video;
 
@@ -81,6 +82,14 @@ public class MainActivity extends Activity {
     public final VaultController cofre = new VaultController(this);
 
     private final OpenedMedia opened = new OpenedMedia(this);
+    private final IdentifyController identify =
+            new IdentifyController(this, new IdentifyController.Host() {
+                @Override public void onListening() { music.pause(); }
+                @Override public void searchSong(String query) {
+                    onNavClicked(2);
+                    music.searchOnline(query);
+                }
+            });
 
     private final BottomNavController nav =
             new BottomNavController(this, this::onNavClicked);
@@ -314,7 +323,17 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onRequestPermissionsResult(int request,
+            String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        if (request == IdentifyController.PERMISSION_REQUEST) {
+            identify.onPermissionResult();
+        }
+    }
+
+    @Override
     protected void onStop() {
+        identify.onStop();
         cofre.onActivityStop();
         gallery.onStop();
         music.onStop();
@@ -402,6 +421,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        identify.close();
         cofre.lock();
         // O lock nao fecha o leitor dos Recentes (sair/
         // voltar); destruida a Activity, tem de libertar
@@ -542,6 +562,10 @@ public class MainActivity extends Activity {
                 findViewById(R.id.nav_videos)};
         nav.bind(bottomNav, navItems);
 
+        findViewById(R.id.identify_home).setOnClickListener(
+                v -> identify.open());
+        findViewById(R.id.identify_music).setOnClickListener(
+                v -> identify.open());
         // FAB só no navegador, quando há vídeo detetado.
         fab.setOnClickListener(v -> browser.downloadDetected());
         // Status Saver dentro do ecra Mais (plataformas).

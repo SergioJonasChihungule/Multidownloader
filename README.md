@@ -8,6 +8,11 @@ navegador interno para usar a sessão do utilizador.
 
 - Pesquisa vídeos do YouTube no ecrã **Início** e mostra-os numa lista ao
   estilo do YouTube, cada um com o botão **Descarregar**.
+- **Identificar música** (no Início e no separador Música): ouve um trecho
+  pelo microfone, até 18 segundos, e mostra título, artista, álbum e capa;
+  «Ouvir e baixar» procura-a no separador Online. Usa o serviço do Shazam
+  sem chave (não é uma API pública, pode deixar de responder); só recebe a
+  impressão digital do som, nunca a gravação.
 - O mesmo campo aceita um link; um link de vídeo copiado aparece como sugestão
   (autocomplete) por baixo do campo.
 - Cola um link ou partilha um link a partir de outra app (Facebook, Instagram,
@@ -193,7 +198,7 @@ app/build/outputs/apk/debug/app-debug.apk
 
 - `applicationId`: `com.sergio.multidownload`
 - `minSdk`: 33 · `targetSdk`/`compileSdk`: 36
-- Versão: 1.0.60 (versionCode 224)
+- Versão: 1.0.61 (versionCode 225)
 
 O histórico de versões e correções está em [CHANGELOG.md](CHANGELOG.md).
 
@@ -215,6 +220,7 @@ app/src/main/java/com/sergio/multidownload/
     music/     biblioteca/leitor    nav/      barra inferior
     player/    leitor do Cofre      recents/  Recentes
     status/    Status Saver         vault/    Cofre (lista/picker/PIN/ações)
+    identify/  diálogo de identificar músicas
     video/     aba Vídeo e o seu leitor
   download/    YtDlpService (fachada) + motor/fila/metadados/tamanhos/nativo
   services/    runtime yt-dlp, cookies, PIN/chave do Cofre, tags de áudio
@@ -222,6 +228,7 @@ app/src/main/java/com/sergio/multidownload/
   models/      DownloadJob e callbacks
   data/        DownloadStore, limpeza de órfãos
     models/    modelos do Cofre e das tags MP4
+  recognize/   identificar músicas (microfone, impressão digital, serviço)
   music/       MusicService (Media3), biblioteca, listas, letra, equalizador
   video/       vídeos do telemóvel, legendas, onde cada um ficou
   lyrics/      LyricsManager (letra .lrc: YouTube original + LRCLIB)

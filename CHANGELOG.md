@@ -1,7 +1,12 @@
 # Histórico de alterações
 
-## Por lançar
+## 1.0.61
 
+- **Identificar música**, ao estilo do Shazam: o botão no Início e no
+  separador Música ouve um trecho pelo microfone e mostra o título, o
+  artista, o álbum e a capa. «Ouvir e baixar» procura logo essa música no
+  separador Online. A gravação não sai do telemóvel: só segue uma impressão
+  digital do som. Precisa de Internet e da autorização do microfone.
 - **Reprodutor do telemóvel**: ao abrir um áudio ou um vídeo no gestor de
   ficheiros, no WhatsApp ou noutra app, o MultiDownloader aparece em «Abrir
   com» e pode ficar como predefinido. O áudio toca no reprodutor de música e
