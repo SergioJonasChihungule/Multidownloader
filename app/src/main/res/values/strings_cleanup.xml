@@ -8,6 +8,8 @@
     <string name="cleanup_access">Allow access to files</string>
     <string name="cleanup_access_detail">Needed to look for what can be deleted.</string>
     <string name="cleanup_cache">App cache</string>
+    <string name="cleanup_percent">%1$d%%</string>
+    <string name="cleanup_cache_detail">Pages and images from the browser</string>
     <string name="cleanup_cache_message">Clears the pages and images saved by the browser in the app. You stay signed in, and downloads and the Vault are not touched.</string>
     <string name="cleanup_clear">Clear</string>
     <string name="cleanup_trash">Recycle bin</string>
@@ -28,9 +30,9 @@
     <string name="cleanup_delete_title">Delete from the phone?</string>
     <string name="cleanup_freed">%1$s freed.</string>
     <string name="cleanup_vault_note">Vault files are protected: they are never shown or deleted here.</string>
-    <plurals name="cleanup_count">
-        <item quantity="one">%1$d file · %2$s</item>
-        <item quantity="other">%1$d files · %2$s</item>
+    <plurals name="cleanup_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
     </plurals>
     <plurals name="cleanup_delete">
         <item quantity="one">Delete %1$d file · %2$s</item>

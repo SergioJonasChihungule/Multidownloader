@@ -82,9 +82,12 @@ final class CleanupAdapter extends BaseAdapter {
                                         one.file.getParent()),
                                 shortPath(one.kept.path())));
         CheckBox check = row.findViewById(R.id.cleanup_check);
-        check.setChecked(chosen.contains(one.path()));
+        boolean on = chosen.contains(one.path());
+        check.setChecked(on);
         // Sem animar: a linha pode ter sido de outro ficheiro.
         check.jumpDrawablesToCurrentState();
+        row.findViewById(R.id.cleanup_card).setBackgroundResource(
+                on ? R.drawable.bg_card_selected : R.drawable.bg_card);
         thumbs.into(row.findViewById(R.id.cleanup_thumb), one);
         return row;
     }

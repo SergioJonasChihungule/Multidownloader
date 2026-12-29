@@ -2,6 +2,8 @@ package com.sergio.multidownload.ui.cleanup;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.Insets;
 import android.media.MediaScannerConnection;
 import android.os.Bundle;
@@ -11,6 +13,7 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.WebView;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ProgressBar;
@@ -51,6 +54,13 @@ public final class CleanupActivity extends Activity {
             R.string.cleanup_installers_hint,
             R.string.cleanup_duplicates_hint,
             R.string.cleanup_large_hint};
+
+    private static final int[] ICONS = {R.drawable.ic_delete,
+            R.drawable.ic_timer, R.drawable.ic_download,
+            R.drawable.ic_copy, R.drawable.ic_file};
+    /** Circulos: vermelho, azul, verde, turquesa e roxo. */
+    private static final int[] COLORS = {0xFFC62828, 0xFF1565C0,
+            0xFF1E7A46, 0xFF00796B, 0xFF6A3FB5};
 
     private final ExecutorService worker =
             Executors.newSingleThreadExecutor();
@@ -183,26 +193,30 @@ public final class CleanupActivity extends Activity {
     private void showTools() {
         showSpace();
         tools.removeAllViews();
-        row(R.string.cleanup_cache, cacheSize < 0
-                        ? getString(R.string.cleanup_searching)
-                        : cacheSize == 0
-                        ? getString(R.string.cleanup_nothing)
-                        : FormatUtils.formatSize(cacheSize),
+        card(R.string.cleanup_cache, R.drawable.ic_broom, 0,
+                getString(cacheSize < 0 ? R.string.cleanup_searching
+                        : cacheSize == 0 ? R.string.cleanup_nothing
+                        : R.string.cleanup_cache_detail),
+                cacheSize,
                 cacheSize > 0 ? this::confirmClearCache : null);
         if (!StoragePaths.hasAccess()) {
-            row(R.string.cleanup_access,
-                    getString(R.string.cleanup_access_detail),
-                    () -> StorageAccessGate.ask(this, this::toast,
+            card(R.string.cleanup_access, R.drawable.ic_lock,
+                    COLORS[1], getString(R.string.cleanup_access_detail),
+                    0, () -> StorageAccessGate.ask(this, this::toast,
                             () -> { }));
             return;
         }
         for (Kind kind : Kind.values()) {
             List<CleanFile> files = cleaner.of(kind);
             boolean some = files != null && !files.isEmpty();
-            row(NAMES[kind.ordinal()], files == null
+            card(NAMES[kind.ordinal()], ICONS[kind.ordinal()],
+                    COLORS[kind.ordinal()], files == null
                             ? getString(R.string.cleanup_searching)
-                            : some ? count(R.plurals.cleanup_count, files)
+                            : some ? getResources().getQuantityString(
+                                    R.plurals.cleanup_files, files.size(),
+                                    files.size())
                             : getString(R.string.cleanup_nothing),
+                    some ? bytes(files) : 0,
                     some ? () -> showFiles(kind) : null);
         }
     }
@@ -224,25 +238,52 @@ public final class CleanupActivity extends Activity {
                 R.string.cleanup_total,
                 FormatUtils.formatSize(total - free),
                 FormatUtils.formatSize(total)));
-        ((ProgressBar) findViewById(R.id.cleanup_used)).setProgress(
-                total == 0 ? 0 : (int) ((total - free) * 1000 / total));
+        int used = total == 0 ? 0
+                : (int) ((total - free) * 1000 / total);
+        ((ProgressBar) findViewById(R.id.cleanup_used))
+                .setProgress(used);
+        ((TextView) findViewById(R.id.cleanup_percent)).setText(
+                getString(R.string.cleanup_percent, used / 10));
     }
 
-    private void row(int name, String detail, Runnable onClick) {
-        View row = getLayoutInflater().inflate(R.layout.item_setting,
-                tools, false);
-        ((TextView) row.findViewById(R.id.setting_name)).setText(name);
-        ((TextView) row.findViewById(R.id.setting_detail))
+    /** color 0: amarelo da app. Sem onClick, o cartao fica apagado. */
+    private void card(int name, int icon, int color, String detail,
+                      long bytes, Runnable onClick) {
+        View card = getLayoutInflater().inflate(
+                R.layout.item_cleanup_tool, tools, false);
+        ImageView image = card.findViewById(R.id.cleanup_tool_icon);
+        image.setImageResource(icon);
+        image.setColorFilter(color == 0 ? getColor(R.color.on_primary)
+                : Color.WHITE);
+        View circle = card.findViewById(R.id.cleanup_tool_circle);
+        if (color != 0) {
+            circle.setBackgroundTintList(ColorStateList.valueOf(color));
+        }
+        ((TextView) card.findViewById(R.id.cleanup_tool_name))
+                .setText(name);
+        ((TextView) card.findViewById(R.id.cleanup_tool_detail))
                 .setText(detail);
-        if (onClick != null) row.setOnClickListener(v -> onClick.run());
-        tools.addView(row);
+        ((TextView) card.findViewById(R.id.cleanup_tool_size)).setText(
+                bytes > 0 ? FormatUtils.formatSize(bytes) : "");
+        if (onClick == null) {
+            circle.setAlpha(0.45f);
+            card.findViewById(R.id.cleanup_tool_arrow)
+                    .setVisibility(View.GONE);
+        } else {
+            card.setOnClickListener(v -> onClick.run());
+        }
+        tools.addView(card);
+    }
+
+    private static long bytes(List<CleanFile> files) {
+        long bytes = 0;
+        for (CleanFile one : files) bytes += one.size;
+        return bytes;
     }
 
     private String count(int plural, List<CleanFile> files) {
-        long bytes = 0;
-        for (CleanFile one : files) bytes += one.size;
         return getResources().getQuantityString(plural, files.size(),
-                files.size(), FormatUtils.formatSize(bytes));
+                files.size(), FormatUtils.formatSize(bytes(files)));
     }
 
     // ------------------------------------------------ cache da app

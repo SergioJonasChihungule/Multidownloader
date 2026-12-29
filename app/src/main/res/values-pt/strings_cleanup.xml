@@ -8,6 +8,8 @@
     <string name="cleanup_access">Autorizar acesso aos ficheiros</string>
     <string name="cleanup_access_detail">É preciso para procurar o que se pode apagar.</string>
     <string name="cleanup_cache">Cache da app</string>
+    <string name="cleanup_percent">%1$d%%</string>
+    <string name="cleanup_cache_detail">Páginas e imagens do navegador</string>
     <string name="cleanup_cache_message">Apaga as páginas e imagens guardadas pelo navegador da app. As sessões iniciadas, os downloads e o Cofre ficam como estão.</string>
     <string name="cleanup_clear">Limpar</string>
     <string name="cleanup_trash">Lixo do telemóvel</string>
@@ -28,9 +30,9 @@
     <string name="cleanup_delete_title">Eliminar do telemóvel?</string>
     <string name="cleanup_freed">%1$s libertados.</string>
     <string name="cleanup_vault_note">Os ficheiros do Cofre estão protegidos: nunca aparecem nem são apagados aqui.</string>
-    <plurals name="cleanup_count">
-        <item quantity="one">%1$d ficheiro · %2$s</item>
-        <item quantity="other">%1$d ficheiros · %2$s</item>
+    <plurals name="cleanup_files">
+        <item quantity="one">%1$d ficheiro</item>
+        <item quantity="other">%1$d ficheiros</item>
     </plurals>
     <plurals name="cleanup_delete">
         <item quantity="one">Eliminar %1$d ficheiro · %2$s</item>
