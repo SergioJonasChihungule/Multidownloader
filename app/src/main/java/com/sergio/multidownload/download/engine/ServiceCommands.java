@@ -4,6 +4,7 @@ import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.fetch.SizeProbe;
 
 import com.sergio.multidownload.download.fetch.SizeFetcher;
+import com.sergio.multidownload.download.fetch.YouTubeQuick;
 
 import com.sergio.multidownload.download.engine.YtDlpService;
 
@@ -518,6 +519,53 @@ public final class ServiceCommands {
                 });
     }
 
+    // Uma playlist pode por dezenas de uma vez.
+    private static final java.util.concurrent.ExecutorService QUICK =
+            java.util.concurrent.Executors.newFixedThreadPool(3);
+
+    /** YouTube: titulo, duracao e tamanho no cartao dos Recentes sem
+     *  esperar pelo yt-dlp. So mostra; job.knownSize continua a vir
+     *  dos formatos que o download usa mesmo. */
+    private void showQuickSize(DownloadJob job) {
+        if (job.isClip() || job.knownSize > 0
+                || !UrlUtils.isYouTubeUrl(job.url)) return;
+        QUICK.execute(() -> {
+            if (!quickStillNeeded(job)) return;
+            YouTubeQuick quick = YouTubeQuick.get(job.url);
+            if (quick == null) return;
+            showQuickSize(job, quick);
+            // So o audio leva a capa dentro; o video ja esta certo.
+            if (quick.bytesFor(job.audioOnly, job.mp3,
+                    job.maxHeight) > 0) return;
+            quick.complete(job.url);
+            showQuickSize(job, quick);
+        });
+    }
+
+    private static boolean quickStillNeeded(DownloadJob job) {
+        return job.knownSize <= 0 && !job.notificationTerminal
+                && YtDlpService.currentJobs.get(job.downloadId)
+                        == job.token
+                && !YtDlpService.cancelledTokens.contains(job.token);
+    }
+
+    private void showQuickSize(DownloadJob job, YouTubeQuick quick) {
+        if (!quickStillNeeded(job)) return;
+        long size = quick.bytesFor(job.audioOnly, job.mp3,
+                job.maxHeight);
+        String detail = (job.audioOnly ? "Áudio" : "Vídeo") + " · "
+                + (size > 0 ? FormatUtils.formatSize(size)
+                        : "a obter tamanho...")
+                + " · " + FormatUtils.formatDuration(quick.duration);
+        boolean titled = job.knownTitle != null
+                && !job.knownTitle.isEmpty();
+        if (!titled && !quick.title.isEmpty()) {
+            YtDlpService.titles.putIfAbsent(job.downloadId, quick.title);
+        }
+        DownloadStore.setKnownMetadata(s, job.downloadId,
+                titled ? null : quick.title, quick.duration, detail);
+    }
+
     private void startMetadata(DownloadJob job) {
         final String url = job.url;
         final boolean audioOnly = job.audioOnly;
@@ -796,6 +844,7 @@ public final class ServiceCommands {
         job.seq = YtDlpService.SEQ.incrementAndGet();
         YtDlpService.currentSeq.put(downloadId, job.seq);
         YtDlpService.jobsById.put(downloadId, job);
+        if (StoragePaths.hasAccess()) showQuickSize(job);
         // MultiDownloader/.private/downloads: os parciais de um
         // pausado sobrevivem ao reinicio, fora dos dados internos.
         job.dir = new File(s.jobPaths.downloadsRoot(),

@@ -102,8 +102,12 @@ public final class DurationFetcher {
         if (key != null && seconds > 0) CACHE.put(key, seconds);
     }
 
+    /** @param ytDlp juntar o yt-dlp se as fontes leves falharem;
+     *  falso quando a extraccao dos tamanhos ja corre para o mesmo
+     *  link: ela traz a duracao, e um segundo processo igual so
+     *  atrasava os dois. */
     public static void fetch(Context context, String url, String cookies,
-                      Callback callback) {
+                      boolean ytDlp, Callback callback) {
         String key = UrlUtils.canonicalSizesKey(url);
         if (key == null) key = url;
         // Live conhecida: decorrido fresco, nunca o valor
@@ -126,7 +130,7 @@ public final class DurationFetcher {
             return;
         }
         race.addCallback(callback);
-        race.start(context, url, cookies);
+        race.start(context, url, cookies, ytDlp);
     }
 
     private static void spawn(String name, Runnable task) {
@@ -165,7 +169,8 @@ public final class DurationFetcher {
             if (hit > 0) callback.onDuration(hit);
         }
 
-        void start(Context context, String url, String cookies) {
+        void start(Context context, String url, String cookies,
+                boolean ytDlp) {
             String id = UrlUtils.youtubeVideoId(url);
             // Id fora do alfabeto do YouTube nao vai para URLs
             // nem JSON construidos a mao; o yt-dlp trata do
@@ -174,9 +179,12 @@ public final class DurationFetcher {
                 id = null;
             }
             if (id == null) {
-                // Outras plataformas: so yt-dlp, ja em paralelo
-                // com os tamanhos.
+                // Outras plataformas: so yt-dlp.
                 sourceStarted();
+                if (!ytDlp) {
+                    sourceFinished();
+                    return;
+                }
                 spawn("vd-duration-ytdlp",
                         () -> ytDlpSource(context, url, cookies));
                 return;
@@ -218,7 +226,7 @@ public final class DurationFetcher {
                             }
                         }
                     }
-                    if (!done.get()) {
+                    if (ytDlp && !done.get()) {
                         sourceStarted();
                         spawn("vd-duration-ytdlp", () ->
                                 ytDlpSource(context, url, cookies));

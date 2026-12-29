@@ -69,6 +69,7 @@ public final class SizeFetcher {
     // cache por link).
     private static void fetchDurationFast(Context context, String url,
                                           String key, String cookies,
+                                          boolean ytDlp,
                                           SizeCallback callback) {
         if (durationSecondsFor(url) > 0) {
             new android.os.Handler(android.os.Looper.getMainLooper())
@@ -76,7 +77,7 @@ public final class SizeFetcher {
                             false));
             return;
         }
-        DurationFetcher.fetch(context, url, cookies, seconds -> {
+        DurationFetcher.fetch(context, url, cookies, ytDlp, seconds -> {
             DurationFetcher.remember(key, seconds);
             boolean current;
             synchronized (sizesWaiters) {
@@ -382,6 +383,31 @@ public final class SizeFetcher {
         }
     }
 
+    /** YouTube: numeros ja no ecra enquanto o yt-dlp trabalha. A
+     *  extraccao confirma-os e fixa os formatos a descarregar. */
+    private static void fetchQuick(String url, String key,
+                                   SizeCallback callback) {
+        if (YouTubeQuick.videoId(url) == null) return;
+        new Thread(() -> {
+            YouTubeQuick quick = YouTubeQuick.get(url);
+            if (quick == null) return;
+            DurationFetcher.remember(key, quick.duration);
+            notifyQuick(quick, key, callback);
+            quick.complete(url);
+            notifyQuick(quick, key, callback);
+        }, "vd-sizes-quick").start();
+    }
+
+    private static void notifyQuick(YouTubeQuick quick, String key,
+                                    SizeCallback callback) {
+        synchronized (sizesWaiters) {
+            // Extraccao ja terminada: os numeros dela mandam.
+            if (!key.equals(sizesInFlightUrl)) return;
+        }
+        notifySizes(callback, quick.qualities, quick.videoBytes(),
+                quick.audioBytes(), quick.mp3Bytes(), false);
+    }
+
     public static void fetchSizes(Context context, String url,
                                   String cookies, SizeCallback callback) {
         if (cookies == null || cookies.trim().isEmpty()) {
@@ -416,7 +442,7 @@ public final class SizeFetcher {
             // para o trecho nao ficar escondido.
             if (durationSecondsFor(url) <= 0) {
                 fetchDurationFast(context, url, key, sessionCookies,
-                        callback);
+                        true, callback);
             }
             return;
         }
@@ -443,13 +469,24 @@ public final class SizeFetcher {
                         .post(() -> callback.onSizes(new int[0], new long[0], 0, 0,
                                 false));
             }
+            YouTubeQuick quick = YouTubeQuick.cached(url);
+            if (quick != null) {
+                new android.os.Handler(
+                        android.os.Looper.getMainLooper())
+                        .post(() -> callback.onSizes(quick.qualities,
+                                quick.videoBytes(), quick.audioBytes(),
+                                quick.mp3Bytes(), false));
+            }
             return;
         }
         if (key != null && key.equals(noVideoKey)) noVideoKey = null;
         // 1) Duracao primeiro (rapida, em paralelo): o dialogo
         // mostra logo a opcao de trecho se passar de 4 min.
         // Arranca antes da thread dos tamanhos e nao a espera.
-        fetchDurationFast(context, url, key, sessionCookies, callback);
+        // Sem yt-dlp proprio: o dos tamanhos ja traz a duracao.
+        fetchDurationFast(context, url, key, sessionCookies, false,
+                callback);
+        fetchQuick(url, key, callback);
         new Thread(() -> {
             java.io.File sizesCookieFile = null;
             long video = 0;

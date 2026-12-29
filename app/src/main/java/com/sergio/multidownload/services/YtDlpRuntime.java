@@ -35,8 +35,7 @@ public final class YtDlpRuntime {
         if (ytDlpInitialized && ffmpegInitialized) return;
         synchronized (INIT_LOCK) {
             if (!ytDlpInitialized) {
-                YoutubeDL.getInstance().init(context);
-                ytDlpInitialized = true;
+                initYtDlp(context);
             }
             if (!ffmpegInitialized) {
                 FFmpeg.getInstance().init(context);
@@ -45,14 +44,21 @@ public final class YtDlpRuntime {
         }
     }
 
+    // Com INIT_LOCK e antes de ytDlpInitialized: nenhum processo
+    // desta app esta a ler o yt-dlp quando ele muda para pasta.
+    private static void initYtDlp(Context context) throws Exception {
+        YoutubeDL.getInstance().init(context);
+        YtDlpUnpacker.unpack(context);
+        ytDlpInitialized = true;
+    }
+
     // So yt-dlp (dialogo/metadados): nao pagar FFmpeg nem esperar
     // pela actualizacao diaria do pre-aquecimento.
     public static void ensureYtDlpInit(Context context) throws Exception {
         if (ytDlpInitialized) return;
         synchronized (INIT_LOCK) {
             if (ytDlpInitialized) return;
-            YoutubeDL.getInstance().init(context);
-            ytDlpInitialized = true;
+            initYtDlp(context);
         }
     }
 
@@ -97,6 +103,7 @@ public final class YtDlpRuntime {
                 YoutubeDL.getInstance().updateYoutubeDL(
                         context,
                         YoutubeDL.UpdateChannel.STABLE.INSTANCE);
+                YtDlpUnpacker.unpack(context);
             } catch (Exception ignored) {
                 // Sem rede para atualizar: usa a versao embutida.
                 Quiet.note(ignored);
@@ -127,6 +134,7 @@ public final class YtDlpRuntime {
                 ensureYtDlpInit(context);
                 YoutubeDL.getInstance().updateYoutubeDL(context,
                         YoutubeDL.UpdateChannel.STABLE.INSTANCE);
+                YtDlpUnpacker.unpack(context);
                 // So marcar depois de atualizar: antes, uma
                 // falha de rede marcava como feita e suprimia
                 // a diaria por 24 h sem ter atualizado nada.

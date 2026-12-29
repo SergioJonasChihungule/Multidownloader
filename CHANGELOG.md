@@ -2,6 +2,12 @@
 
 ## 1.0.61
 
+- **Tamanho e duração mais depressa**, no diálogo de download e nos
+  Recentes. No YouTube pedem-se directamente ao site, sem esperar pelo
+  yt-dlp. Nos outros sites o yt-dlp arranca mais depressa, porque a app
+  deixa de o recompilar em cada link, e deixa de correr duas vezes ao mesmo
+  tempo para o mesmo vídeo. A primeira abertura depois de actualizar demora
+  um pouco mais, uma só vez.
 - **Limpeza** na aba Mais, para libertar espaço no telemóvel: cache da app,
   ficheiros duplicados, ficheiros com mais de 100 MB, lixo do telemóvel,
   ficheiros temporários e instaladores APK. Só se apaga o que escolheres,
