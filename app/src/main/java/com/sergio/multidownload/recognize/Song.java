@@ -63,7 +63,4 @@ public final class Song {
         }
         return "";
     }
-
-    /** Para procurar a musica na app. */
-    public String query() { return (artist + " " + title).trim(); }
 }

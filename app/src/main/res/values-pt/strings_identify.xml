@@ -22,4 +22,9 @@
     <string name="identify_allow">Permitir</string>
     <string name="identify_settings">Abrir definições</string>
     <string name="settings_microphone">Microfone (identificar músicas)</string>
+    <string name="song_video_searching">A procurar o vídeo…</string>
+    <string name="song_video_opening">A abrir o vídeo…</string>
+    <string name="song_video_none">Não encontrei nenhum vídeo desta música.</string>
+    <string name="song_video_search_failed">Não consegui procurar. Verifica a ligação e toca para tentar outra vez.</string>
+    <string name="song_video_failed">Não consegui abrir o vídeo aqui, mas podes baixá-lo.</string>
 </resources>

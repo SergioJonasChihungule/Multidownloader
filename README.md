@@ -16,8 +16,8 @@ navegador interno para usar a sessão do utilizador.
   estilo do YouTube, cada um com o botão **Descarregar**.
 - **Identificar música** (no Início e no separador Música): ouve um trecho
   pelo microfone, até 18 segundos, e mostra título, artista, álbum e capa;
-  «Ouvir e baixar» procura-a no separador Online. Usa o serviço do Shazam
-  sem chave (não é uma API pública, pode deixar de responder); só recebe a
+  «Ouvir e baixar» toca o vídeo num diálogo, com Fechar e Baixar. Usa o
+  serviço do Shazam sem chave (não é uma API pública, pode deixar de responder); só recebe a
   impressão digital do som, nunca a gravação.
 - O mesmo campo aceita um link; um link de vídeo copiado aparece como sugestão
   (autocomplete) por baixo do campo.

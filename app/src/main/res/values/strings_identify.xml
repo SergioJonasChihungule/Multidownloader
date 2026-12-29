@@ -22,4 +22,9 @@
     <string name="identify_allow">Allow</string>
     <string name="identify_settings">Open settings</string>
     <string name="settings_microphone">Microphone (identify songs)</string>
+    <string name="song_video_searching">Looking for the video…</string>
+    <string name="song_video_opening">Opening the video…</string>
+    <string name="song_video_none">I couldn\'t find a video for this song.</string>
+    <string name="song_video_search_failed">I couldn\'t search. Check your connection and tap to try again.</string>
+    <string name="song_video_failed">I couldn\'t open the video here, but you can still download it.</string>
 </resources>

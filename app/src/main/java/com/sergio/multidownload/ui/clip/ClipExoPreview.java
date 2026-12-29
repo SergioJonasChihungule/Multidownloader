@@ -191,6 +191,9 @@ final class ClipExoPreview implements ClipPreviewPlayer {
                     } catch (Exception ignored) {
                         Quiet.note(ignored);
                     }
+                    if (!closed) {
+                        listener.onVideoSize(size.width, size.height);
+                    }
                 }
             }
         });

@@ -25,7 +25,6 @@ public class SongTest {
         assertEquals("Autora", song.artist);
         assertEquals("Disco", song.album);
         assertEquals("https://x/c.jpg", song.cover);
-        assertEquals("Autora Canção", song.query());
         assertTrue(song.sure);
     }
 
@@ -39,7 +38,7 @@ public class SongTest {
         Song song = Song.from(new JSONObject(
                 "{\"matches\":[{}],\"track\":{\"title\":\"T\"}}"));
         assertEquals("", song.artist + song.album + song.cover);
-        assertEquals("T", song.query());
+        assertEquals("T", song.title);
     }
 
     @Test

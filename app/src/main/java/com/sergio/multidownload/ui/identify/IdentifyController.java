@@ -30,7 +30,7 @@ public final class IdentifyController {
     public interface Host {
         /** Vai comecar a ouvir: a app nao pode tocar por cima. */
         void onListening();
-        void searchSong(String query);
+        void playSong(Song song);
     }
 
     private final Activity activity;
@@ -192,7 +192,7 @@ public final class IdentifyController {
         close.setText(R.string.identify_close);
         setAction(R.string.identify_search, () -> {
             close();
-            host.searchSong(song.query());
+            host.playSong(song);
         });
     }
 

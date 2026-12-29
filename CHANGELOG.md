@@ -4,9 +4,9 @@
 
 - **Identificar música**, ao estilo do Shazam: o botão no Início e no
   separador Música ouve um trecho pelo microfone e mostra o título, o
-  artista, o álbum e a capa. «Ouvir e baixar» procura logo essa música no
-  separador Online. A gravação não sai do telemóvel: só segue uma impressão
-  digital do som. Precisa de Internet e da autorização do microfone.
+  artista, o álbum e a capa. «Ouvir e baixar» toca o vídeo dessa
+  música num diálogo, com Fechar e Baixar. A gravação não sai do
+  telemóvel: só segue uma impressão digital do som. Precisa de Internet e da autorização do microfone.
 - **A app também em inglês.** Segue o idioma do telemóvel (português, ou
   inglês em todos os outros idiomas) e escolhe-se nas Definições. Muda tudo:
   ecrãs, avisos, notificações, erros e os downloads que já estavam nos

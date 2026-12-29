@@ -12,6 +12,8 @@ interface ClipPreviewPlayer {
         void onReady(long durationMs);
         void onError();
         void onState(boolean playing);
+        /** So os leitores que desenham na SurfaceView do dialogo. */
+        default void onVideoSize(int width, int height) { }
     }
 
     View view();

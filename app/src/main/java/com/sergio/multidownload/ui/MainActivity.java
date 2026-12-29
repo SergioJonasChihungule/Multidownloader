@@ -34,9 +34,11 @@ import com.sergio.multidownload.utils.Lang;
 import com.sergio.multidownload.download.engine.YtDlpService;
 import com.sergio.multidownload.music.MusicService;
 import com.sergio.multidownload.music.Track;
+import com.sergio.multidownload.recognize.Song;
 import com.sergio.multidownload.ui.browser.BrowserController;
 import com.sergio.multidownload.ui.browser.MediaRanker;
 import com.sergio.multidownload.ui.browser.PlatformShortcuts;
+import com.sergio.multidownload.ui.clip.SongVideoDialog;
 import com.sergio.multidownload.ui.download.DownloadOptionsDialog;
 import com.sergio.multidownload.ui.download.PlaylistDialog;
 import com.sergio.multidownload.ui.download.StorageAccessGate;
@@ -86,11 +88,15 @@ public class MainActivity extends Activity {
     private final IdentifyController identify =
             new IdentifyController(this, new IdentifyController.Host() {
                 @Override public void onListening() { music.pause(); }
-                @Override public void searchSong(String query) {
-                    onNavClicked(2);
-                    music.searchOnline(query);
+                @Override public void playSong(Song song) {
+                    music.pause();
+                    songVideo = new SongVideoDialog(MainActivity.this,
+                            song.title, song.artist,
+                            MainActivity.this::showDownloadOptions);
+                    songVideo.show();
                 }
             });
+    private SongVideoDialog songVideo;
 
     private final BottomNavController nav =
             new BottomNavController(this, this::onNavClicked);
@@ -336,6 +342,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStop() {
         identify.onStop();
+        if (songVideo != null) songVideo.onStop();
         cofre.onActivityStop();
         gallery.onStop();
         music.onStop();
@@ -424,6 +431,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         identify.close();
+        if (songVideo != null) songVideo.close();
         cofre.lock();
         // O lock nao fecha o leitor dos Recentes (sair/
         // voltar); destruida a Activity, tem de libertar
