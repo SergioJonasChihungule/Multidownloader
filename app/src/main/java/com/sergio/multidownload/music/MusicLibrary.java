@@ -4,30 +4,26 @@ import android.content.Context;
 import android.database.Cursor;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
-import android.os.Handler;
-import android.os.Looper;
 import android.provider.MediaStore;
 
+import com.sergio.multidownload.data.DeviceList;
 import com.sergio.multidownload.download.engine.StoragePaths;
 import com.sergio.multidownload.utils.FormatUtils;
 import com.sergio.multidownload.utils.Quiet;
 
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.io.File;
+import java.io.IOException;
 import java.text.Collator;
 import java.text.Normalizer;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.function.Consumer;
 import java.util.function.Function;
 
 /** Musicas do telemovel: as do indice do Android mais as da
@@ -38,96 +34,115 @@ public final class MusicLibrary {
     public static final int SORT_ARTIST = 2;
     public static final int SORT_DURATION = 3;
 
-    private static final ExecutorService POOL =
-            Executors.newSingleThreadExecutor();
-    private static final Handler MAIN =
-            new Handler(Looper.getMainLooper());
-    private static volatile List<Track> tracks = new ArrayList<>();
-    private static volatile Map<String, Track> byId = new HashMap<>();
-    private static volatile boolean loaded;
+    private static final DeviceList<Track> LIST = new Tracks();
 
     private MusicLibrary() { }
 
-    public static List<Track> tracks() { return tracks; }
+    /** Outro objeto sempre que muda alguma musica. */
+    public static List<Track> tracks() { return LIST.items(); }
 
-    public static boolean isLoaded() { return loaded; }
+    public static boolean isLoaded() { return LIST.isLoaded(); }
 
     /** Dados atuais desta musica, se estiver na biblioteca. */
     public static Track known(Track track) {
-        Track current = byId.get(track.id);
+        Track current = LIST.find(track.id);
         return current == null ? track : current;
     }
 
-    /** done na thread principal: true se a lista mudou. */
-    public static void refresh(Context context,
-                               Consumer<Boolean> done) {
-        Context app = context.getApplicationContext();
-        POOL.execute(() -> {
-            List<Track> found = scan(app);
-            boolean changed = !loaded || !sameContent(found, tracks);
-            if (changed) {
-                Map<String, Track> index = new HashMap<>();
-                for (Track track : found) index.put(track.id, track);
-                byId = index;
-                tracks = Collections.unmodifiableList(found);
-                loaded = true;
-            }
-            MAIN.post(() -> done.accept(changed));
-        });
+    /** Ainda no telemovel; as da biblioteca ja foram vistas la. */
+    public static boolean isPresent(Track track) {
+        return LIST.find(track.id) != null || track.exists();
     }
 
-    private static boolean sameContent(List<Track> a, List<Track> b) {
-        if (a.size() != b.size()) return false;
-        for (int i = 0; i < a.size(); i++) {
-            Track x = a.get(i);
-            Track y = b.get(i);
-            if (!x.id.equals(y.id) || !x.title.equals(y.title)
-                    || !x.artist.equals(y.artist)
-                    || !x.album.equals(y.album)) return false;
-        }
-        return true;
+    /** onUpdate na thread principal, uma ou mais vezes: comparar
+     *  tracks() com a lista que esta no ecra. */
+    public static void refresh(Context context, Runnable onUpdate) {
+        LIST.refresh(context, onUpdate);
     }
 
-    private static List<Track> scan(Context context) {
-        List<Track> found = new ArrayList<>();
-        Set<String> seen = new HashSet<>();
-        String[] columns = {MediaStore.Audio.Media.DATA,
-                MediaStore.Audio.Media.TITLE,
-                MediaStore.Audio.Media.ARTIST,
-                MediaStore.Audio.Media.ALBUM,
-                MediaStore.Audio.Media.DURATION,
-                MediaStore.Audio.Media.DATE_ADDED};
-        try (Cursor cursor = context.getContentResolver().query(
-                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, columns,
-                MediaStore.Audio.Media.IS_MUSIC + "!=0", null, null)) {
-            while (cursor != null && cursor.moveToNext()) {
-                String path = cursor.getString(0);
-                if (path == null || !new File(path).isFile()
-                        || !seen.add(path)) continue;
-                found.add(new Track(path,
-                        titleOf(cursor.getString(1), path),
-                        FormatUtils.cleanMeta(cursor.getString(2)),
-                        FormatUtils.cleanMeta(cursor.getString(3)),
-                        cursor.getLong(4), cursor.getLong(5)));
-            }
-        } catch (Exception noAccess) {
-            Quiet.note(noAccess);
+    private static final class Tracks extends DeviceList<Track> {
+        @Override protected String snapshotName() {
+            return "library_music.bin";
         }
-        File[] own = StoragePaths.audioDir().listFiles();
-        if (own != null) {
-            for (File file : own) {
-                if (isAudio(file.getName()) && file.isFile()
-                        && seen.add(file.getPath())) {
-                    found.add(read(file));
+
+        @Override protected String pathOf(Track track) {
+            return track.id;
+        }
+
+        @Override protected boolean same(Track a, Track b) {
+            return a.id.equals(b.id) && a.title.equals(b.title)
+                    && a.artist.equals(b.artist)
+                    && a.album.equals(b.album)
+                    && a.durationMs == b.durationMs
+                    && a.added == b.added;
+        }
+
+        @Override protected List<Track> indexed(Context context) {
+            String[] columns = {MediaStore.Audio.Media.DATA,
+                    MediaStore.Audio.Media.TITLE,
+                    MediaStore.Audio.Media.ARTIST,
+                    MediaStore.Audio.Media.ALBUM,
+                    MediaStore.Audio.Media.DURATION,
+                    MediaStore.Audio.Media.DATE_ADDED};
+            List<Track> found = new ArrayList<>();
+            try (Cursor cursor = context.getContentResolver().query(
+                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                    columns, MediaStore.Audio.Media.IS_MUSIC + "!=0",
+                    null, null)) {
+                if (cursor == null) return null;
+                while (cursor.moveToNext()) {
+                    String path = cursor.getString(0);
+                    if (path == null) continue;
+                    found.add(new Track(path,
+                            titleOf(cursor.getString(1), path),
+                            FormatUtils.cleanMeta(cursor.getString(2)),
+                            FormatUtils.cleanMeta(cursor.getString(3)),
+                            cursor.getLong(4), cursor.getLong(5)));
                 }
+            } catch (Exception noAccess) {
+                Quiet.note(noAccess);
+                return null;
             }
+            return found;
         }
-        return found;
+
+        @Override protected File ownFolder() {
+            return StoragePaths.audioDir();
+        }
+
+        @Override protected boolean accepts(String name) {
+            return isAudio(name);
+        }
+
+        @Override protected Track read(File file) {
+            return MusicLibrary.read(file);
+        }
+
+        @Override protected boolean isCurrent(Track track, File file) {
+            return track.durationMs > 0
+                    && track.added == file.lastModified() / 1000;
+        }
+
+        @Override protected void write(Track track,
+                DataOutputStream out) throws IOException {
+            out.writeUTF(track.id);
+            out.writeUTF(track.title);
+            out.writeUTF(track.artist);
+            out.writeUTF(track.album);
+            out.writeLong(track.durationMs);
+            out.writeLong(track.added);
+        }
+
+        @Override protected Track read(DataInputStream in)
+                throws IOException {
+            return new Track(in.readUTF(), in.readUTF(), in.readUTF(),
+                    in.readUTF(), in.readLong(), in.readLong());
+        }
     }
 
     /** Musica de um ficheiro qualquer. Bloqueia: fora da UI. */
     public static Track of(File file) {
-        Track known = byId.get(file.getPath());
+        Track known = LIST.find(file.getPath());
         return known != null ? known : read(file);
     }
 

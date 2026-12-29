@@ -57,6 +57,8 @@ public final class VideosController {
     private int foldersPosition;
     /** Videos no ecra, pela ordem em que tocam. */
     private List<Video> shown = new ArrayList<>();
+    /** Biblioteca com que se desenhou o ecra. */
+    private List<Video> rendered;
 
     public VideosController(MainActivity activity) {
         this.activity = activity;
@@ -245,12 +247,15 @@ public final class VideosController {
     private void refresh() {
         render();
         if (!StoragePaths.hasAccess()) return;
-        VideoLibrary.refresh(activity, changed -> {
-            if (changed) render();
+        VideoLibrary.refresh(activity, () -> {
+            if (isVisible() && rendered != VideoLibrary.videos()) {
+                render();
+            }
         });
     }
 
     private void render() {
+        rendered = VideoLibrary.videos();
         String query = filter.getText().toString().trim();
         boolean groups = tab == FOLDERS && folder == null
                 && query.isEmpty();

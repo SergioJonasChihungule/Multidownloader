@@ -65,6 +65,8 @@ final class LibraryController {
     private int groupsPosition;
     /** Musicas no ecra, pela ordem em que tocam. */
     private List<Track> shown = new ArrayList<>();
+    /** Biblioteca com que se desenhou o ecra. */
+    private List<Track> rendered;
 
     LibraryController(MainActivity activity, MusicPlayback playback,
                       MusicStore store, MusicSettings settings,
@@ -207,9 +209,12 @@ final class LibraryController {
             render();
             return;
         }
-        MusicLibrary.refresh(activity, changed -> {
-            if (changed && isShown()) render();
-        });
+        renderNew();
+        MusicLibrary.refresh(activity, this::renderNew);
+    }
+
+    private void renderNew() {
+        if (isShown() && rendered != MusicLibrary.tracks()) render();
     }
 
     /** Fecha a procura ou o grupo aberto; false = nada a fechar. */
@@ -237,6 +242,7 @@ final class LibraryController {
     // ----------------------------------------------------- ecra
 
     private void render() {
+        rendered = MusicLibrary.tracks();
         boolean allowed = StoragePaths.hasAccess();
         String query = filter.getText().toString().trim();
         boolean groups = tab != SONGS && open == null && query.isEmpty();
@@ -376,7 +382,9 @@ final class LibraryController {
         List<Track> tracks = new ArrayList<>();
         for (Track track : saved) {
             // Ficheiro apagado noutra app: nao aparece.
-            if (track.exists()) tracks.add(MusicLibrary.known(track));
+            if (MusicLibrary.isPresent(track)) {
+                tracks.add(MusicLibrary.known(track));
+            }
         }
         return new LibraryAdapter.Row("lista:" + id, name,
                 count(tracks),

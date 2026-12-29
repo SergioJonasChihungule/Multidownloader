@@ -33,7 +33,9 @@ import com.sergio.multidownload.R;
 import com.sergio.multidownload.utils.Lang;
 import com.sergio.multidownload.download.engine.YtDlpService;
 import com.sergio.multidownload.music.MusicService;
+import com.sergio.multidownload.music.MusicLibrary;
 import com.sergio.multidownload.music.Track;
+import com.sergio.multidownload.download.engine.StoragePaths;
 import com.sergio.multidownload.recognize.Song;
 import com.sergio.multidownload.ui.browser.BrowserController;
 import com.sergio.multidownload.ui.browser.MediaRanker;
@@ -48,6 +50,7 @@ import com.sergio.multidownload.ui.identify.IdentifyController;
 import com.sergio.multidownload.ui.identify.IdentifyService;
 import com.sergio.multidownload.ui.nav.BottomNavController;
 import com.sergio.multidownload.video.Video;
+import com.sergio.multidownload.video.VideoLibrary;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -250,6 +253,11 @@ public class MainActivity extends Activity {
             StorageAccessGate.ask(this, this::toast, () -> { });
         }
         home.startProgressLoop();
+        // Musicas e videos prontos antes de se abrir o separador.
+        if (StoragePaths.hasAccess()) {
+            MusicLibrary.refresh(this, () -> { });
+            VideoLibrary.refresh(this, () -> { });
+        }
         if (openMedia) {
             opened.open(getIntent());
         } else if (!handleCompletedNotification(getIntent())

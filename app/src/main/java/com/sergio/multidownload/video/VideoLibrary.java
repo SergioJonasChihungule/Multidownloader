@@ -4,27 +4,24 @@ import android.content.Context;
 import android.database.Cursor;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
-import android.os.Handler;
-import android.os.Looper;
 import android.provider.MediaStore;
 
+import com.sergio.multidownload.data.DeviceList;
 import com.sergio.multidownload.download.engine.StoragePaths;
 import com.sergio.multidownload.music.MusicLibrary;
 import com.sergio.multidownload.utils.Quiet;
 
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.io.File;
+import java.io.IOException;
 import java.text.Collator;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
 /** Videos do telemovel: os do indice do Android mais os da pasta
@@ -35,12 +32,7 @@ public final class VideoLibrary {
     public static final int SORT_DURATION = 2;
     public static final int SORT_SIZE = 3;
 
-    private static final ExecutorService POOL =
-            Executors.newSingleThreadExecutor();
-    private static final Handler MAIN =
-            new Handler(Looper.getMainLooper());
-    private static volatile List<Video> videos = new ArrayList<>();
-    private static volatile boolean loaded;
+    private static final DeviceList<Video> LIST = new Videos();
 
     private static final String[] COLUMNS = {MediaStore.Video.Media._ID,
             MediaStore.Video.Media.DATA,
@@ -52,64 +44,91 @@ public final class VideoLibrary {
 
     private VideoLibrary() { }
 
-    public static List<Video> videos() { return videos; }
+    /** Outro objeto sempre que muda algum video. */
+    public static List<Video> videos() { return LIST.items(); }
 
-    public static boolean isLoaded() { return loaded; }
+    public static boolean isLoaded() { return LIST.isLoaded(); }
 
     /** Dados atuais deste video, se estiver na biblioteca. */
     public static Video known(Video video) {
-        for (Video one : videos) {
-            if (one.path.equals(video.path)) return one;
-        }
-        return video;
+        Video current = LIST.find(video.path);
+        return current == null ? video : current;
     }
 
-    /** done na thread principal: true se a lista mudou. */
-    public static void refresh(Context context,
-                               Consumer<Boolean> done) {
-        Context app = context.getApplicationContext();
-        POOL.execute(() -> {
-            List<Video> found = scan(app);
-            boolean changed = !loaded || !sameContent(found, videos);
-            videos = Collections.unmodifiableList(found);
-            loaded = true;
-            MAIN.post(() -> done.accept(changed));
-        });
+    /** onUpdate na thread principal, uma ou mais vezes: comparar
+     *  videos() com a lista que esta no ecra. */
+    public static void refresh(Context context, Runnable onUpdate) {
+        LIST.refresh(context, onUpdate);
     }
 
-    private static boolean sameContent(List<Video> a, List<Video> b) {
-        if (a.size() != b.size()) return false;
-        for (int i = 0; i < a.size(); i++) {
-            if (!a.get(i).sameAs(b.get(i))) return false;
+    private static final class Videos extends DeviceList<Video> {
+        @Override protected String snapshotName() {
+            return "library_video.bin";
         }
-        return true;
-    }
 
-    private static List<Video> scan(Context context) {
-        List<Video> found = new ArrayList<>();
-        Set<String> seen = new HashSet<>();
-        try (Cursor cursor = context.getContentResolver().query(
-                MediaStore.Video.Media.EXTERNAL_CONTENT_URI, COLUMNS,
-                null, null, null)) {
-            while (cursor != null && cursor.moveToNext()) {
-                String path = cursor.getString(1);
-                if (path == null || !new File(path).isFile()
-                        || !seen.add(path)) continue;
-                found.add(row(cursor));
-            }
-        } catch (Exception noAccess) {
-            Quiet.note(noAccess);
+        @Override protected String pathOf(Video video) {
+            return video.path;
         }
-        File[] own = StoragePaths.videoDir().listFiles();
-        if (own != null) {
-            for (File file : own) {
-                if (isVideo(file.getName()) && file.isFile()
-                        && seen.add(file.getPath())) {
-                    found.add(read(file));
+
+        @Override protected boolean same(Video a, Video b) {
+            return a.sameAs(b);
+        }
+
+        @Override protected List<Video> indexed(Context context) {
+            List<Video> found = new ArrayList<>();
+            try (Cursor cursor = context.getContentResolver().query(
+                    MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                    COLUMNS, null, null, null)) {
+                if (cursor == null) return null;
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(1) != null) {
+                        found.add(row(cursor));
+                    }
                 }
+            } catch (Exception noAccess) {
+                Quiet.note(noAccess);
+                return null;
             }
+            return found;
         }
-        return found;
+
+        @Override protected File ownFolder() {
+            return StoragePaths.videoDir();
+        }
+
+        @Override protected boolean accepts(String name) {
+            return isVideo(name);
+        }
+
+        @Override protected Video read(File file) {
+            return VideoLibrary.read(file);
+        }
+
+        /** Com id, os dados eram do indice, que ja nao o tem. */
+        @Override protected boolean isCurrent(Video video, File file) {
+            return video.mediaId < 0 && video.durationMs > 0
+                    && video.size == file.length()
+                    && video.added == file.lastModified() / 1000;
+        }
+
+        @Override protected void write(Video video,
+                DataOutputStream out) throws IOException {
+            out.writeUTF(video.path);
+            out.writeUTF(video.title);
+            out.writeLong(video.durationMs);
+            out.writeLong(video.size);
+            out.writeLong(video.added);
+            out.writeInt(video.width);
+            out.writeInt(video.height);
+            out.writeLong(video.mediaId);
+        }
+
+        @Override protected Video read(DataInputStream in)
+                throws IOException {
+            return new Video(in.readUTF(), in.readUTF(), in.readLong(),
+                    in.readLong(), in.readLong(), in.readInt(),
+                    in.readInt(), in.readLong());
+        }
     }
 
     private static Video row(Cursor cursor) {

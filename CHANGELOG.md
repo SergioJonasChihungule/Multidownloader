@@ -2,6 +2,11 @@
 
 ## 1.0.61
 
+- **Listas de músicas e vídeos mais rápidas.** A app guarda a última lista
+  e mostra-a logo ao abrir, enquanto procura em segundo plano o que mudou.
+  A procura também ficou mais leve: deixa de abrir outra vez, de cada vez,
+  os ficheiros que já conhece, e as músicas vão aparecendo à medida que
+  são encontradas.
 - **Identificar música**, ao estilo do Shazam: o botão no Início e no
   separador Música ouve um trecho pelo microfone e mostra o título, o
   artista, o álbum e a capa. «Ouvir e baixar» toca o vídeo dessa

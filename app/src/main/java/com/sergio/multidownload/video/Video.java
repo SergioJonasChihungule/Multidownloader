@@ -56,6 +56,7 @@ public final class Video {
     boolean sameAs(Video other) {
         return path.equals(other.path) && size == other.size
                 && durationMs == other.durationMs
+                && added == other.added
                 && mediaId == other.mediaId;
     }
 }
