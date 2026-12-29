@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- So para identificar musicas; sem microfone a app instala na mesma. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <application
         android:name=".App"
@@ -82,6 +84,33 @@
             android:name=".download.engine.YtDlpService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- Mosaico «Identificar musica» das definicoes rapidas: ouve
+             o que o telemovel esta a tocar e o microfone. -->
+        <service
+            android:name=".ui.identify.IdentifyTile"
+            android:exported="true"
+            android:icon="@drawable/ic_mic"
+            android:label="@string/identify_open"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="true" />
+        </service>
+        <activity
+            android:name=".ui.identify.IdentifyConsentActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <service
+            android:name=".ui.identify.IdentifyService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection|microphone" />
 
         <!-- Reprodutor de musica (sessao de multimedia). -->
         <service

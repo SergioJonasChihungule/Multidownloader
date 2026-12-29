@@ -27,4 +27,13 @@
     <string name="song_video_none">I couldn\'t find a video for this song.</string>
     <string name="song_video_search_failed">I couldn\'t search. Check your connection and tap to try again.</string>
     <string name="song_video_failed">I couldn\'t open the video here, but you can still download it.</string>
+    <string name="identify_tile_add">Add to Quick Settings</string>
+    <string name="identify_tile_detail">A tile that recognises music playing on this phone, in another app, or around you.</string>
+    <string name="identify_tile_added">The tile is in Quick Settings.</string>
+    <string name="identify_tile_manual">Edit Quick Settings and drag “Identify song” there.</string>
+    <string name="identify_channel">Identify song</string>
+    <string name="identify_channel_progress">Identify song (listening)</string>
+    <string name="identify_service_detail">Sound from this phone and around you.</string>
+    <string name="identify_device_blocked">Some apps don\'t let others hear their sound: with those, use the speaker instead of headphones.</string>
+    <string name="identify_failed">I couldn\'t start listening. Try again.</string>
 </resources>

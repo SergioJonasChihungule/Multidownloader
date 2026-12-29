@@ -16,7 +16,9 @@ navegador interno para usar a sessão do utilizador.
   estilo do YouTube, cada um com o botão **Descarregar**.
 - **Identificar música** (no Início e no separador Música): ouve um trecho
   pelo microfone, até 18 segundos, e mostra título, artista, álbum e capa;
-  «Ouvir e baixar» toca o vídeo num diálogo, com Fechar e Baixar. Usa o
+  «Ouvir e baixar» toca o vídeo num diálogo, com Fechar e Baixar. O
+  mosaico das definições rápidas (adiciona-se nas Definições da app) ouve
+  também o som das outras apps e responde numa notificação. Usa o
   serviço do Shazam sem chave (não é uma API pública, pode deixar de responder); só recebe a
   impressão digital do som, nunca a gravação.
 - O mesmo campo aceita um link; um link de vídeo copiado aparece como sugestão

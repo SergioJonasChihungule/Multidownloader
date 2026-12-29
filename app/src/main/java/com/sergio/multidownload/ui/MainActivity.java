@@ -45,6 +45,7 @@ import com.sergio.multidownload.ui.download.StorageAccessGate;
 import com.sergio.multidownload.ui.home.HomeController;
 import com.sergio.multidownload.ui.home.VideoSearchController;
 import com.sergio.multidownload.ui.identify.IdentifyController;
+import com.sergio.multidownload.ui.identify.IdentifyService;
 import com.sergio.multidownload.ui.nav.BottomNavController;
 import com.sergio.multidownload.video.Video;
 
@@ -89,11 +90,7 @@ public class MainActivity extends Activity {
             new IdentifyController(this, new IdentifyController.Host() {
                 @Override public void onListening() { music.pause(); }
                 @Override public void playSong(Song song) {
-                    music.pause();
-                    songVideo = new SongVideoDialog(MainActivity.this,
-                            song.title, song.artist,
-                            MainActivity.this::showDownloadOptions);
-                    songVideo.show();
+                    showSongVideo(song.title, song.artist);
                 }
             });
     private SongVideoDialog songVideo;
@@ -256,6 +253,7 @@ public class MainActivity extends Activity {
         if (openMedia) {
             opened.open(getIntent());
         } else if (!handleCompletedNotification(getIntent())
+                && !handleSongNotification(getIntent())
                 && !handleMusicNotification(getIntent())) {
             home.handleIntent(getIntent());
         }
@@ -269,6 +267,7 @@ public class MainActivity extends Activity {
         if (OpenedMedia.isIn(intent)) {
             opened.open(intent);
         } else if (!handleCompletedNotification(intent)
+                && !handleSongNotification(intent)
                 && !handleMusicNotification(intent)) {
             home.handleIntent(intent);
         }
@@ -313,6 +312,31 @@ public class MainActivity extends Activity {
     private void showTabForOpened(int index) {
         if (cofre.isRecentPlayerVisible()) recents.onBack();
         onNavClicked(index);
+    }
+
+    private void showSongVideo(String title, String artist) {
+        music.pause();
+        if (songVideo != null) songVideo.close();
+        songVideo = new SongVideoDialog(this, title, artist,
+                this::showDownloadOptions);
+        songVideo.show();
+    }
+
+    /** Toque na musica reconhecida pelo mosaico: abre o video. */
+    private boolean handleSongNotification(Intent intent) {
+        if (intent == null || !intent.hasExtra(
+                IdentifyService.EXTRA_TITLE)) return false;
+        String title =
+                intent.getStringExtra(IdentifyService.EXTRA_TITLE);
+        String artist =
+                intent.getStringExtra(IdentifyService.EXTRA_ARTIST);
+        intent.removeExtra(IdentifyService.EXTRA_TITLE);
+        if (cofre.isRecentPlayerVisible()) recents.onBack();
+        gallery.closePlayer();
+        // Sai do Cofre, que nao pode ficar aberto por baixo.
+        if (cofre.isVisible()) onNavClicked(0);
+        showSongVideo(title, artist);
+        return true;
     }
 
     /** Toque na notificacao da musica: abre o reprodutor. */

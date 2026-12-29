@@ -19,6 +19,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.sergio.multidownload.ui.identify.IdentifyTile;
 import com.sergio.multidownload.R;
 import com.sergio.multidownload.data.AppSettings;
 import com.sergio.multidownload.utils.Lang;
@@ -103,6 +104,11 @@ public final class SettingsActivity extends Activity {
         toggle(R.string.settings_lyrics,
                 R.string.settings_lyrics_detail,
                 settings.lyrics(), settings::setLyrics);
+
+        section(R.string.identify_open);
+        row(R.string.identify_tile_add,
+                getString(R.string.identify_tile_detail),
+                v -> IdentifyTile.offer(this));
 
         section(R.string.settings_permissions);
         row(R.string.settings_files,

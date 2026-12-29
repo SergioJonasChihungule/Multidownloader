@@ -197,28 +197,28 @@ public final class IdentifyController {
     }
 
     private void showFailure(SongListener.Failure failure) {
-        switch (failure) {
-            case SILENCE:
-                showMessage(R.string.identify_silence,
-                        R.string.identify_silence_detail);
-                break;
-            case MICROPHONE:
-                showMessage(R.string.identify_microphone,
-                        R.string.identify_microphone_detail);
-                break;
-            case NETWORK:
-                showMessage(R.string.identify_network,
-                        R.string.identify_network_detail);
-                break;
-            case BUSY:
-                showMessage(R.string.identify_busy,
-                        R.string.identify_busy_detail);
-                break;
-            default:
-                showMessage(R.string.identify_not_found,
-                        R.string.identify_not_found_detail);
-        }
+        showMessage(title(failure), detail(failure));
         setAction(R.string.identify_retry, this::begin);
+    }
+
+    static int title(SongListener.Failure failure) {
+        switch (failure) {
+            case SILENCE: return R.string.identify_silence;
+            case MICROPHONE: return R.string.identify_microphone;
+            case NETWORK: return R.string.identify_network;
+            case BUSY: return R.string.identify_busy;
+            default: return R.string.identify_not_found;
+        }
+    }
+
+    static int detail(SongListener.Failure failure) {
+        switch (failure) {
+            case SILENCE: return R.string.identify_silence_detail;
+            case MICROPHONE: return R.string.identify_microphone_detail;
+            case NETWORK: return R.string.identify_network_detail;
+            case BUSY: return R.string.identify_busy_detail;
+            default: return R.string.identify_not_found_detail;
+        }
     }
 
     private void showMessage(int text, int detail) {

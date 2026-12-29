@@ -7,6 +7,12 @@
   artista, o álbum e a capa. «Ouvir e baixar» toca o vídeo dessa
   música num diálogo, com Fechar e Baixar. A gravação não sai do
   telemóvel: só segue uma impressão digital do som. Precisa de Internet e da autorização do microfone.
+- **Mosaico «Identificar música»** nas definições rápidas do telemóvel:
+  reconhece a música que está a tocar noutra app, mesmo com auscultadores,
+  ou à tua volta, sem abrir a app; o resultado chega numa notificação.
+  Adiciona-se em Definições. O Android pede de cada vez para partilhar o
+  ecrã (é assim que deixa ouvir as outras apps), mas a app só usa o som.
+  Algumas apps não deixam ouvir o seu som.
 - **A app também em inglês.** Segue o idioma do telemóvel (português, ou
   inglês em todos os outros idiomas) e escolhe-se nas Definições. Muda tudo:
   ecrãs, avisos, notificações, erros e os downloads que já estavam nos

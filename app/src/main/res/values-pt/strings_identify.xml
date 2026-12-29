@@ -27,4 +27,13 @@
     <string name="song_video_none">Não encontrei nenhum vídeo desta música.</string>
     <string name="song_video_search_failed">Não consegui procurar. Verifica a ligação e toca para tentar outra vez.</string>
     <string name="song_video_failed">Não consegui abrir o vídeo aqui, mas podes baixá-lo.</string>
+    <string name="identify_tile_add">Adicionar às definições rápidas</string>
+    <string name="identify_tile_detail">Um mosaico que reconhece a música a tocar no próprio telemóvel, noutra app, ou à tua volta.</string>
+    <string name="identify_tile_added">O mosaico está nas definições rápidas.</string>
+    <string name="identify_tile_manual">Edita as definições rápidas e arrasta para lá «Identificar música».</string>
+    <string name="identify_channel">Identificar música</string>
+    <string name="identify_channel_progress">Identificar música (a ouvir)</string>
+    <string name="identify_service_detail">O som deste telemóvel e o que se ouve à volta.</string>
+    <string name="identify_device_blocked">Algumas apps não deixam ouvir o seu som: com essas, usa o altifalante em vez dos auscultadores.</string>
+    <string name="identify_failed">Não consegui começar a ouvir. Tenta outra vez.</string>
 </resources>
