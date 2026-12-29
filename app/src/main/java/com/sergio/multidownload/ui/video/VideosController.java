@@ -1,10 +1,11 @@
 package com.sergio.multidownload.ui.video;
 
+import android.content.res.Configuration;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.GridView;
 import android.widget.ImageButton;
 import android.widget.PopupMenu;
 import android.widget.TextView;
@@ -33,6 +34,7 @@ public final class VideosController {
     private static final int ALL = 0;
     private static final int UNFINISHED = 1;
     private static final int FOLDERS = 2;
+    private static final int MAX_COLUMNS = 7;
 
     private final MainActivity activity;
     private VideoStore store;
@@ -44,7 +46,7 @@ public final class VideosController {
     private View panel;
     private EditText filter;
     private TextView title;
-    private GridView grid;
+    private PinchGridView grid;
     private View empty;
     private TextView emptyText;
     private View access;
@@ -68,7 +70,7 @@ public final class VideosController {
         store = new VideoStore(activity);
         actions = new VideoActions(activity);
         player = new VideoPlayerController(activity, store, actions,
-                this::render);
+                this::onPlayerClosed);
         player.bind();
         panel = activity.findViewById(R.id.videos_panel);
         filter = activity.findViewById(R.id.videos_filter);
@@ -92,6 +94,9 @@ public final class VideosController {
             }
             @Override public boolean isSelected(Video video) {
                 return selection.contains(video.path);
+            }
+            @Override public boolean isLast(Video video) {
+                return video.path.equals(store.last());
             }
         });
         selection = new MultiSelection(activity,
@@ -146,19 +151,23 @@ public final class VideosController {
         back.setOnClickListener(v -> closeInner());
         sort.setOnClickListener(this::showSort);
         layout.setOnClickListener(v -> {
+            int first = grid.getFirstVisiblePosition();
+            int center = grid.centerOf(first);
             store.setGrid(!store.grid());
-            render();
+            arrange();
+            grid.place(first, center);
         });
+        grid.setPinchListener(this::onPinch);
         access.setOnClickListener(v ->
                 activity.ensureStorageAccess(this::refresh));
         tabs = new MusicTabs(activity,
                 activity.findViewById(R.id.videos_tabs_scroll),
                 R.array.video_tabs, this::showTab);
         showTab(store.tab());
-        // Rodar o ecra muda o numero de colunas.
+        // Rodar o ecra pode mudar o numero de colunas.
         grid.addOnLayoutChangeListener(
                 (v, l, t, r, b, ol, ot, or, ob) -> {
-                    if (r - l != or - ol) v.post(this::render);
+                    if (r - l != or - ol) v.post(this::onWidthChanged);
                 });
     }
 
@@ -257,8 +266,7 @@ public final class VideosController {
     private void render() {
         rendered = VideoLibrary.videos();
         String query = filter.getText().toString().trim();
-        boolean groups = tab == FOLDERS && folder == null
-                && query.isEmpty();
+        boolean groups = showsFolders();
         List<VideosAdapter.Row> rows = new ArrayList<>();
         shown = groups ? new ArrayList<>() : videos();
         if (!query.isEmpty()) shown = VideoLibrary.filter(shown, query);
@@ -275,20 +283,13 @@ public final class VideosController {
                         Collections.singletonList(video)));
             }
         }
-        boolean tiles = store.grid() && !groups;
-        grid.setNumColumns(tiles ? Math.max(2, activity.getResources()
-                .getConfiguration().screenWidthDp / 200) : 1);
-        adapter.show(rows, tiles);
+        adapter.show(rows);
+        arrange();
         selection.retainVisible();
         back.setVisibility(folder != null ? View.VISIBLE : View.GONE);
         // «Por acabar» tem ordem propria: o ultimo visto primeiro.
         sort.setVisibility(groups || tab == UNFINISHED
                 ? View.GONE : View.VISIBLE);
-        layout.setVisibility(groups ? View.GONE : View.VISIBLE);
-        layout.setImageResource(tiles ? R.drawable.ic_menu
-                : R.drawable.ic_grid);
-        layout.setContentDescription(activity.getString(tiles
-                ? R.string.video_as_list : R.string.video_as_grid));
         String count = activity.getResources().getQuantityString(
                 groups ? R.plurals.video_folder_count
                         : R.plurals.video_count,
@@ -296,6 +297,81 @@ public final class VideosController {
         title.setText(folder == null ? count
                 : VideoLibrary.nameOf(folder) + "\n" + count);
         renderEmpty(rows.isEmpty(), query);
+    }
+
+    // -------------------------------------------------- colunas
+
+    /** As pastas aparecem sempre em lista. */
+    private boolean showsFolders() {
+        return tab == FOLDERS && folder == null && filter.getText()
+                .toString().trim().isEmpty();
+    }
+
+    private void arrange() {
+        boolean groups = showsFolders();
+        boolean tiles = store.grid() && !groups;
+        adapter.setColumns(tiles ? columns() : 0);
+        grid.setNumColumns(tiles ? columns() : 1);
+        layout.setVisibility(groups ? View.GONE : View.VISIBLE);
+        layout.setImageResource(tiles ? R.drawable.ic_menu
+                : R.drawable.ic_grid);
+        layout.setContentDescription(activity.getString(tiles
+                ? R.string.video_as_list : R.string.video_as_grid));
+    }
+
+    private int columns() {
+        int chosen = store.columns(landscape());
+        return chosen > 0 ? chosen : Math.min(MAX_COLUMNS, Math.max(2,
+                activity.getResources().getConfiguration()
+                        .screenWidthDp / 200));
+    }
+
+    private boolean landscape() {
+        return activity.getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+    }
+
+    private void onPinch(int steps, int position, int centerY) {
+        if (showsFolders()) return;
+        // A lista conta como uma coluna.
+        int now = store.grid() ? columns() : 1;
+        int next = Math.max(1, Math.min(MAX_COLUMNS, now + steps));
+        if (store.grid() && next == now) return;
+        store.setColumns(landscape(), next);
+        store.setGrid(true);
+        grid.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        arrange();
+        grid.place(position, centerY);
+    }
+
+    private void onWidthChanged() {
+        // Ao sair do leitor deitado, o video visto nao se perde.
+        int last = lastPosition();
+        int kept = grid.holds(last) ? last
+                : grid.getFirstVisiblePosition();
+        int center = grid.centerOf(kept);
+        arrange();
+        grid.place(kept, center);
+    }
+
+    // ----------------------------------------------- ultimo visto
+
+    /** Onde esta na lista o ultimo video visto, ou -1. */
+    private int lastPosition() {
+        String last = store.last();
+        for (int i = 0; i < shown.size(); i++) {
+            if (shown.get(i).path.equals(last)) return i;
+        }
+        return -1;
+    }
+
+    /** O leitor pode ter passado a videos que nao estavam a vista. */
+    private void onPlayerClosed() {
+        render();
+        int last = lastPosition();
+        if (last >= 0 && !grid.shows(last)) {
+            grid.place(last, grid.getHeight() / 2);
+        }
     }
 
     private void renderEmpty(boolean none, String query) {

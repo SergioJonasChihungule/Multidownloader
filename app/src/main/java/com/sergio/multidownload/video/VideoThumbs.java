@@ -25,6 +25,9 @@ import java.util.concurrent.Executors;
  *  ficam guardadas por ele; aqui so ha a cache em memoria. */
 public final class VideoThumbs {
     private static final Size SIZE = new Size(512, 384);
+    /** Lado menor das reduzidas: na grelha de muitas colunas cabem
+     *  no ecra mais videos do que imagens inteiras na memoria. */
+    private static final int SMALL = 160;
     private static final LruCache<String, Bitmap> CACHE =
             new LruCache<String, Bitmap>(24 * 1024 * 1024) {
                 @Override
@@ -42,34 +45,51 @@ public final class VideoThumbs {
 
     private VideoThumbs() { }
 
-    public static void into(ImageView view, Video video) {
-        String key = video.path + ":" + video.size;
+    /** small: chega uma imagem reduzida. */
+    public static void into(ImageView view, Video video,
+                            boolean small) {
+        String file = video.path + ":" + video.size;
+        String key = small ? file + ":small" : file;
         // A mesma linha redesenhada nao pisca.
         if (key.equals(view.getTag()) && CACHE.get(key) != null) return;
         view.setTag(key);
         Bitmap known = CACHE.get(key);
-        if (known != null) {
-            view.setImageBitmap(known);
-            return;
+        // A do outro tamanho serve: a grande para sempre, a reduzida
+        // enquanto a grande nao chega.
+        Bitmap other = known != null ? null
+                : CACHE.get(small ? file : file + ":small");
+        if (known != null || other != null) {
+            view.setImageBitmap(known != null ? known : other);
+            if (known != null || small) return;
+        } else {
+            view.setImageResource(R.drawable.video_thumb_empty);
         }
-        view.setImageResource(R.drawable.video_thumb_empty);
-        if (NONE.contains(key)) return;
+        if (NONE.contains(file)) return;
         Context app = view.getContext().getApplicationContext();
         POOL.execute(() -> {
             // A linha ja mostra outro video (lista a rolar).
             if (!key.equals(view.getTag())) return;
             Bitmap bitmap = load(app, video);
             if (bitmap == null) {
-                NONE.add(key);
+                NONE.add(file);
                 return;
             }
-            CACHE.put(key, bitmap);
+            Bitmap ready = small ? reduce(bitmap) : bitmap;
+            CACHE.put(key, ready);
             MAIN.post(() -> {
                 if (key.equals(view.getTag())) {
-                    view.setImageBitmap(bitmap);
+                    view.setImageBitmap(ready);
                 }
             });
         });
+    }
+
+    private static Bitmap reduce(Bitmap full) {
+        float scale = (float) SMALL
+                / Math.min(full.getWidth(), full.getHeight());
+        return scale >= 1 ? full : Bitmap.createScaledBitmap(full,
+                Math.round(full.getWidth() * scale),
+                Math.round(full.getHeight() * scale), true);
     }
 
     private static Bitmap load(Context context, Video video) {

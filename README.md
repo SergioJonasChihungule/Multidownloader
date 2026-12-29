@@ -134,7 +134,8 @@ navegador interno para usar a sessão do utilizador.
   vídeo aberto noutra app e pode ser escolhido como predefinido
   (`ui/OpenMediaActivity`).
 - **Vídeo**: todos os vídeos do telemóvel (todos, por acabar, pastas; grelha
-  ou lista, procura, ordenação e escolha de vários), sem os do Cofre. Leitor próprio
+  de 1 a 7 colunas com dois dedos, ou lista; procura, ordenação e escolha
+  de vários), sem os do Cofre. O último vídeo visto fica destacado. Leitor próprio
   (ExoPlayer) que retoma onde cada vídeo ficou, com legendas embutidas ou de
   ficheiro (.srt/.vtt/.ass), escolha da faixa de áudio, 0,25–4×, zoom com
   dois dedos, repetição de um trecho, imagem a imagem, imagem do sítio ao

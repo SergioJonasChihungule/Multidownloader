@@ -2,6 +2,11 @@
 
 ## 1.0.61
 
+- **Galeria de vídeo com 1 a 7 colunas**: junta ou afasta dois dedos na
+  lista de vídeos. A partir de 3 colunas ficam só as imagens, sem título,
+  qualidade nem tamanho. Ao alto e deitado guardam-se separadamente.
+- **Último vídeo visto destacado**: ao sair do leitor, a lista mostra-o com
+  uma moldura e vai até ele se não estava à vista.
 - **Listas de músicas e vídeos mais rápidas.** A app guarda a última lista
   e mostra-a logo ao abrir, enquanto procura em segundo plano o que mudou.
   A procura também ficou mais leve: deixa de abrir outra vez, de cada vez,

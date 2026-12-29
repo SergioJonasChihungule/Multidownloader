@@ -61,6 +61,24 @@ public final class VideoStore {
         prefs.edit().putBoolean("grid", grid).apply();
     }
 
+    /** Colunas escolhidas na grelha; 0 = ainda nenhumas. Deitado
+     *  cabem mais, por isso tem a sua escolha. */
+    public int columns(boolean landscape) {
+        return prefs.getInt(columnsKey(landscape), 0);
+    }
+    public void setColumns(boolean landscape, int columns) {
+        put(columnsKey(landscape), columns);
+    }
+    private static String columnsKey(boolean landscape) {
+        return landscape ? "columns_wide" : "columns";
+    }
+
+    /** Caminho do ultimo video aberto no leitor, ou null. */
+    public String last() { return prefs.getString("last", null); }
+    public void setLast(String path) {
+        prefs.edit().putString("last", path).apply();
+    }
+
     /** Tamanho das legendas em sp. */
     public int subtitleSize() { return prefs.getInt("subtitle", 20); }
     public void setSubtitleSize(int sp) { put("subtitle", sp); }

@@ -369,6 +369,7 @@ final class VideoPlayerController {
             controls.setVisible(true);
             return;
         }
+        store.setLast(video.path);
         long resume = store.position(video.path);
         playback.open(video, resume,
                 SubtitleFiles.beside(video.path));

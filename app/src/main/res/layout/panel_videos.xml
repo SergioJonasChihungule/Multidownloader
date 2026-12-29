@@ -113,7 +113,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <GridView
+        <com.sergio.multidownload.ui.video.PinchGridView
             android:id="@+id/videos_grid"
             android:layout_width="match_parent"
             android:layout_height="match_parent"

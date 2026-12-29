@@ -23,6 +23,7 @@
     <string name="video_loading">A procurar vídeos…</string>
     <string name="video_as_list">Ver em lista</string>
     <string name="video_as_grid">Ver em grelha</string>
+    <string name="video_last_seen">Último visto</string>
     <string-array name="video_sorts">
         <item>Mais recentes</item>
         <item>Título</item>
