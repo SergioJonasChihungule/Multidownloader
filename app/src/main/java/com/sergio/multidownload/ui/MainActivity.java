@@ -92,7 +92,12 @@ public class MainActivity extends Activity {
     private final OpenedMedia opened = new OpenedMedia(this);
     private final IdentifyController identify =
             new IdentifyController(this, new IdentifyController.Host() {
-                @Override public void onListening() { music.pause(); }
+                @Override public boolean onListening() {
+                    boolean playing = music.isPlaying();
+                    music.pause();
+                    return playing;
+                }
+                @Override public void resumeMusic() { music.resume(); }
                 @Override public void playSong(Song song) {
                     showSongVideo(song.title, song.artist);
                 }
@@ -459,6 +464,9 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode,
                                     Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == IdentifyController.CAPTURE_REQUEST) {
+            identify.onCaptureResult(resultCode, data);
+        }
     }
 
     @Override

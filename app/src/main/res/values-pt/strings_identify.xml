@@ -36,4 +36,7 @@
     <string name="identify_service_detail">O som deste telemóvel e o que se ouve à volta.</string>
     <string name="identify_device_blocked">Algumas apps não deixam ouvir o seu som: com essas, usa o altifalante em vez dos auscultadores.</string>
     <string name="identify_failed">Não consegui começar a ouvir. Tenta outra vez.</string>
+    <string name="identify_device">Escutar neste telemóvel</string>
+    <string name="identify_device_ask">O Android vai pedir para partilhar o ecrã. A app só usa o som.</string>
+    <string name="identify_device_detail">Põe a música a tocar, mesmo noutra app. Se saíres deste ecrã, o resultado chega numa notificação.</string>
 </resources>

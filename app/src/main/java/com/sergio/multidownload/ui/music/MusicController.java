@@ -341,6 +341,12 @@ public final class MusicController {
     /** O leitor de video vai tocar: a musica espera. */
     public void pause() { playback.pause(); }
 
+    public boolean isPlaying() { return playback.isPlaying(); }
+
+    public void resume() {
+        if (!playback.isPlaying()) playback.toggle();
+    }
+
     /** A Activity acabou; a musica continua no servico. */
     public void release() {
         library.release();

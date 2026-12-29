@@ -4,6 +4,7 @@ import com.sergio.multidownload.R;
 import com.sergio.multidownload.recognize.Song;
 import com.sergio.multidownload.recognize.SongListener;
 import com.sergio.multidownload.ui.ThumbLoader;
+import com.sergio.multidownload.utils.Quiet;
 
 import android.Manifest;
 import android.app.Activity;
@@ -22,14 +23,19 @@ import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-/** Identificar musica: ouve um trecho pelo microfone e mostra o titulo
- *  e o artista. */
+/** Identificar musica: ouve um trecho pelo microfone, ou o que o
+ *  telemovel esta a tocar, e mostra o titulo e o artista. */
 public final class IdentifyController {
     public static final int PERMISSION_REQUEST = 8;
+    public static final int CAPTURE_REQUEST = 9;
 
     public interface Host {
-        /** Vai comecar a ouvir: a app nao pode tocar por cima. */
-        void onListening();
+        /** Vai comecar a ouvir: a app nao pode tocar por cima.
+         *  Devolve se estava a tocar. */
+        boolean onListening();
+        /** Vai ouvir o telemovel: a musica que se calou e o que la
+         *  havia para ouvir. */
+        void resumeMusic();
         void playSong(Song song);
     }
 
@@ -37,6 +43,9 @@ public final class IdentifyController {
     private final Host host;
     private Dialog dialog;
     private SongListener listener;
+    /** Quem ouve e o servico: o som do proprio telemovel. */
+    private boolean onDevice;
+    private boolean silencedMusic;
     private View pulse;
     private View microphone;
     private ImageView cover;
@@ -44,6 +53,7 @@ public final class IdentifyController {
     private TextView artist;
     private TextView album;
     private TextView again;
+    private TextView device;
     private TextView action;
     private TextView close;
 
@@ -64,10 +74,13 @@ public final class IdentifyController {
         artist = view.findViewById(R.id.identify_artist);
         album = view.findViewById(R.id.identify_album);
         again = view.findViewById(R.id.identify_again);
+        device = view.findViewById(R.id.identify_device);
         action = view.findViewById(R.id.identify_action);
         close = view.findViewById(R.id.identify_close);
         again.setOnClickListener(v -> begin());
+        device.setOnClickListener(v -> askDevice());
         close.setOnClickListener(v -> close());
+        silencedMusic = false;
         dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(view);
@@ -95,9 +108,16 @@ public final class IdentifyController {
         if (dialog != null) dialog.dismiss();
     }
 
-    /** Fora do ecra o Android corta o microfone. */
+    /** Fora do ecra o Android corta o microfone. O servico continua
+     *  a ouvir o telemovel e responde numa notificacao. */
     public void onStop() {
-        if (listener != null) close();
+        if (onDevice) {
+            onDevice = false;
+            IdentifyService.setViewer(null);
+            close();
+        } else if (listener != null) {
+            close();
+        }
     }
 
     public void onPermissionResult() {
@@ -146,17 +166,16 @@ public final class IdentifyController {
 
     private void listen() {
         stopListening();
-        host.onListening();
+        silencedMusic |= host.onListening();
         showMessage(R.string.identify_listening,
                 R.string.identify_listening_detail);
         action.setVisibility(View.GONE);
         close.setText(R.string.cancel);
+        device.setVisibility(View.VISIBLE);
         pulse.setVisibility(View.VISIBLE);
         listener = new SongListener(new SongListener.Listener() {
             @Override public void onLevel(float level) {
-                float scale = 1f + 0.5f * level;
-                pulse.animate().scaleX(scale).scaleY(scale)
-                        .setDuration(120).start();
+                showLevel(level);
             }
             @Override public void onFound(Song song) {
                 listener = null;
@@ -165,14 +184,99 @@ public final class IdentifyController {
             @Override public void onFailed(SongListener.Failure failure) {
                 listener = null;
                 showFailure(failure);
+                device.setVisibility(View.VISIBLE);
             }
         });
         listener.start();
     }
 
+    private void showLevel(float level) {
+        float scale = 1f + 0.5f * level;
+        pulse.animate().scaleX(scale).scaleY(scale)
+                .setDuration(120).start();
+    }
+
     private void stopListening() {
         if (listener != null) listener.stop();
         listener = null;
+        if (!onDevice) return;
+        onDevice = false;
+        IdentifyService.setViewer(null);
+        IdentifyService.cancel(activity);
+    }
+
+    // ------------------------------------------- neste telemovel
+
+    private void askDevice() {
+        stopListening();
+        showMessage(R.string.identify_device,
+                R.string.identify_device_ask);
+        action.setVisibility(View.GONE);
+        try {
+            activity.startActivityForResult(IdentifyConsentActivity
+                    .captureIntent(activity), CAPTURE_REQUEST);
+        } catch (RuntimeException e) {
+            Quiet.note(e);
+            showDeviceFailed();
+        }
+    }
+
+    /** A resposta ao pedido de captura do Android. */
+    public void onCaptureResult(int result, Intent data) {
+        if (dialog == null) return;
+        if (result != Activity.RESULT_OK || data == null) {
+            // Recusado: fica o microfone.
+            begin();
+            return;
+        }
+        onDevice = true;
+        IdentifyService.setViewer(new IdentifyService.Viewer() {
+            @Override public void onLevel(float level) {
+                showLevel(level);
+            }
+            @Override public void onFound(Song song) {
+                onDevice = false;
+                showSong(song);
+            }
+            @Override public void onFailed(SongListener.Failure failure) {
+                onDevice = false;
+                showDeviceFailure(failure);
+            }
+            @Override public void onEnded() {
+                onDevice = false;
+                close();
+            }
+        });
+        try {
+            IdentifyService.start(activity, result, data);
+        } catch (RuntimeException e) {
+            Quiet.note(e);
+            onDevice = false;
+            IdentifyService.setViewer(null);
+            showDeviceFailed();
+            return;
+        }
+        showMessage(R.string.identify_listening,
+                R.string.identify_device_detail);
+        action.setVisibility(View.GONE);
+        close.setText(R.string.cancel);
+        pulse.setVisibility(View.VISIBLE);
+        if (silencedMusic) host.resumeMusic();
+        silencedMusic = false;
+    }
+
+    private void showDeviceFailure(SongListener.Failure failure) {
+        showFailure(failure);
+        if (failure == SongListener.Failure.SILENCE
+                || failure == SongListener.Failure.NOT_FOUND) {
+            artist.setText(R.string.identify_device_blocked);
+        }
+        setAction(R.string.identify_retry, this::askDevice);
+    }
+
+    private void showDeviceFailed() {
+        showMessage(R.string.identify_device, R.string.identify_failed);
+        setAction(R.string.identify_retry, this::askDevice);
     }
 
     private void showSong(Song song) {
@@ -188,6 +292,7 @@ public final class IdentifyController {
         album.setText(song.album);
         album.setVisibility(song.album.isEmpty()
                 ? View.GONE : View.VISIBLE);
+        device.setVisibility(View.GONE);
         again.setVisibility(View.VISIBLE);
         close.setText(R.string.identify_close);
         setAction(R.string.identify_search, () -> {
@@ -225,6 +330,7 @@ public final class IdentifyController {
         cover.setVisibility(View.GONE);
         album.setVisibility(View.GONE);
         again.setVisibility(View.GONE);
+        device.setVisibility(View.GONE);
         pulse.setVisibility(View.INVISIBLE);
         microphone.setVisibility(View.VISIBLE);
         title.setText(text);

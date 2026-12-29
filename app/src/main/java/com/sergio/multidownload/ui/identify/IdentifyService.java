@@ -29,8 +29,9 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
-/** Ouve a pedido do mosaico, com a app que esta a tocar no ecra, e
- *  mostra o resultado numa notificacao. Do «ecra partilhado» que o
+/** Ouve a pedido do mosaico ou do dialogo, com a app que esta a tocar
+ *  no ecra, e mostra o resultado no dialogo ou, sem ele a vista, numa
+ *  notificacao. Do «ecra partilhado» que o
  *  Android autoriza usa so o som. */
 public final class IdentifyService extends Service {
     public static final String EXTRA_TITLE = "identified_title";
@@ -46,7 +47,15 @@ public final class IdentifyService extends Service {
     private static final int RESULT_ID = 7401;
     private static final int COVER_TIMEOUT_MS = 4000;
 
+    /** O dialogo a vista: fica ele com o resultado. */
+    interface Viewer extends SongListener.Listener {
+        /** Parou sem resultado (na barra de estado, por exemplo). */
+        void onEnded();
+    }
+
     private static volatile boolean listening;
+    /** So na thread principal. */
+    private static Viewer viewer;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private NotificationManager notifications;
@@ -64,6 +73,9 @@ public final class IdentifyService extends Service {
                         .putExtra(EXTRA_RESULT, result)
                         .putExtra(EXTRA_DATA, data));
     }
+
+    /** null: o dialogo saiu do ecra. */
+    static void setViewer(Viewer next) { viewer = next; }
 
     static void cancel(Context context) {
         context.stopService(new Intent(context, IdentifyService.class));
@@ -137,15 +149,39 @@ public final class IdentifyService extends Service {
             }
         }, main);
         listener = new SongListener(new SongListener.Listener() {
-            @Override public void onFound(Song song) { showSong(song); }
+            @Override public void onLevel(float level) {
+                if (viewer != null) viewer.onLevel(level);
+            }
+
+            @Override public void onFound(Song song) {
+                Viewer dialog = takeViewer();
+                if (dialog == null) {
+                    showSong(song);
+                    return;
+                }
+                dialog.onFound(song);
+                stopSelf();
+            }
 
             @Override public void onFailed(SongListener.Failure failure) {
-                showFailure(failure);
+                Viewer dialog = takeViewer();
+                if (dialog == null) {
+                    showFailure(failure);
+                    return;
+                }
+                dialog.onFailed(failure);
+                stopSelf();
             }
         }, projection);
         listener.start();
         listening = true;
         IdentifyTile.refresh(this);
+    }
+
+    private static Viewer takeViewer() {
+        Viewer dialog = viewer;
+        viewer = null;
+        return dialog;
     }
 
     @Override
@@ -154,6 +190,8 @@ public final class IdentifyService extends Service {
         if (projection != null) projection.stop();
         listening = false;
         IdentifyTile.refresh(this);
+        Viewer dialog = takeViewer();
+        if (dialog != null) dialog.onEnded();
         super.onDestroy();
     }
 

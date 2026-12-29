@@ -36,4 +36,7 @@
     <string name="identify_service_detail">Sound from this phone and around you.</string>
     <string name="identify_device_blocked">Some apps don\'t let others hear their sound: with those, use the speaker instead of headphones.</string>
     <string name="identify_failed">I couldn\'t start listening. Try again.</string>
+    <string name="identify_device">Listen on this phone</string>
+    <string name="identify_device_ask">Android will ask to share the screen. The app only uses the sound.</string>
+    <string name="identify_device_detail">Play the music, even in another app. If you leave this screen, the result arrives as a notification.</string>
 </resources>

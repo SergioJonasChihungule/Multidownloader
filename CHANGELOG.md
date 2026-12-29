@@ -2,6 +2,10 @@
 
 ## 1.0.61
 
+- **«Escutar neste telemóvel»** no diálogo Identificar música: reconhece o
+  que o próprio telemóvel está a tocar, nesta ou noutra app, mesmo com
+  auscultadores. O resultado aparece no diálogo ou, se entretanto saíres da
+  app, numa notificação.
 - **Duração em falta em alguns vídeos** corrigida: em MP4 guardados aos
   bocados e sem índice, o leitor mostrava 0:00 e a barra não andava. Agora a
   app faz o índice ao abrir o vídeo, mostra a duração e deixa saltar para

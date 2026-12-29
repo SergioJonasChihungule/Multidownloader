@@ -26,6 +26,18 @@ public final class IdentifyConsentActivity extends Activity {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
+    /** O pedido do Android para ouvir o que o telemovel toca. */
+    static Intent captureIntent(Context context) {
+        MediaProjectionManager manager = context.getSystemService(
+                MediaProjectionManager.class);
+        // O ecra inteiro: escolhendo uma so app, ela abria outra vez
+        // por cima do que esta a tocar.
+        return Build.VERSION.SDK_INT >= 34
+                ? manager.createScreenCaptureIntent(MediaProjectionConfig
+                        .createConfigForDefaultDisplay())
+                : manager.createScreenCaptureIntent();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -61,16 +73,8 @@ public final class IdentifyConsentActivity extends Activity {
     }
 
     private void askCapture() {
-        MediaProjectionManager manager =
-                getSystemService(MediaProjectionManager.class);
         try {
-            // O ecra inteiro: escolhendo uma so app, ela abria outra
-            // vez por cima do que esta a tocar.
-            startActivityForResult(Build.VERSION.SDK_INT >= 34
-                    ? manager.createScreenCaptureIntent(
-                            MediaProjectionConfig
-                                    .createConfigForDefaultDisplay())
-                    : manager.createScreenCaptureIntent(), CAPTURE);
+            startActivityForResult(captureIntent(this), CAPTURE);
         } catch (RuntimeException e) {
             Quiet.note(e);
             leave(R.string.identify_failed);
