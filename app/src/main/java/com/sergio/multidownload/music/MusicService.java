@@ -48,6 +48,7 @@ import com.google.common.util.concurrent.MoreExecutors;
 import com.sergio.multidownload.R;
 import com.sergio.multidownload.ui.MainActivity;
 import com.sergio.multidownload.utils.CallFocus;
+import com.sergio.multidownload.video.IndexedExtractors;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -181,8 +182,10 @@ public final class MusicService extends MediaSessionService {
                         : spec);
         DefaultMediaSourceFactory sources =
                 new DefaultMediaSourceFactory(data,
-                        new DefaultExtractorsFactory()
-                                .setConstantBitrateSeekingEnabled(true))
+                        new IndexedExtractors(this,
+                                new DefaultExtractorsFactory()
+                                        .setConstantBitrateSeekingEnabled(
+                                                true)))
                         .setLoadErrorHandlingPolicy(new RetryPolicy());
         BassCut bass = new BassCut();
         ExoPlayer built = new ExoPlayer.Builder(this,

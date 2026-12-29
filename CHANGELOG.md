@@ -2,6 +2,10 @@
 
 ## 1.0.61
 
+- **Duração em falta em alguns vídeos** corrigida: em MP4 guardados aos
+  bocados e sem índice, o leitor mostrava 0:00 e a barra não andava. Agora a
+  app faz o índice ao abrir o vídeo, mostra a duração e deixa saltar para
+  qualquer ponto e retomar onde ficou, também em «Ouvir só o som».
 - **Tamanho e duração mais depressa**, no diálogo de download e nos
   Recentes. No YouTube pedem-se directamente ao site, sem esperar pelo
   yt-dlp. Nos outros sites o yt-dlp arranca mais depressa, porque a app

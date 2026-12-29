@@ -329,8 +329,7 @@ public final class MusicController {
     /** So o som de um video, a partir do sitio onde ia. */
     public void playFrom(List<Track> tracks, int index,
                          long positionMs) {
-        playback.play(tracks, index);
-        playback.seekTo(positionMs);
+        playback.play(tracks, index, positionMs);
         playback.whenReady(this::openPlayer);
     }
 

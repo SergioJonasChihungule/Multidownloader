@@ -19,11 +19,14 @@ import androidx.media3.common.text.CueGroup;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.PlayerMessage;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.extractor.DefaultExtractorsFactory;
 
 import com.sergio.multidownload.utils.Lang;
 import com.sergio.multidownload.download.engine.StoragePaths;
 import com.sergio.multidownload.utils.CallFocus;
 import com.sergio.multidownload.utils.Quiet;
+import com.sergio.multidownload.video.IndexedExtractors;
 import com.sergio.multidownload.video.SubtitleFiles;
 import com.sergio.multidownload.video.Video;
 
@@ -80,6 +83,8 @@ final class VideoPlayback {
     private long loopEnd = -1;
     private PlayerMessage loopMessage;
     private boolean ownSubtitles;
+    /** Duracao que o telemovel indica para o video aberto. */
+    private long knownDuration;
 
     private final Player.Listener events = new Player.Listener() {
         @Override public void onPlaybackStateChanged(int state) {
@@ -145,6 +150,7 @@ final class VideoPlayback {
         if (player == null) create();
         focus.beforePlay();
         clearLoop();
+        knownDuration = video.durationMs;
         // Escolhas do video anterior nao passam para este.
         player.setTrackSelectionParameters(
                 player.getTrackSelectionParameters().buildUpon()
@@ -163,6 +169,9 @@ final class VideoPlayback {
         player = new ExoPlayer.Builder(context,
                 new DefaultRenderersFactory(context)
                         .setEnableDecoderFallback(true))
+                .setMediaSourceFactory(new DefaultMediaSourceFactory(
+                        context, new IndexedExtractors(context,
+                                new DefaultExtractorsFactory())))
                 .setAudioAttributes(new AudioAttributes.Builder()
                         .setUsage(C.USAGE_MEDIA)
                         .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
@@ -243,9 +252,17 @@ final class VideoPlayback {
     }
 
     long duration() {
-        long duration = player == null ? C.TIME_UNSET
-                : player.getDuration();
-        return duration == C.TIME_UNSET ? 0 : duration;
+        if (player == null) return 0;
+        long duration = player.getDuration();
+        return duration == C.TIME_UNSET ? knownDuration : duration;
+    }
+
+    /** Ha ficheiros sem indice em que so se ve do principio ao fim:
+     *  qualquer salto voltava ao inicio. */
+    boolean canSeek() {
+        return player != null
+                && (player.getPlaybackState() != Player.STATE_READY
+                || player.isCurrentMediaItemSeekable());
     }
 
     /** Tamanho da imagem, ou null se ainda nao ha. */
@@ -275,6 +292,7 @@ final class VideoPlayback {
     }
 
     void seekTo(long positionMs) {
+        if (positionMs > 0 && !canSeek()) return;
         if (player == null) return;
         long end = duration();
         player.seekTo(Math.max(0, end > 0

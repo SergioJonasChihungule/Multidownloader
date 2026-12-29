@@ -447,7 +447,8 @@ final class VideoPlayerController {
     private void savePosition() {
         lastSave = SystemClock.elapsedRealtime();
         Video video = current();
-        if (video == null || playback.duration() <= 0) return;
+        if (video == null || playback.duration() <= 0
+                || !playback.canSeek()) return;
         store.save(video.path, playback.position(),
                 playback.duration());
     }
@@ -648,6 +649,7 @@ final class VideoPlayerController {
         long position = playback.position();
         timeCurrent.setText(PlayerFormat.formatTime((int) position));
         timeTotal.setText(PlayerFormat.formatTime((int) duration));
+        seekBar.setEnabled(playback.canSeek());
         seekBar.setProgress(duration <= 0 ? 0
                 : (int) (position * seekBar.getMax() / duration));
     }
@@ -787,7 +789,7 @@ final class VideoPlayerController {
                 return playback.position();
             }
             @Override public long duration() {
-                return playback.duration();
+                return playback.canSeek() ? playback.duration() : 0;
             }
             @Override public void onScrub(long position) {
                 controls.setVisible(true);

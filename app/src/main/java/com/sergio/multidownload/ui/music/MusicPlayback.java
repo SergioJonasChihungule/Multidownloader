@@ -195,6 +195,12 @@ public final class MusicPlayback {
     // -------------------------------------------------- comandos
 
     public void play(List<Track> tracks, int index) {
+        play(tracks, index, 0);
+    }
+
+    /** A posicao vai logo com a fila: um salto pedido antes de o
+     *  ficheiro estar aberto podia perder-se. */
+    void play(List<Track> tracks, int index, long positionMs) {
         if (tracks.isEmpty()) return;
         List<MediaItem> items = new ArrayList<>();
         for (int i = 0; i < tracks.size(); i++) {
@@ -204,7 +210,8 @@ public final class MusicPlayback {
         List<MediaItem> order = shuffled
                 ? QueueOrder.shuffle(items, index, new Random()) : items;
         with(c -> {
-            c.setMediaItems(order, shuffled ? 0 : index, 0);
+            c.setMediaItems(order, shuffled ? 0 : index,
+                    positionMs);
             c.prepare();
             c.play();
         });
