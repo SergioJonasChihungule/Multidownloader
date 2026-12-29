@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntConsumer;
 
 /** O que a procura encontrou e o que se vai apagando. */
 public final class Cleaner {
@@ -27,8 +28,9 @@ public final class Cleaner {
         lists.put(kind, new ArrayList<>(files));
     }
 
-    /** Bloqueia: fora da UI. */
-    public static Outcome delete(Collection<CleanFile> files) {
+    /** Bloqueia: fora da UI. done: quantos ja foram vistos. */
+    public static Outcome delete(Collection<CleanFile> files,
+                                 IntConsumer done) {
         Outcome outcome = new Outcome();
         for (CleanFile one : files) {
             if (one.delete()) {
@@ -37,6 +39,7 @@ public final class Cleaner {
             } else {
                 outcome.failed++;
             }
+            done.accept(outcome.paths.size() + outcome.failed);
         }
         return outcome;
     }

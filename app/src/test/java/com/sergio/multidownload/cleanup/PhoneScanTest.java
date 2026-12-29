@@ -56,7 +56,8 @@ public class PhoneScanTest {
     private PhoneScan scan() {
         PhoneScan scan = new PhoneScan(root, NOW, () -> false);
         scan.walk();
-        scan.findDuplicates();
+        scan.sort();
+        scan.findDuplicates(percent -> { });
         return scan;
     }
 
@@ -144,7 +145,7 @@ public class PhoneScanTest {
         write("Download/x (1).jpg", 200_000, 1, OLD + HOUR);
         write("Download/pequeno1.jpg", 100, 1, OLD);
         write("Download/pequeno2.jpg", 100, 1, OLD);
-        // Mesmo tamanho e mesmas pontas, meio diferente.
+        // Mesmo tamanho e mesmo inicio, meio diferente.
         File other = write("DCIM/outra.jpg", 200_000, 1, OLD);
         try (RandomAccessFile out = new RandomAccessFile(other, "rw")) {
             out.seek(100_000);
@@ -167,11 +168,11 @@ public class PhoneScanTest {
         List<CleanFile> extra = scan().of(Kind.DUPLICATES);
         cleaner.put(Kind.DUPLICATES, extra);
         assertTrue(first.delete());
-        assertEquals(2, Cleaner.delete(extra).failed);
+        assertEquals(2, Cleaner.delete(extra, n -> { }).failed);
         cleaner.dropGone();
         List<CleanFile> left = cleaner.of(Kind.DUPLICATES);
         assertEquals("[Download/y.jpg]", paths(left));
-        Cleaner.Outcome outcome = Cleaner.delete(left);
+        Cleaner.Outcome outcome = Cleaner.delete(left, n -> { });
         assertEquals(200_000, outcome.bytes);
         assertEquals(0, outcome.failed);
         assertTrue(new File(root, "Download/x.jpg").exists());
@@ -182,7 +183,7 @@ public class PhoneScanTest {
         File file = write("Download/a.apk", 10, 1, OLD);
         List<CleanFile> found = scan().of(Kind.INSTALLERS);
         assertTrue(file.setLastModified(NOW));
-        assertEquals(1, Cleaner.delete(found).failed);
+        assertEquals(1, Cleaner.delete(found, n -> { }).failed);
         assertTrue(file.exists());
     }
 
@@ -200,5 +201,39 @@ public class PhoneScanTest {
         assertTrue(new File(root, "vault_temp/v.mp4").exists());
         assertTrue(new File(root, "cookies-1.txt").exists());
         assertEquals(10, AppCache.size(root, NOW));
+    }
+
+    /** Uma diferenca fora das amostras so se ve ao apagar. */
+    @Test
+    public void readsWholeFileBeforeDeletingDuplicate()
+            throws IOException {
+        write("DCIM/x.bin", 3_000_000, 1, OLD);
+        File other = write("Download/x.bin", 3_000_000, 1, OLD);
+        try (RandomAccessFile out = new RandomAccessFile(other, "rw")) {
+            out.seek(100_000);
+            out.write(9);
+        }
+        assertTrue(other.setLastModified(OLD + HOUR));
+        List<CleanFile> extra = scan().of(Kind.DUPLICATES);
+        assertEquals("[Download/x.bin]", paths(extra));
+        assertEquals(1, Cleaner.delete(extra, n -> { }).failed);
+        assertTrue(other.exists());
+    }
+
+    /** Os caminhos do indice passam pelos mesmos filtros, e o que ja
+     *  nao esta no disco nao aparece. */
+    @Test
+    public void indexRowsAreCheckedOnDisk() throws IOException {
+        PhoneScan scan = new PhoneScan(root, NOW, () -> false);
+        String[] rows = {"MultiDownloader/.private/a.apk",
+                "Copia/b.apk", "Android/data/x/c.apk", "Download/d.apk"};
+        write("Copia/vault.key", 10, 1, OLD);
+        for (String row : rows) {
+            scan.add(write(row, 10, 1, OLD).getPath(), 10);
+        }
+        scan.add(new File(root, "Download/sumiu.apk").getPath(), 10);
+        scan.sort();
+        assertEquals("[Download/d.apk]",
+                paths(scan.of(Kind.INSTALLERS)));
     }
 }

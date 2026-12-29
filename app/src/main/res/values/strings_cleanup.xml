@@ -23,6 +23,8 @@
     <string name="cleanup_large">Large files</string>
     <string name="cleanup_large_hint">More than 100 MB each, largest first.</string>
     <string name="cleanup_searching">Searching…</string>
+    <string name="cleanup_comparing">Comparing… %1$d%%</string>
+    <string name="cleanup_deleting_count">Deleting… %1$d of %2$d</string>
     <string name="cleanup_nothing">Nothing to clean up</string>
     <string name="cleanup_kept">%1$s · same as %2$s</string>
     <string name="cleanup_choose">Choose what to delete</string>

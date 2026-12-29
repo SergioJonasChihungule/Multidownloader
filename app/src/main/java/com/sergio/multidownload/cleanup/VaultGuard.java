@@ -10,7 +10,6 @@ import java.util.Locale;
 public final class VaultGuard {
     private VaultGuard() { }
 
-    /** Pasta em que a procura nem entra. */
     static boolean isVaultFolder(File folder) {
         String name = folder.getName();
         File parent = folder.getParentFile();
@@ -39,9 +38,18 @@ public final class VaultGuard {
     public static boolean protects(File file) {
         try {
             File real = file.getCanonicalFile();
-            if (isVaultFile(file.getName())
-                    || isVaultFile(real.getName())) return true;
-            for (File up = real.getParentFile(); up != null;
+            return isVaultFile(file.getName())
+                    || isVaultFile(real.getName())
+                    || protectsFolder(real.getParentFile());
+        } catch (IOException unknown) {
+            return true;
+        }
+    }
+
+    /** Esta pasta ou alguma acima dela e do Cofre. */
+    static boolean protectsFolder(File folder) {
+        try {
+            for (File up = folder.getCanonicalFile(); up != null;
                     up = up.getParentFile()) {
                 if (isVaultFolder(up)) return true;
             }

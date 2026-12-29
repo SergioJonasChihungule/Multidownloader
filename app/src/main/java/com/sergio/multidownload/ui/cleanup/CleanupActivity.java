@@ -25,6 +25,7 @@ import com.sergio.multidownload.cleanup.AppCache;
 import com.sergio.multidownload.cleanup.CleanFile;
 import com.sergio.multidownload.cleanup.Cleaner;
 import com.sergio.multidownload.cleanup.Kind;
+import com.sergio.multidownload.cleanup.PhoneIndex;
 import com.sergio.multidownload.cleanup.PhoneScan;
 import com.sergio.multidownload.download.engine.StoragePaths;
 import com.sergio.multidownload.music.MusicLibrary;
@@ -67,6 +68,10 @@ public final class CleanupActivity extends Activity {
     private final Cleaner cleaner = new Cleaner();
     private volatile boolean closed;
     private boolean started;
+    /** Percentagem dos duplicados ja comparados. */
+    private volatile int compared;
+    /** Texto do cartao dos duplicados enquanto se compara. */
+    private TextView comparing;
     private boolean deleting;
     /** -1 enquanto se mede. */
     private long cacheSize = -1;
@@ -161,19 +166,34 @@ public final class CleanupActivity extends Activity {
             PhoneScan scan = new PhoneScan(
                     Environment.getExternalStorageDirectory(),
                     System.currentTimeMillis(), () -> closed);
-            scan.walk();
+            if (!PhoneIndex.addTo(getApplicationContext(), scan)) {
+                scan.walk();
+            }
+            scan.sort();
             for (Kind kind : Kind.values()) {
                 if (kind != Kind.DUPLICATES) {
                     cleaner.put(kind, scan.of(kind));
                 }
             }
             onUi(this::showTools);
-            scan.findDuplicates();
+            scan.findDuplicates(percent -> {
+                if (percent == compared) return;
+                compared = percent;
+                onUi(this::showCompared);
+            });
             cleaner.put(Kind.DUPLICATES, scan.of(Kind.DUPLICATES));
             // Entretanto pode ter-se apagado alguma coisa.
             cleaner.dropGone();
             onUi(this::showTools);
         });
+    }
+
+    /** So o texto do cartao: refazer todos piscava. */
+    private void showCompared() {
+        if (comparing != null) {
+            comparing.setText(getString(R.string.cleanup_comparing,
+                    compared));
+        }
     }
 
     private void measureCache() {
@@ -193,6 +213,7 @@ public final class CleanupActivity extends Activity {
     private void showTools() {
         showSpace();
         tools.removeAllViews();
+        comparing = null;
         card(R.string.cleanup_cache, R.drawable.ic_broom, 0,
                 getString(cacheSize < 0 ? R.string.cleanup_searching
                         : cacheSize == 0 ? R.string.cleanup_nothing
@@ -209,7 +230,7 @@ public final class CleanupActivity extends Activity {
         for (Kind kind : Kind.values()) {
             List<CleanFile> files = cleaner.of(kind);
             boolean some = files != null && !files.isEmpty();
-            card(NAMES[kind.ordinal()], ICONS[kind.ordinal()],
+            View card = card(NAMES[kind.ordinal()], ICONS[kind.ordinal()],
                     COLORS[kind.ordinal()], files == null
                             ? getString(R.string.cleanup_searching)
                             : some ? getResources().getQuantityString(
@@ -218,6 +239,12 @@ public final class CleanupActivity extends Activity {
                             : getString(R.string.cleanup_nothing),
                     some ? bytes(files) : 0,
                     some ? () -> showFiles(kind) : null);
+            // So depois de os outros aparecerem se comparam estes.
+            if (kind == Kind.DUPLICATES && files == null
+                    && cleaner.of(Kind.LARGE) != null) {
+                comparing = card.findViewById(R.id.cleanup_tool_detail);
+                showCompared();
+            }
         }
     }
 
@@ -247,7 +274,7 @@ public final class CleanupActivity extends Activity {
     }
 
     /** color 0: amarelo da app. Sem onClick, o cartao fica apagado. */
-    private void card(int name, int icon, int color, String detail,
+    private View card(int name, int icon, int color, String detail,
                       long bytes, Runnable onClick) {
         View card = getLayoutInflater().inflate(
                 R.layout.item_cleanup_tool, tools, false);
@@ -273,6 +300,7 @@ public final class CleanupActivity extends Activity {
             card.setOnClickListener(v -> onClick.run());
         }
         tools.addView(card);
+        return card;
     }
 
     private static long bytes(List<CleanFile> files) {
@@ -371,7 +399,10 @@ public final class CleanupActivity extends Activity {
         // Fora da fila da procura, que pode ainda estar a comparar
         // duplicados.
         new Thread(() -> {
-            Cleaner.Outcome outcome = Cleaner.delete(chosen);
+            Cleaner.Outcome outcome = Cleaner.delete(chosen, done ->
+                    onUi(() -> delete.setText(getString(
+                            R.string.cleanup_deleting_count, done,
+                            chosen.size()))));
             cleaner.dropGone();
             if (!outcome.paths.isEmpty()) {
                 // A galeria e as listas da app deixam de os mostrar.

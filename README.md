@@ -149,8 +149,8 @@ navegador interno para usar a sessão do utilizador.
   escrita direta (permissão de todo o armazenamento) e MediaScanner para
   aparecer na galeria.
 - **Limpeza** (no ecrã Mais): cache da app, lixo do telemóvel, temporários,
-  instaladores APK, duplicados (compara o conteúdo inteiro) e ficheiros com
-  mais de 100 MB; apaga só os escolhidos. `cleanup/VaultGuard` deixa de fora
+  instaladores APK, duplicados (o conteúdo inteiro é comparado antes de apagar) e ficheiros com
+  mais de 100 MB, pelo índice do Android; apaga só os escolhidos. `cleanup/VaultGuard` deixa de fora
   a pasta `.private` e os ficheiros do Cofre, ao procurar e ao apagar.
 - **Cofre** (no ecrã Mais): vídeos e imagens privados encriptados AES-GCM com chave
   derivada do PIN (PBKDF2-HMAC-SHA256, 300 mil iterações; cofres antigos migram no primeiro PIN certo), em `/storage/emulated/0/MultiDownloader/.private` (pasta oculta com `.nomedia`, fora dos dados internos; sem migração). Pastas de trabalho/parciais de downloads, capas dos Recentes e temporários também vivem em `.private/downloads`, `.private/thumbs` e `.private/temp`, limpos no fim de cada download; dentro da app ficam só o motor yt-dlp/FFmpeg extraído pela biblioteca, WebView/sessão e preferências. PIN definido na

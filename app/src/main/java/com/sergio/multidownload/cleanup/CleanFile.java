@@ -35,10 +35,11 @@ public final class CleanFile {
     }
 
     /** Apaga, se ainda for o mesmo ficheiro e, num duplicado, se a
-     *  outra copia continuar no telemovel. Nunca o que e do Cofre. */
+     *  outra copia continuar no telemovel e for mesmo igual. Nunca o que e do Cofre. */
     public boolean delete() {
         if (VaultGuard.protects(file) || !isUnchanged()) return false;
-        if (kept != null && !kept.isUnchanged()) return false;
+        if (kept != null && (!kept.isUnchanged()
+                || !Duplicates.sameContent(this, kept))) return false;
         return file.delete();
     }
 }
