@@ -40,6 +40,7 @@ import com.sergio.multidownload.recognize.Song;
 import com.sergio.multidownload.ui.browser.BrowserController;
 import com.sergio.multidownload.ui.browser.MediaRanker;
 import com.sergio.multidownload.ui.browser.PlatformShortcuts;
+import com.sergio.multidownload.ui.cleanup.CleanupActivity;
 import com.sergio.multidownload.ui.clip.SongVideoDialog;
 import com.sergio.multidownload.ui.download.DownloadOptionsDialog;
 import com.sergio.multidownload.ui.download.PlaylistDialog;
@@ -629,6 +630,9 @@ public class MainActivity extends Activity {
             estados.hidePanel();
             cofre.showVault();
         });
+        findViewById(R.id.cleanup_entry).setOnClickListener(v ->
+                startActivity(new Intent(this,
+                        CleanupActivity.class)));
         for (int i = 0; i < navItems.length; i++) {
             final int index = i;
             navItems[i].setOnClickListener(

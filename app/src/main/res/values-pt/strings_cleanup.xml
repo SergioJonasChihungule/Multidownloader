@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Limpeza (aba Mais). -->
+<resources>
+    <string name="cleanup_title">Limpeza</string>
+    <string name="cleanup_entry_subtitle">Libertar espaço no telemóvel</string>
+    <string name="cleanup_free">%1$s livres</string>
+    <string name="cleanup_total">%1$s ocupados de %2$s</string>
+    <string name="cleanup_access">Autorizar acesso aos ficheiros</string>
+    <string name="cleanup_access_detail">É preciso para procurar o que se pode apagar.</string>
+    <string name="cleanup_cache">Cache da app</string>
+    <string name="cleanup_cache_message">Apaga as páginas e imagens guardadas pelo navegador da app. As sessões iniciadas, os downloads e o Cofre ficam como estão.</string>
+    <string name="cleanup_clear">Limpar</string>
+    <string name="cleanup_trash">Lixo do telemóvel</string>
+    <string name="cleanup_trash_hint">Ficheiros já eliminados noutras apps, que o Android ainda guarda durante uns dias.</string>
+    <string name="cleanup_temporary">Ficheiros temporários</string>
+    <string name="cleanup_temporary_hint">Downloads que ficaram a meio e restos com mais de um dia.</string>
+    <string name="cleanup_installers">Instaladores de apps (APK)</string>
+    <string name="cleanup_installers_hint">As apps já instaladas continuam a funcionar sem estes ficheiros.</string>
+    <string name="cleanup_duplicates">Ficheiros duplicados</string>
+    <string name="cleanup_duplicates_hint">Só aparecem as cópias a mais. Fica sempre uma de cada no telemóvel.</string>
+    <string name="cleanup_large">Ficheiros grandes</string>
+    <string name="cleanup_large_hint">Com mais de 100 MB cada, do maior para o mais pequeno.</string>
+    <string name="cleanup_searching">A procurar…</string>
+    <string name="cleanup_nothing">Nada para limpar</string>
+    <string name="cleanup_kept">%1$s · igual a %2$s</string>
+    <string name="cleanup_choose">Escolhe o que apagar</string>
+    <string name="cleanup_deleting">A eliminar…</string>
+    <string name="cleanup_delete_title">Eliminar do telemóvel?</string>
+    <string name="cleanup_freed">%1$s libertados.</string>
+    <string name="cleanup_vault_note">Os ficheiros do Cofre estão protegidos: nunca aparecem nem são apagados aqui.</string>
+    <plurals name="cleanup_count">
+        <item quantity="one">%1$d ficheiro · %2$s</item>
+        <item quantity="other">%1$d ficheiros · %2$s</item>
+    </plurals>
+    <plurals name="cleanup_delete">
+        <item quantity="one">Eliminar %1$d ficheiro · %2$s</item>
+        <item quantity="other">Eliminar %1$d ficheiros · %2$s</item>
+    </plurals>
+    <plurals name="cleanup_delete_message">
+        <item quantity="one">Vai ser eliminado %1$d ficheiro (%2$s). Não se pode desfazer.</item>
+        <item quantity="other">Vão ser eliminados %1$d ficheiros (%2$s). Não se pode desfazer.</item>
+    </plurals>
+    <plurals name="cleanup_failed">
+        <item quantity="one">Não consegui eliminar %1$d ficheiro.</item>
+        <item quantity="other">Não consegui eliminar %1$d ficheiros.</item>
+    </plurals>
+</resources>

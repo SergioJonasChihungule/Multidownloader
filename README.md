@@ -148,6 +148,10 @@ navegador interno para usar a sessão do utilizador.
   **/storage/emulated/0/MultiDownloader/status** (estados do WhatsApp), com
   escrita direta (permissão de todo o armazenamento) e MediaScanner para
   aparecer na galeria.
+- **Limpeza** (no ecrã Mais): cache da app, lixo do telemóvel, temporários,
+  instaladores APK, duplicados (compara o conteúdo inteiro) e ficheiros com
+  mais de 100 MB; apaga só os escolhidos. `cleanup/VaultGuard` deixa de fora
+  a pasta `.private` e os ficheiros do Cofre, ao procurar e ao apagar.
 - **Cofre** (no ecrã Mais): vídeos e imagens privados encriptados AES-GCM com chave
   derivada do PIN (PBKDF2-HMAC-SHA256, 300 mil iterações; cofres antigos migram no primeiro PIN certo), em `/storage/emulated/0/MultiDownloader/.private` (pasta oculta com `.nomedia`, fora dos dados internos; sem migração). Pastas de trabalho/parciais de downloads, capas dos Recentes e temporários também vivem em `.private/downloads`, `.private/thumbs` e `.private/temp`, limpos no fim de cada download; dentro da app ficam só o motor yt-dlp/FFmpeg extraído pela biblioteca, WebView/sessão e preferências. PIN definido na
   primeira abertura; PIN esquecido = sem recuperação. Junto aos encriptados fica
@@ -259,12 +263,14 @@ app/src/main/java/com/sergio/multidownload/
     status/    Status Saver         vault/    Cofre (lista/picker/PIN/ações)
     identify/  diálogo de identificar músicas
     video/     aba Vídeo e o seu leitor
+    cleanup/   ecrã de limpeza
   download/    YtDlpService (fachada) + motor/fila/metadados/tamanhos/nativo
   services/    runtime yt-dlp, cookies, PIN/chave do Cofre, tags de áudio
   utils/       formatação, ficheiros, URLs, cripto do Cofre, progresso
   models/      DownloadJob e callbacks
   data/        DownloadStore, limpeza de órfãos
     models/    modelos do Cofre e das tags MP4
+  cleanup/     procura do que se pode apagar, sem o Cofre
   recognize/   identificar músicas (microfone, impressão digital, serviço)
   music/       MusicService (Media3), biblioteca, listas, letra, equalizador
   video/       vídeos do telemóvel, legendas, onde cada um ficou

@@ -45,6 +45,11 @@
             android:exported="false"
             android:label="@string/settings_title" />
         <activity
+            android:name=".ui.cleanup.CleanupActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:label="@string/cleanup_title" />
+        <activity
             android:name=".ui.ShareActivity"
             android:exported="true"
             android:excludeFromRecents="true"

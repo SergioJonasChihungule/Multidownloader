@@ -2,6 +2,11 @@
 
 ## 1.0.61
 
+- **Limpeza** na aba Mais, para libertar espaço no telemóvel: cache da app,
+  lixo do telemóvel, ficheiros temporários, instaladores APK, ficheiros
+  duplicados e ficheiros com mais de 100 MB. Só se apaga o que escolheres,
+  com confirmação, e de cada duplicado fica sempre uma cópia. Os ficheiros
+  do Cofre nunca aparecem nem são apagados.
 - **Galeria de vídeo com 1 a 7 colunas**: junta ou afasta dois dedos na
   lista de vídeos. A partir de 3 colunas ficam só as imagens, sem título,
   qualidade nem tamanho. Ao alto e deitado guardam-se separadamente.

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Limpeza (aba Mais). -->
+<resources>
+    <string name="cleanup_title">Cleanup</string>
+    <string name="cleanup_entry_subtitle">Free up space on your phone</string>
+    <string name="cleanup_free">%1$s free</string>
+    <string name="cleanup_total">%1$s used of %2$s</string>
+    <string name="cleanup_access">Allow access to files</string>
+    <string name="cleanup_access_detail">Needed to look for what can be deleted.</string>
+    <string name="cleanup_cache">App cache</string>
+    <string name="cleanup_cache_message">Clears the pages and images saved by the browser in the app. You stay signed in, and downloads and the Vault are not touched.</string>
+    <string name="cleanup_clear">Clear</string>
+    <string name="cleanup_trash">Recycle bin</string>
+    <string name="cleanup_trash_hint">Files already deleted in other apps that Android still keeps for a few days.</string>
+    <string name="cleanup_temporary">Temporary files</string>
+    <string name="cleanup_temporary_hint">Unfinished downloads and leftovers more than a day old.</string>
+    <string name="cleanup_installers">App installers (APK)</string>
+    <string name="cleanup_installers_hint">Apps already installed keep working without these files.</string>
+    <string name="cleanup_duplicates">Duplicate files</string>
+    <string name="cleanup_duplicates_hint">Only the extra copies are listed. One of each always stays on the phone.</string>
+    <string name="cleanup_large">Large files</string>
+    <string name="cleanup_large_hint">More than 100 MB each, largest first.</string>
+    <string name="cleanup_searching">Searching…</string>
+    <string name="cleanup_nothing">Nothing to clean up</string>
+    <string name="cleanup_kept">%1$s · same as %2$s</string>
+    <string name="cleanup_choose">Choose what to delete</string>
+    <string name="cleanup_deleting">Deleting…</string>
+    <string name="cleanup_delete_title">Delete from the phone?</string>
+    <string name="cleanup_freed">%1$s freed.</string>
+    <string name="cleanup_vault_note">Vault files are protected: they are never shown or deleted here.</string>
+    <plurals name="cleanup_count">
+        <item quantity="one">%1$d file · %2$s</item>
+        <item quantity="other">%1$d files · %2$s</item>
+    </plurals>
+    <plurals name="cleanup_delete">
+        <item quantity="one">Delete %1$d file · %2$s</item>
+        <item quantity="other">Delete %1$d files · %2$s</item>
+    </plurals>
+    <plurals name="cleanup_delete_message">
+        <item quantity="one">%1$d file (%2$s) will be deleted. This can\'t be undone.</item>
+        <item quantity="other">%1$d files (%2$s) will be deleted. This can\'t be undone.</item>
+    </plurals>
+    <plurals name="cleanup_failed">
+        <item quantity="one">%1$d file couldn\'t be deleted.</item>
+        <item quantity="other">%1$d files couldn\'t be deleted.</item>
+    </plurals>
+</resources>
