@@ -57,6 +57,14 @@ public final class ReportText {
      *  limpo; dos outros enderecos (ficheiros assinados) so o
      *  servidor. */
     public static String error(String text, String pageUrl) {
+        String clean = clean(text, pageUrl);
+        // O erro do yt-dlp esta no fim; antes sao avisos.
+        return clean.length() <= MAX_ERROR ? clean
+                : "…" + clean.substring(clean.length() - MAX_ERROR);
+    }
+
+    /** O mesmo, com o texto todo. */
+    public static String clean(String text, String pageUrl) {
         if (text == null) return "";
         String pageHost = host(pageUrl);
         Matcher matcher = LINK.matcher(text);
@@ -70,11 +78,8 @@ public final class ReportText {
                             : "https://" + host + "/…"));
         }
         matcher.appendTail(out);
-        String clean = SECRET.matcher(out)
+        return SECRET.matcher(out)
                 .replaceAll("$1$2" + REMOVED).trim();
-        // O erro do yt-dlp esta no fim; antes sao avisos.
-        return clean.length() <= MAX_ERROR ? clean
-                : "…" + clean.substring(clean.length() - MAX_ERROR);
     }
 
     private static String host(String url) {

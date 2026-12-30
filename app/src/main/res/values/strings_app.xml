@@ -65,6 +65,17 @@
     <string name="settings_notifications">Notifications</string>
     <string name="settings_allowed">Allowed</string>
     <string name="settings_not_allowed">Not allowed. Tap to allow.</string>
+    <string name="settings_errors">Errors</string>
+    <string name="settings_errors_saved">Saved errors</string>
+    <string name="settings_errors_none">None. If the app closes on its own, the error is saved in MultiDownloader/log/error.</string>
+    <plurals name="settings_errors_count">
+        <item quantity="one">%1$d error in MultiDownloader/log/error. Tap to view or send.</item>
+        <item quantity="other">%1$d errors in MultiDownloader/log/error. Tap to view or send.</item>
+    </plurals>
+    <string name="settings_errors_send">Send</string>
+    <string name="settings_errors_unreadable">Couldn\'t read this error.</string>
+    <string name="settings_errors_clear">Delete all</string>
+    <string name="settings_errors_clear_title">Delete all saved errors?</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Version</string>
     <string name="settings_source">Source code</string>

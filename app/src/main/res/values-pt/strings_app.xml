@@ -65,6 +65,17 @@
     <string name="settings_notifications">Notificações</string>
     <string name="settings_allowed">Permitido</string>
     <string name="settings_not_allowed">Não permitido. Toca para permitir.</string>
+    <string name="settings_errors">Erros</string>
+    <string name="settings_errors_saved">Erros guardados</string>
+    <string name="settings_errors_none">Nenhum. Se a app fechar sozinha, o erro fica em MultiDownloader/log/error.</string>
+    <plurals name="settings_errors_count">
+        <item quantity="one">%1$d erro em MultiDownloader/log/error. Toca para ver ou enviar.</item>
+        <item quantity="other">%1$d erros em MultiDownloader/log/error. Toca para ver ou enviar.</item>
+    </plurals>
+    <string name="settings_errors_send">Enviar</string>
+    <string name="settings_errors_unreadable">Não consegui ler este erro.</string>
+    <string name="settings_errors_clear">Apagar todos</string>
+    <string name="settings_errors_clear_title">Apagar todos os erros guardados?</string>
     <string name="settings_about">Sobre</string>
     <string name="settings_version">Versão</string>
     <string name="settings_source">Código-fonte</string>

@@ -20,6 +20,7 @@ import java.util.concurrent.TimeUnit;
  * /storage/emulated/0/MultiDownloader/vídeo
  * /storage/emulated/0/MultiDownloader/status
  * /storage/emulated/0/MultiDownloader/capturas
+ * /storage/emulated/0/MultiDownloader/log/error (CrashLog)
  * Dados da app (pasta oculta, fora dos dados internos):
  * /storage/emulated/0/MultiDownloader/.private
  *   encriptados/indice do Cofre na raiz de .private

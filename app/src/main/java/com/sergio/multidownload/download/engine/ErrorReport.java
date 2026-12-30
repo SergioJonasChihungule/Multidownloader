@@ -124,7 +124,7 @@ public final class ErrorReport {
                 .append('\n');
     }
 
-    private static String appVersion(Context context) {
+    public static String appVersion(Context context) {
         try {
             android.content.pm.PackageInfo info =
                     context.getPackageManager().getPackageInfo(
@@ -136,7 +136,7 @@ public final class ErrorReport {
         }
     }
 
-    private static String network(Context context) {
+    public static String network(Context context) {
         ConnectivityManager manager = (ConnectivityManager) context
                 .getSystemService(Context.CONNECTIVITY_SERVICE);
         NetworkCapabilities now = manager == null ? null

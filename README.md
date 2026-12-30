@@ -275,6 +275,7 @@ app/src/main/java/com/sergio/multidownload/
   recognize/   identificar músicas (microfone, impressão digital, serviço)
   music/       MusicService (Media3), biblioteca, listas, letra, equalizador
   video/       vídeos do telemóvel, legendas, onde cada um ficou
+  crash/       erros que fecham a app, em MultiDownloader/log/error
   lyrics/      LyricsManager (letra .lrc: YouTube original + LRCLIB)
 app/src/main/AndroidManifest.xml
 app/src/main/res/layout/   Layouts XML (activity_main, panel_browser,

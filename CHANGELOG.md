@@ -2,6 +2,13 @@
 
 ## 1.0.61
 
+- **Erros guardados quando a app fecha sozinha.** Cada erro fica num ficheiro
+  em `MultiDownloader/log/error`, com a data e a hora, o ecrã aberto, a versão,
+  o telemóvel, a memória, a rede e o erro técnico completo. Vale também para
+  quando a app deixa de responder, falha num motor nativo ou é fechada por
+  falta de memória: o Android guarda o motivo e a app escreve-o ao abrir
+  outra vez. Em Definições, «Erros guardados» mostra-os, envia-os e apaga-os.
+  Sessões e links assinados são retirados. Ficam os 100 mais recentes.
 - **«Escutar neste telemóvel»** no diálogo Identificar música: reconhece o
   que o próprio telemóvel está a tocar, nesta ou noutra app, mesmo com
   auscultadores. O resultado aparece no diálogo ou, se entretanto saíres da

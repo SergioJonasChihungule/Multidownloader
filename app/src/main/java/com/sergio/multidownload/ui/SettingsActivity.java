@@ -21,6 +21,7 @@ import android.widget.Toast;
 
 import com.sergio.multidownload.ui.identify.IdentifyTile;
 import com.sergio.multidownload.R;
+import com.sergio.multidownload.crash.CrashLog;
 import com.sergio.multidownload.data.AppSettings;
 import com.sergio.multidownload.utils.Lang;
 
@@ -62,6 +63,7 @@ public final class SettingsActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        CrashLog.movePending(this);
         // As permissoes podem ter mudado la fora.
         show();
     }
@@ -132,6 +134,16 @@ public final class SettingsActivity extends Activity {
                         Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                         .putExtra(Settings.EXTRA_APP_PACKAGE,
                                 getPackageName())));
+
+        section(R.string.settings_errors);
+        int errors = CrashLog.files(this).size();
+        row(R.string.settings_errors_saved, errors == 0
+                        ? getString(R.string.settings_errors_none)
+                        : getResources().getQuantityString(
+                                R.plurals.settings_errors_count,
+                                errors, errors),
+                errors == 0 ? null
+                        : v -> new CrashDialog(this, this::show).open());
 
         section(R.string.settings_about);
         row(R.string.settings_version, version(), null);
