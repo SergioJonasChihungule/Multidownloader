@@ -67,4 +67,14 @@ public class YouTubeQuickTest {
         assertNull(YouTubeQuick.parse(
                 "{\"playabilityStatus\":{\"status\":\"LOGIN_REQUIRED\"}}"));
     }
+
+    @Test public void volumeMedidoPeloYouTube() throws Exception {
+        assertEquals(Double.NaN, YouTubeQuick.parse(
+                video(false).toString()).loudness, 0);
+        JSONObject json = video(false).put("playerConfig",
+                new JSONObject().put("audioConfig", new JSONObject()
+                        .put("loudnessDb", 5.5)));
+        assertEquals(-8.5, YouTubeQuick.parse(json.toString())
+                .loudness, 0.001);
+    }
 }

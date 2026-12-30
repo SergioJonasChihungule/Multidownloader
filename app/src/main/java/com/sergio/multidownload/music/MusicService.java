@@ -72,6 +72,8 @@ public final class MusicService extends MediaSessionService {
     private static final long TICK_MS = 250;
     // Durante a transicao o volume tem de mudar sem degraus.
     private static final long FADE_TICK_MS = 30;
+    // Mais do que o som que o Android guarda ja pronto a sair.
+    private static final long SOUND_AHEAD_MS = 1000;
     private static final long SAVE_MS = 10_000;
     private static final AudioAttributes MUSIC =
             new AudioAttributes.Builder()
@@ -96,6 +98,9 @@ public final class MusicService extends MediaSessionService {
     private Crossfader crossfader;
     private final Map<ExoPlayer, BassCut> bassCuts =
             new IdentityHashMap<>();
+    private final Map<ExoPlayer, Booster> boosters =
+            new IdentityHashMap<>();
+    private Loudness loudness;
     private int audioSession;
     private int errors;
     private long heardMs;
@@ -130,13 +135,14 @@ public final class MusicService extends MediaSessionService {
         super.onCreate();
         settings = new MusicSettings(this);
         store = MusicStore.get(this);
+        loudness = new Loudness(this);
         audioSession = getSystemService(AudioManager.class)
                 .generateAudioSessionId();
         player = buildPlayer();
         player.setAudioAttributes(MUSIC, true);
         focus = new CallFocus(this, () -> player);
         crossfader = new Crossfader(this::buildPlayer,
-                bassCuts::get, this::swap);
+                bassCuts::get, this::level, this::swap);
         fx = new AudioFx(audioSession);
         List<MediaItem> queue = QueueStore.load(this);
         if (!queue.isEmpty()) {
@@ -188,6 +194,7 @@ public final class MusicService extends MediaSessionService {
                                                 true)))
                         .setLoadErrorHandlingPolicy(new RetryPolicy());
         BassCut bass = new BassCut();
+        Booster booster = new Booster();
         ExoPlayer built = new ExoPlayer.Builder(this,
                 new DefaultRenderersFactory(this) {
                     @Override
@@ -195,7 +202,8 @@ public final class MusicService extends MediaSessionService {
                             boolean floatOutput, boolean trackSpeed) {
                         return new DefaultAudioSink.Builder(context)
                                 .setAudioProcessors(
-                                        new AudioProcessor[]{bass})
+                                        new AudioProcessor[]{bass,
+                                                booster})
                                 .build();
                     }
                 })
@@ -207,6 +215,7 @@ public final class MusicService extends MediaSessionService {
         // A mesma sessao nos dois: o equalizador apanha ambos.
         built.setAudioSessionId(audioSession);
         bassCuts.put(built, bass);
+        boosters.put(built, booster);
         return built;
     }
 
@@ -303,6 +312,7 @@ public final class MusicService extends MediaSessionService {
         focus.release();
         player.release();
         crossfader.release();
+        loudness.close();
         fx.release();
         super.onDestroy();
     }
@@ -316,10 +326,50 @@ public final class MusicService extends MediaSessionService {
     }
 
     private void updateVolume() {
-        float volume = crossfader.volume() * sleepVolume();
+        float volume = crossfader.volume() * sleepVolume()
+                * level(player);
         if (Math.abs(player.getVolume() - volume) > 0.001f) {
             player.setVolume(volume);
         }
+    }
+
+    /** Volume que iguala a musica deste leitor as outras. As que
+     *  precisam de subir passam pelo Booster, porque o volume do
+     *  leitor so desce. */
+    private float level(ExoPlayer target) {
+        Booster booster = boosters.get(target);
+        MediaItem item = target.getCurrentMediaItem();
+        if (item == null || !settings.sameVolume()) {
+            booster.id = null;
+            booster.set(1);
+            return 1;
+        }
+        long now = SystemClock.elapsedRealtime();
+        float wanted = Level.gain(loudness.of(item.mediaId));
+        // Musica nova: logo no sitio. A mesma: aos poucos.
+        booster.db = item.mediaId.equals(booster.id)
+                ? Level.approach(booster.db, wanted, now - booster.at)
+                : wanted;
+        booster.id = item.mediaId;
+        booster.at = now;
+        float boost = Math.max(0, booster.db);
+        int next = target.getNextMediaItemIndex();
+        if (next != C.INDEX_UNSET) {
+            // Mede-se ja, para estar pronta quando chegar a vez.
+            float after = Level.gain(loudness.of(
+                    target.getMediaItemAt(next).mediaId));
+            // O fim desta e o inicio da outra passam juntos pelo
+            // Booster: uma alta nao pode apanhar o reforco desta.
+            long left = target.getDuration() == C.TIME_UNSET
+                    ? Long.MAX_VALUE : target.getDuration()
+                            - target.getCurrentPosition();
+            if (left < SOUND_AHEAD_MS
+                    * target.getPlaybackParameters().speed) {
+                boost = Math.min(boost, Math.max(0, after));
+            }
+        }
+        booster.set(Level.factor(boost));
+        return Level.factor(Math.min(0, booster.db));
     }
 
     private static float sleepVolume() {

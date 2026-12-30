@@ -127,5 +127,7 @@
         <item>6 segundos</item>
         <item>10 segundos</item>
     </string-array>
+    <string name="music_same_volume">Volume igual entre músicas</string>
+    <string name="music_same_volume_detail">As músicas baixas sobem e as altas descem. Os ficheiros não mudam.</string>
     <string name="music_stop">Parar e fechar</string>
 </resources>

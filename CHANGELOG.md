@@ -9,6 +9,11 @@
   falta de memória: o Android guarda o motivo e a app escreve-o ao abrir
   outra vez. Em Definições, «Erros guardados» mostra-os, envia-os e apaga-os.
   Sessões e links assinados são retirados. Ficam os 100 mais recentes.
+- **Volume igual entre músicas**: a app mede o volume de cada música e
+  ajusta a reprodução para soarem todas ao mesmo nível, sem mudar os
+  ficheiros. As altas descem e as baixas sobem, também na transição suave.
+  Nas músicas online usa a medida do próprio YouTube. Vem ligado e
+  desliga-se no menu do reprodutor ou nas Definições.
 - **«Escutar neste telemóvel»** no diálogo Identificar música: reconhece o
   que o próprio telemóvel está a tocar, nesta ou noutra app, mesmo com
   auscultadores. O resultado aparece no diálogo ou, se entretanto saíres da

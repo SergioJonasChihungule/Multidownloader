@@ -52,13 +52,16 @@ public final class YouTubeQuick {
 
     public final String title;
     public final long duration;
+    /** Volume que o YouTube mediu, em LUFS; NaN se nao o disser. */
+    public final double loudness;
     final int[] qualities;
     private final FormatLevels levels;
     // Capa embutida no audio; -1 enquanto nao se sabe.
     private volatile long coverBytes = -1;
 
     private YouTubeQuick(String title, long duration,
-            FormatLevels levels) {
+            double loudness, FormatLevels levels) {
+        this.loudness = loudness;
         this.title = title;
         this.duration = duration;
         this.levels = levels;
@@ -263,7 +266,16 @@ public final class YouTubeQuick {
         addFormats(formats, streaming.optJSONArray("adaptiveFormats"));
         if (formats.length() == 0) return null;
         return new YouTubeQuick(details.optString("title", ""),
-                duration, new FormatLevels(new JSONObject(), formats));
+                duration, loudness(json), new FormatLevels(new JSONObject(), formats));
+    }
+
+    /** loudnessDb: quanto passa dos -14 LUFS a que o YouTube toca. */
+    private static double loudness(JSONObject json) {
+        JSONObject player = json.optJSONObject("playerConfig");
+        JSONObject audio = player == null ? null
+                : player.optJSONObject("audioConfig");
+        return audio == null ? Double.NaN
+                : audio.optDouble("loudnessDb", Double.NaN) - 14;
     }
 
     /** Os campos com os nomes e as contas do yt-dlp, para a escolha

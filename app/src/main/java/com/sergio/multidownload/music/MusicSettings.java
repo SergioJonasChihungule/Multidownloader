@@ -18,6 +18,12 @@ public final class MusicSettings {
     public int fadeSeconds() { return prefs.getInt("fade", 0); }
     public void setFadeSeconds(int value) { put("fade", value); }
 
+    /** Todas as musicas a soar com o mesmo volume. */
+    public boolean sameVolume() {
+        return prefs.getBoolean("same_volume", true);
+    }
+    public void setSameVolume(boolean on) { put("same_volume", on); }
+
     public int repeatMode() { return prefs.getInt("repeat", 0); }
     void setRepeatMode(int mode) { put("repeat", mode); }
 

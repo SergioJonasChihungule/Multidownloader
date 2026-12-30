@@ -23,6 +23,8 @@ import com.sergio.multidownload.ui.identify.IdentifyTile;
 import com.sergio.multidownload.R;
 import com.sergio.multidownload.crash.CrashLog;
 import com.sergio.multidownload.data.AppSettings;
+import com.sergio.multidownload.music.MusicService;
+import com.sergio.multidownload.music.MusicSettings;
 import com.sergio.multidownload.utils.Lang;
 
 import java.util.function.Consumer;
@@ -106,6 +108,15 @@ public final class SettingsActivity extends Activity {
         toggle(R.string.settings_lyrics,
                 R.string.settings_lyrics_detail,
                 settings.lyrics(), settings::setLyrics);
+
+        MusicSettings music = new MusicSettings(this);
+        section(R.string.nav_music);
+        toggle(R.string.music_same_volume,
+                R.string.music_same_volume_detail,
+                music.sameVolume(), on -> {
+                    music.setSameVolume(on);
+                    MusicService.refreshSettings();
+                });
 
         section(R.string.identify_open);
         row(R.string.identify_tile_add,
