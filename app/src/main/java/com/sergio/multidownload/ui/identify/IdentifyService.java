@@ -4,6 +4,7 @@ import com.sergio.multidownload.R;
 import com.sergio.multidownload.recognize.Song;
 import com.sergio.multidownload.recognize.SongListener;
 import com.sergio.multidownload.ui.MainActivity;
+import com.sergio.multidownload.ui.clip.SongVideoDialog;
 import com.sergio.multidownload.utils.Lang;
 import com.sergio.multidownload.utils.Quiet;
 
@@ -231,6 +232,7 @@ public final class IdentifyService extends Service {
     }
 
     private void showSong(Song song) {
+        SongVideoDialog.prepare(song.title, song.artist);
         PendingIntent open = PendingIntent.getActivity(this, 46,
                 new Intent(this, MainActivity.class)
                         .putExtra(EXTRA_TITLE, song.title)

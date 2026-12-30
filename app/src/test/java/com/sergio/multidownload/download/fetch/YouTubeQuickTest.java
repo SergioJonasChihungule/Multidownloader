@@ -77,4 +77,24 @@ public class YouTubeQuickTest {
         assertEquals(-8.5, YouTubeQuick.parse(json.toString())
                 .loudness, 0.001);
     }
+
+    @Test public void streamsParaTocarSoComOSomOriginal()
+            throws Exception {
+        JSONObject json = video(false);
+        JSONObject streaming = json.getJSONObject("streamingData")
+                .put("hlsManifestUrl", "https://ex.com/a.m3u8");
+        streaming.getJSONArray("adaptiveFormats")
+                .put(format(135, "video/mp4; codecs=\"avc1\"", 480,
+                        900000, "1"))
+                .put(format(397, "video/mp4; codecs=\"av01\"", 480,
+                        950000, "1"))
+                .put(format(141, "audio/mp4; codecs=\"mp4a\"", 0,
+                        256000, "1").put("audioTrack", new JSONObject()
+                                .put("audioIsDefault", false)));
+        YouTubeQuick q = YouTubeQuick.parse(json.toString());
+        assertEquals("https://ex.com/135", PreviewPair.video(q.stream));
+        assertEquals("https://ex.com/140", PreviewPair.audio(q.stream));
+        assertEquals("https://ex.com/a.m3u8", q.hls);
+        assertNull(YouTubeQuick.parse(video(false).toString()).hls);
+    }
 }

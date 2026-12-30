@@ -4,6 +4,7 @@ import com.sergio.multidownload.R;
 import com.sergio.multidownload.recognize.Song;
 import com.sergio.multidownload.recognize.SongListener;
 import com.sergio.multidownload.ui.ThumbLoader;
+import com.sergio.multidownload.ui.clip.SongVideoDialog;
 import com.sergio.multidownload.utils.Quiet;
 
 import android.Manifest;
@@ -280,6 +281,7 @@ public final class IdentifyController {
     }
 
     private void showSong(Song song) {
+        SongVideoDialog.prepare(song.title, song.artist);
         pulse.setVisibility(View.INVISIBLE);
         cover.setImageDrawable(null);
         if (!song.cover.isEmpty()) {

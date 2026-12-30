@@ -2,6 +2,10 @@
 
 ## 1.0.61
 
+- **Vídeo da música identificada mais rápido**: a app começa a procurar o
+  vídeo assim que reconhece a música, antes de tocares em «Ouvir e baixar»,
+  e pede-o diretamente ao YouTube em vez de arrancar o yt-dlp duas vezes. O
+  yt-dlp fica como reserva.
 - **Letras e legendas na língua original**: ao baixar, a app guarda sempre
   primeiro a letra na língua da música e as legendas na língua do vídeo. Uma
   tradução só entra quando não há original.

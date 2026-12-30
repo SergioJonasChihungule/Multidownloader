@@ -3,6 +3,8 @@ package com.sergio.multidownload.ui.clip;
 import com.sergio.multidownload.R;
 import com.sergio.multidownload.download.fetch.ClipPreviewFetcher;
 import com.sergio.multidownload.download.fetch.VideoLister;
+import com.sergio.multidownload.download.fetch.YouTubeQuick;
+import com.sergio.multidownload.download.fetch.YouTubeSearch;
 import com.sergio.multidownload.utils.FormatUtils;
 
 import android.app.Activity;
@@ -63,6 +65,8 @@ public final class SongVideoDialog {
     private String fallback;
     private Map<String, String> headers;
     private ClipPreviewPlayer player;
+    // A tocar um stream do pedido direto: se falhar, ha o yt-dlp.
+    private boolean quickStream;
     private boolean watchTried;
     private boolean embedTried;
     private boolean wantsPlay = true;
@@ -87,7 +91,7 @@ public final class SongVideoDialog {
                            String artist, Host host) {
         this.activity = activity;
         this.host = host;
-        query = (artist + " " + title).trim();
+        query = query(title, artist);
         View view = LayoutInflater.from(activity)
                 .inflate(R.layout.dialog_song_video, null);
         name = view.findViewById(R.id.song_video_title);
@@ -153,6 +157,15 @@ public final class SongVideoDialog {
         dialog.setOnDismissListener(d -> release());
     }
 
+    /** Musica reconhecida: o video fica pronto antes de o pedirem. */
+    public static void prepare(String title, String artist) {
+        YouTubeSearch.prepare(query(title, artist));
+    }
+
+    private static String query(String title, String artist) {
+        return (artist + " " + title).trim();
+    }
+
     // Dentro do construtor o campo ainda nao tem valor.
     private VideoLister lister() { return lister; }
 
@@ -193,7 +206,15 @@ public final class SongVideoDialog {
         showLoading(R.string.song_video_searching);
         download.setEnabled(false);
         download.setAlpha(0.45f);
-        lister.search(query);
+        new Thread(() -> {
+            String id = YouTubeSearch.first(query);
+            handler.post(() -> {
+                if (closed) return;
+                if (id != null) found(id);
+                // Mais lento, mas so depende do yt-dlp.
+                else lister.search(query);
+            });
+        }, "song-video").start();
     }
 
     private void found(String id) {
@@ -204,13 +225,40 @@ public final class SongVideoDialog {
     }
 
     private String url() {
-        return "https://www.youtube.com/watch?v=" + videoId;
+        return YouTubeSearch.url(videoId);
     }
 
     private void open() {
         watchTried = false;
         embedTried = false;
         showLoading(R.string.song_video_opening);
+        String url = url();
+        new Thread(() -> {
+            YouTubeQuick video = YouTubeQuick.get(url);
+            handler.post(() -> {
+                if (!closed) openQuick(video);
+            });
+        }, "song-video").start();
+    }
+
+    private void openQuick(YouTubeQuick video) {
+        String stream = video == null ? null
+                : video.stream != null ? video.stream : video.hls;
+        if (stream == null) {
+            openSlow();
+            return;
+        }
+        durationMs = video.duration * 1000;
+        fallback = stream.equals(video.hls) ? null : video.hls;
+        headers = YouTubeQuick.streamHeaders();
+        quickStream = true;
+        playStream(stream);
+    }
+
+    /** Pelo yt-dlp: demora segundos, mas serve quando o pedido
+     *  direto e recusado. */
+    private void openSlow() {
+        quickStream = false;
         ClipPreviewFetcher.fetchClipPreview(activity, url(),
                 CookieManager.getInstance().getCookie(url()),
                 (title, length, stream, second, sent, offset) -> {
@@ -289,6 +337,8 @@ public final class SongVideoDialog {
             fallback = null;
             if (second != null && !second.isEmpty() && !watchTried) {
                 playStream(second);
+            } else if (quickStream) {
+                openSlow();
             } else {
                 playPage();
             }

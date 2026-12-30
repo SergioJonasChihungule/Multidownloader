@@ -23,8 +23,9 @@ import org.json.JSONObject;
 /** Titulo, duracao e tamanhos de um video do YouTube num so pedido,
  *  sem arrancar o yt-dlp. Usa o mesmo cliente (visionos) e a mesma
  *  escolha de formatos, por isso os numeros sao os da extraccao, so
- *  que chegam segundos antes. Serve apenas para mostrar: os links e
- *  os formatos a descarregar continuam a vir do yt-dlp. */
+ *  que chegam segundos antes. Serve para mostrar e para tocar logo o
+ *  video de uma musica: os links e os formatos a descarregar
+ *  continuam a vir do yt-dlp. */
 public final class YouTubeQuick {
     private static final String CLIENT_VERSION = "1.02";
     private static final String USER_AGENT =
@@ -35,6 +36,8 @@ public final class YouTubeQuick {
             Pattern.compile("codecs=\"([^\"]*)\"");
     private static final int MAX_BYTES = 4 * 1024 * 1024;
     private static final int MAX_CACHE = 64;
+    // Os enderecos dos streams acabam ao fim de umas 6 horas.
+    private static final long STREAM_MAX_AGE_MS = 2 * 3600 * 1000L;
     private static final Map<String, YouTubeQuick> CACHE =
             Collections.synchronizedMap(
                     new LinkedHashMap<String, YouTubeQuick>(
@@ -55,12 +58,20 @@ public final class YouTubeQuick {
     /** Volume que o YouTube mediu, em LUFS; NaN se nao o disser. */
     public final double loudness;
     final int[] qualities;
+    /** Video e som ate 480p (PreviewPair); null se nao houver. */
+    public final String stream;
+    /** Manifesto HLS, a reserva do stream; null se nao houver. */
+    public final String hls;
+    private final long fetchedAt = System.currentTimeMillis();
     private final FormatLevels levels;
     // Capa embutida no audio; -1 enquanto nao se sabe.
     private volatile long coverBytes = -1;
 
     private YouTubeQuick(String title, long duration,
-            double loudness, FormatLevels levels) {
+            double loudness, FormatLevels levels, String stream,
+            String hls) {
+        this.stream = stream;
+        this.hls = hls;
         this.loudness = loudness;
         this.title = title;
         this.duration = duration;
@@ -71,6 +82,16 @@ public final class YouTubeQuick {
     public static YouTubeQuick cached(String url) {
         String id = videoId(url);
         return id == null ? null : CACHE.get(id);
+    }
+
+    /** Cabecalhos com que os streams tem de ser pedidos. */
+    public static Map<String, String> streamHeaders() {
+        return Collections.singletonMap("User-Agent", USER_AGENT);
+    }
+
+    private boolean streamsExpired() {
+        return System.currentTimeMillis() - fetchedAt
+                > STREAM_MAX_AGE_MS;
     }
 
     /** Id valido de um video do YouTube, ou null. */
@@ -86,7 +107,7 @@ public final class YouTubeQuick {
         String id = videoId(url);
         if (id == null) return null;
         YouTubeQuick hit = CACHE.get(id);
-        if (hit != null) return hit;
+        if (hit != null && !hit.streamsExpired()) return hit;
         FutureTask<YouTubeQuick> task =
                 new FutureTask<>(() -> parse(request(id)));
         FutureTask<YouTubeQuick> running =
@@ -194,8 +215,16 @@ public final class YouTubeQuick {
     }
 
     private static String request(String id) throws Exception {
+        return post("player", body(id), USER_AGENT, "101",
+                CLIENT_VERSION);
+    }
+
+    /** Pedido a API do YouTube; null se o site recusar. */
+    static String post(String method, JSONObject body,
+            String userAgent, String client, String version)
+            throws Exception {
         HttpURLConnection conn = (HttpURLConnection) new URL(
-                "https://www.youtube.com/youtubei/v1/player"
+                "https://www.youtube.com/youtubei/v1/" + method
                         + "?prettyPrint=false").openConnection();
         try {
             conn.setConnectTimeout(3000);
@@ -203,12 +232,13 @@ public final class YouTubeQuick {
             conn.setRequestMethod("POST");
             conn.setDoOutput(true);
             conn.setRequestProperty("Content-Type", "application/json");
-            conn.setRequestProperty("User-Agent", USER_AGENT);
-            conn.setRequestProperty("X-YouTube-Client-Name", "101");
+            conn.setRequestProperty("User-Agent", userAgent);
+            conn.setRequestProperty("X-YouTube-Client-Name", client);
             conn.setRequestProperty("X-YouTube-Client-Version",
-                    CLIENT_VERSION);
+                    version);
             try (OutputStream out = conn.getOutputStream()) {
-                out.write(body(id).getBytes(StandardCharsets.UTF_8));
+                out.write(body.toString()
+                        .getBytes(StandardCharsets.UTF_8));
             }
             if (conn.getResponseCode() != 200) return null;
             ByteArrayOutputStream text = new ByteArrayOutputStream();
@@ -228,7 +258,7 @@ public final class YouTubeQuick {
         }
     }
 
-    static String body(String id) throws Exception {
+    static JSONObject body(String id) throws Exception {
         // hl=en como o yt-dlp: noutro idioma o titulo podia vir
         // traduzido.
         JSONObject client = new JSONObject()
@@ -246,8 +276,7 @@ public final class YouTubeQuick {
                 .put("context", new JSONObject().put("client", client))
                 .put("videoId", id)
                 .put("racyCheckOk", true)
-                .put("contentCheckOk", true)
-                .toString();
+                .put("contentCheckOk", true);
     }
 
     /** null sem formatos que se possam mostrar. */
@@ -266,7 +295,26 @@ public final class YouTubeQuick {
         addFormats(formats, streaming.optJSONArray("adaptiveFormats"));
         if (formats.length() == 0) return null;
         return new YouTubeQuick(details.optString("title", ""),
-                duration, loudness(json), new FormatLevels(new JSONObject(), formats));
+                duration, loudness(json),
+                new FormatLevels(new JSONObject(), formats),
+                playable(streaming.optJSONArray("adaptiveFormats")),
+                streaming.optString("hlsManifestUrl", null));
+    }
+
+    /** Par a tocar; so a faixa de som original, nao as dobradas. */
+    private static String playable(JSONArray source) throws Exception {
+        JSONArray original = new JSONArray();
+        for (int i = 0; source != null && i < source.length(); i++) {
+            JSONObject f = source.optJSONObject(i);
+            if (f == null) continue;
+            JSONObject track = f.optJSONObject("audioTrack");
+            if (track == null || track.optBoolean("audioIsDefault")) {
+                original.put(f);
+            }
+        }
+        JSONArray formats = new JSONArray();
+        addFormats(formats, original);
+        return PreviewPair.choose(formats);
     }
 
     /** loudnessDb: quanto passa dos -14 LUFS a que o YouTube toca. */
@@ -302,7 +350,8 @@ public final class YouTubeQuick {
                     .put("format_id", f.optString("itag", ""))
                     .put("ext", !mp4 ? "webm"
                             : audioOnly ? "m4a" : "mp4")
-                    .put("vcodec", audioOnly ? "none" : "video")
+                    .put("vcodec", audioOnly ? "none"
+                            : codecs.group(1))
                     .put("acodec", audioOnly || both
                             ? "audio" : "none")
                     .put("height", f.optInt("height", 0))
