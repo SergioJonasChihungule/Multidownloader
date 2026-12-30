@@ -15,7 +15,8 @@ public final class MusicSettings {
     public boolean shuffled() { return prefs.getBoolean("shuffled", false); }
     public void setShuffled(boolean on) { put("shuffled", on); }
 
-    public int fadeSeconds() { return prefs.getInt("fade", 0); }
+    /** 10 s enquanto nao se escolhe outra; 0 e desligada. */
+    public int fadeSeconds() { return prefs.getInt("fade", 10); }
     public void setFadeSeconds(int value) { put("fade", value); }
 
     /** Todas as musicas a soar com o mesmo volume. */

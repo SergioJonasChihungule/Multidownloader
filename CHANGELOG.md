@@ -2,6 +2,9 @@
 
 ## 1.0.61
 
+- **Transição suave ligada de origem, com 10 segundos.** Quem já tinha
+  escolhido outro valor, ou a desligou, fica com o que escolheu. Muda-se no
+  menu do reprodutor.
 - **Estados do WhatsApp com o aspeto da lista de vídeos**: miniaturas nítidas
   de cantos redondos, sem a faixa escura; guardar e partilhar ficam por
   baixo, sem fundo. Os vídeos têm uma etiqueta no canto e os estados já
