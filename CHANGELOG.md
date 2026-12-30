@@ -6,6 +6,12 @@
   sincronizada mostram essa etiqueta no canto inferior esquerdo da capa. A
   letra passa a ser procurada ao abrir o ecrã, e já está pronta ao tocar na
   capa. Sem letra, ou com letra sem tempos, não aparece nada.
+- **Tamanho e duração ainda mais depressa.** Ao copiar ou escrever um link no
+  Início, a app adianta logo o trabalho, antes de abrires o diálogo; em dados
+  móveis só o faz no YouTube, onde gasta poucos KB. Fica também sempre um
+  yt-dlp já arrancado à espera do próximo link, o que poupa o arranque no
+  Facebook, TikTok, Instagram e outros. Voltar a um link recente mostra os
+  números na hora.
 - **Transição suave ligada de origem, com 10 segundos.** Quem já tinha
   escolhido outro valor, ou a desligou, fica com o que escolheu. Muda-se no
   menu do reprodutor.

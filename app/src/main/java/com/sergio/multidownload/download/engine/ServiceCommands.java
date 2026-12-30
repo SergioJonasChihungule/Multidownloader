@@ -583,7 +583,7 @@ public final class ServiceCommands {
                 // por CPU/rede com ela e com o download.
                 String key = UrlUtils.canonicalSizesKey(url);
                 long waitUntil = System.currentTimeMillis() + 15000;
-                while (key != null && key.equals(SizeFetcher.sizesInFlightUrl)
+                while (key != null && SizeFetcher.isInFlight(key)
                         && !key.equals(SizeFetcher.cachedInfoKey)
                         && System.currentTimeMillis() < waitUntil
                         && !YtDlpService.cancelledTokens.contains(job.token)) {

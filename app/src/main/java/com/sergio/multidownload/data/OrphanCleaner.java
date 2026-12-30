@@ -146,7 +146,7 @@ public final class OrphanCleaner {
                 for (File f : cached) {
                     String name = f.getName();
                     boolean secret = name.startsWith("cookies-")
-                            || name.equals("vd-cookies.txt")
+                            || name.startsWith("vd-cookies")
                             || name.startsWith("vd-info-cache");
                     // Cookies/info ja nao vivem na pasta partilhada
                     // (sessao dentro da app): copias antigas em

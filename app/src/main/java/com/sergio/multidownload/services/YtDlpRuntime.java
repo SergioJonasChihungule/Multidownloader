@@ -100,6 +100,7 @@ public final class YtDlpRuntime {
                     System.currentTimeMillis()).apply();
             try {
                 ensureYtDlpInit(context);
+                YtDlpWarm.pause();
                 YoutubeDL.getInstance().updateYoutubeDL(
                         context,
                         YoutubeDL.UpdateChannel.STABLE.INSTANCE);
@@ -107,6 +108,8 @@ public final class YtDlpRuntime {
             } catch (Exception ignored) {
                 // Sem rede para atualizar: usa a versao embutida.
                 Quiet.note(ignored);
+            } finally {
+                YtDlpWarm.resume();
             }
             return true;
         }
@@ -132,6 +135,7 @@ public final class YtDlpRuntime {
         synchronized (UPDATE_LOCK) {
             try {
                 ensureYtDlpInit(context);
+                YtDlpWarm.pause();
                 YoutubeDL.getInstance().updateYoutubeDL(context,
                         YoutubeDL.UpdateChannel.STABLE.INSTANCE);
                 YtDlpUnpacker.unpack(context);
@@ -144,6 +148,8 @@ public final class YtDlpRuntime {
                                 System.currentTimeMillis()).apply();
             } catch (Exception ignored) {
                 FORCED_UPDATE.set(false);
+            } finally {
+                YtDlpWarm.resume();
             }
         }
     }

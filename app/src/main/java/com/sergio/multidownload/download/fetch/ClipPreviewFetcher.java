@@ -97,12 +97,12 @@ public final class ClipPreviewFetcher {
                     out = readInfoCache(context);
                 }
                 if (!forceFresh && out == null && key != null
-                        && key.equals(SizeFetcher.sizesInFlightUrl)) {
+                        && SizeFetcher.isInFlight(key)) {
                     // Dialogo de opcoes ainda a extrair este link:
                     // esperar por essa extraccao em vez de lancar
                     // outra a competir; depois ler do cache.
                     long waitUntil = System.currentTimeMillis() + 5000;
-                    while (key.equals(SizeFetcher.sizesInFlightUrl)
+                    while (SizeFetcher.isInFlight(key)
                             && !key.equals(SizeFetcher.cachedInfoKey)
                             && System.currentTimeMillis() < waitUntil) {
                         try { Thread.sleep(200); }

@@ -8,6 +8,7 @@ import com.sergio.multidownload.utils.FileUtils;
 import com.sergio.multidownload.models.SizeCallback;
 import com.sergio.multidownload.services.CookieHelper;
 import com.sergio.multidownload.services.YtDlpRuntime;
+import com.sergio.multidownload.services.YtDlpWarm;
 import com.sergio.multidownload.utils.ThumbnailUtils;
 import com.sergio.multidownload.utils.UrlUtils;
 import com.sergio.multidownload.utils.Watchdog;
@@ -79,15 +80,12 @@ public final class SizeFetcher {
         }
         DurationFetcher.fetch(context, url, cookies, ytDlp, seconds -> {
             DurationFetcher.remember(key, seconds);
-            boolean current;
-            synchronized (sizesWaiters) {
-                current = key != null
-                        && key.equals(sizesInFlightUrl);
-            }
-            if (current) {
-                cachedDuration = seconds;
-                cachedDurationKey = key;
-                notifySizes(callback, new int[0], new long[0], 0, 0, false);
+            if (key != null && isInFlight(key)) {
+                if (isLatest(key)) {
+                    cachedDuration = seconds;
+                    cachedDurationKey = key;
+                }
+                notifySizes(key, callback, new int[0], new long[0], 0, 0, false);
             } else {
                 new android.os.Handler(
                         android.os.Looper.getMainLooper())
@@ -200,19 +198,42 @@ public final class SizeFetcher {
     public static final java.util.concurrent.Semaphore METADATA_SLOTS =
             new java.util.concurrent.Semaphore(2, true);
 
-    public static volatile String sizesInFlightUrl;
+    // Obtencoes a correr, por link, com quem mais espera por cada
+    // uma. Podem ser varias: a adiantada de um link copiado e a do
+    // link aberto no dialogo nao se misturam.
+    private static final java.util.Map<String,
+            java.util.List<SizeCallback>> IN_FLIGHT =
+            new java.util.HashMap<>();
 
-    public static final java.util.List<SizeCallback> sizesWaiters =
-            new java.util.ArrayList<>();
+    // Ultimo link pedido: so ele escreve no cache de entrada unica
+    // que o download le.
+    private static volatile String latestKey;
+
+    public static boolean isInFlight(String key) {
+        synchronized (IN_FLIGHT) {
+            return IN_FLIGHT.containsKey(key);
+        }
+    }
+
+    private static boolean isLatest(String key) {
+        return java.util.Objects.equals(key, latestKey);
+    }
+
+    private static java.util.List<SizeCallback> waiters(String key) {
+        java.util.List<SizeCallback> waiters = IN_FLIGHT.get(key);
+        return waiters == null ? new java.util.ArrayList<>()
+                : new java.util.ArrayList<>(waiters);
+    }
 
     // Entrega progressiva ao dialogo: duracao primeiro, depois
     // cada tamanho conforme e descoberto (sondas em paralelo).
-    public static void notifySizes(SizeCallback callback, int[] qualities,
+    private static void notifySizes(String key,
+                            SizeCallback callback, int[] qualities,
                             long[] videoBytes, long a, long mp3,
                             boolean complete) {
         java.util.List<SizeCallback> waiters;
-        synchronized (sizesWaiters) {
-            waiters = new java.util.ArrayList<>(sizesWaiters);
+        synchronized (IN_FLIGHT) {
+            waiters = waiters(key);
         }
         new android.os.Handler(android.os.Looper.getMainLooper())
                 .post(() -> {
@@ -286,7 +307,8 @@ public final class SizeFetcher {
             String sessionCookies, java.io.File cookieFile)
             throws Exception {
         try {
-            return extractPage(url, sessionCookies, cookieFile);
+            return extractPage(context, url, sessionCookies,
+                    cookieFile);
         } catch (Exception refused) {
             String out = null;
             try {
@@ -302,8 +324,9 @@ public final class SizeFetcher {
 
     /** JSON da extraccao: anonima no YouTube e, se for recusada,
      *  outra vez com a sessao. */
-    private static String extractPage(String url, String sessionCookies,
-            java.io.File cookieFile) throws Exception {
+    private static String extractPage(Context context, String url,
+            String sessionCookies, java.io.File cookieFile)
+            throws Exception {
         com.yausername.youtubedl_android.YoutubeDLRequest request =
                 new com.yausername.youtubedl_android
                         .YoutubeDLRequest(url);
@@ -344,12 +367,8 @@ public final class SizeFetcher {
             request.addOption("--cookies",
                     cookieFile.getAbsolutePath());
         }
-        String sizesPid = "vd-sizes-" + System.nanoTime();
-        Watchdog.watchdog(sizesPid, 25000);
         try {
-            return com.yausername.youtubedl_android.YoutubeDL
-                    .getInstance().execute(request, sizesPid,
-                            null).getOut();
+            return execute(context, request);
         } catch (Exception anonFail) {
             // Extraccao anonima recusada (403/bot check da
             // app nova sem sessao): repetir cliente por
@@ -375,22 +394,75 @@ public final class SizeFetcher {
             retry.addOption("--extractor-retries", "0");
             retry.addOption("--cookies",
                     cookieFile.getAbsolutePath());
-            String retryPid = "vd-sizes-" + System.nanoTime();
-            Watchdog.watchdog(retryPid, 25000);
-            return com.yausername.youtubedl_android.YoutubeDL
-                    .getInstance().execute(retry, retryPid,
-                            null).getOut();
+            return execute(context, retry);
+        }
+    }
+
+    /** No yt-dlp ja arrancado, se houver; senao num novo. */
+    private static String execute(Context context,
+            YoutubeDLRequest request) throws Exception {
+        String out = YtDlpWarm.run(context, request, 25000);
+        if (out != null) return out;
+        String pid = "vd-sizes-" + System.nanoTime();
+        Watchdog.watchdog(pid, 25000);
+        return YoutubeDL.getInstance().execute(request, pid, null)
+                .getOut();
+    }
+
+    // Sem resposta ate aqui, tentam-se as outras fontes da duracao.
+    // Todas de uma vez disputavam a rede com o pedido que costuma
+    // responder primeiro.
+    private static final long QUICK_GRACE_MS = 1500;
+
+    // Ultimos numeros mostrados de cada link: voltar a um link
+    // mostra-os logo, enquanto a extraccao nova os confirma.
+    private static final int MAX_SHOWN = 64;
+    private static final java.util.Map<String, Shown> SHOWN =
+            java.util.Collections.synchronizedMap(
+                    new java.util.LinkedHashMap<String, Shown>(
+                            16, 0.75f, true) {
+                        @Override
+                        protected boolean removeEldestEntry(
+                                java.util.Map.Entry<String, Shown> old) {
+                            return size() > MAX_SHOWN;
+                        }
+                    });
+
+    private static final class Shown {
+        final int[] qualities;
+        final long[] videoBytes;
+        final long audio;
+        final long mp3;
+
+        Shown(int[] qualities, long[] videoBytes, long audio,
+                long mp3) {
+            this.qualities = qualities;
+            this.videoBytes = videoBytes;
+            this.audio = audio;
+            this.mp3 = mp3;
         }
     }
 
     /** YouTube: numeros ja no ecra enquanto o yt-dlp trabalha. A
      *  extraccao confirma-os e fixa os formatos a descarregar. */
     private static void fetchQuick(String url, String key,
-                                   SizeCallback callback) {
-        if (YouTubeQuick.videoId(url) == null) return;
+                                   SizeCallback callback,
+                                   Runnable duration) {
+        java.util.concurrent.atomic.AtomicBoolean asked =
+                new java.util.concurrent.atomic.AtomicBoolean();
+        Runnable askDuration = () -> {
+            if (asked.compareAndSet(false, true)) duration.run();
+        };
+        android.os.Handler main = new android.os.Handler(
+                android.os.Looper.getMainLooper());
+        main.postDelayed(askDuration, QUICK_GRACE_MS);
         new Thread(() -> {
             YouTubeQuick quick = YouTubeQuick.get(url);
-            if (quick == null) return;
+            main.removeCallbacks(askDuration);
+            if (quick == null) {
+                askDuration.run();
+                return;
+            }
             DurationFetcher.remember(key, quick.duration);
             notifyQuick(quick, key, callback);
             quick.complete(url);
@@ -400,11 +472,9 @@ public final class SizeFetcher {
 
     private static void notifyQuick(YouTubeQuick quick, String key,
                                     SizeCallback callback) {
-        synchronized (sizesWaiters) {
-            // Extraccao ja terminada: os numeros dela mandam.
-            if (!key.equals(sizesInFlightUrl)) return;
-        }
-        notifySizes(callback, quick.qualities, quick.videoBytes(),
+        // Extraccao ja terminada: os numeros dela mandam.
+        if (!isInFlight(key)) return;
+        notifySizes(key, callback, quick.qualities, quick.videoBytes(),
                 quick.audioBytes(), quick.mp3Bytes(), false);
     }
 
@@ -415,6 +485,7 @@ public final class SizeFetcher {
         }
         final String sessionCookies = cookies;
         final String key = UrlUtils.canonicalSizesKey(url);
+        latestKey = key;
         // Ja obtido para este link (ex.: pre-carregado no navegador
         // quando o video foi detetado): o dialogo mostra logo. Mas
         // se algum tamanho ficou a 0 (sonda falhou), o cache so
@@ -447,14 +518,15 @@ public final class SizeFetcher {
             return;
         }
         boolean joinedInFlight = false;
-        synchronized (sizesWaiters) {
-            if (key != null && key.equals(sizesInFlightUrl)) {
+        synchronized (IN_FLIGHT) {
+            java.util.List<SizeCallback> waiting = IN_FLIGHT.get(key);
+            if (waiting != null) {
                 // Ja ha uma obtencao a correr para este link: esperar
                 // por ela em vez de arrancar um segundo yt-dlp.
-                sizesWaiters.add(callback);
+                waiting.add(callback);
                 joinedInFlight = true;
             } else {
-                sizesInFlightUrl = key;
+                IN_FLIGHT.put(key, new java.util.ArrayList<>());
             }
         }
         if (joinedInFlight) {
@@ -484,9 +556,22 @@ public final class SizeFetcher {
         // mostra logo a opcao de trecho se passar de 4 min.
         // Arranca antes da thread dos tamanhos e nao a espera.
         // Sem yt-dlp proprio: o dos tamanhos ja traz a duracao.
-        fetchDurationFast(context, url, key, sessionCookies, false,
-                callback);
-        fetchQuick(url, key, callback);
+        Runnable duration = () -> fetchDurationFast(context, url, key,
+                sessionCookies, false, callback);
+        if (YouTubeQuick.videoId(url) != null
+                && durationSecondsFor(url) <= 0) {
+            fetchQuick(url, key, callback, duration);
+        } else {
+            duration.run();
+            if (YouTubeQuick.videoId(url) != null) {
+                fetchQuick(url, key, callback, () -> { });
+            }
+        }
+        Shown shown = key == null ? null : SHOWN.get(key);
+        if (shown != null) {
+            notifySizes(key, callback, shown.qualities, shown.videoBytes,
+                    shown.audio, shown.mp3, false);
+        }
         new Thread(() -> {
             java.io.File sizesCookieFile = null;
             long video = 0;
@@ -499,15 +584,15 @@ public final class SizeFetcher {
                 YtDlpRuntime.ensureYtDlpInit(context);
                 if (hasCookies(sessionCookies)) {
                     sizesCookieFile = new java.io.File(
-                            context.getCacheDir(), "vd-cookies.txt");
+                            context.getCacheDir(), "vd-cookies-"
+                                    + System.nanoTime() + ".txt");
                 }
                 String out = extractInfo(context, url, sessionCookies,
                         sizesCookieFile);
                 // Extraccao em cache JA: o clique no dialogo nao
                 // espera pelas sondas para reutilizar isto.
-                writeInfoCache(context, key, out);
+                if (isLatest(key)) writeInfoCache(context, key, out);
                 org.json.JSONObject info = new org.json.JSONObject(out);
-                cachedTitle = info.optString("title", "");
                 // Live a decorrer: registar inicio para o
                 // decorrido (dialogo/trecho); terminada,
                 // limpar para nao continuar «em direto».
@@ -526,16 +611,24 @@ public final class SizeFetcher {
                                 .elapsedSec(info)
                         : info.optLong("duration", 0);
                 if (infoDuration > 0) {
-                    cachedDuration = infoDuration;
-                    cachedDurationKey = key;
                     DurationFetcher.remember(key, infoDuration);
                 }
-                cachedThumb = ThumbnailUtils.bestThumbnail(info);
+                final String thumbForSize =
+                        ThumbnailUtils.bestThumbnail(info);
+                final Runnable publishDetails = () -> {
+                    cachedTitle = info.optString("title", "");
+                    if (infoDuration > 0) {
+                        cachedDuration = infoDuration;
+                        cachedDurationKey = key;
+                    }
+                    cachedThumb = thumbForSize;
+                };
+                if (isLatest(key)) publishDetails.run();
                 // Duracao ja: antes de escolher formatos/sondar.
-                notifySizes(callback, new int[0], new long[0], 0, 0, false);
+                notifySizes(key, callback, new int[0], new long[0],
+                        0, 0, false);
                 // Sondar a capa ja, em paralelo: o tamanho final
                 // do MP3 inclui a capa embutida (ver mp3FinalSize).
-                final String thumbForSize = cachedThumb;
                 final long[] thumbBytesBox = {0};
                 final java.util.concurrent.atomic.AtomicBoolean
                         thumbDone =
@@ -565,6 +658,7 @@ public final class SizeFetcher {
                         chosen.bestM4aFormat;
                 long bestAudio = chosen.bestAudio;
                 long bestM4a = chosen.bestM4a;
+                final Runnable publishSelectors;
                 // Fixar os format_ids desta escolha: o download
                 // (nativo ou yt-dlp) vai usar exactamente os
                 // formatos cujo tamanho o dialogo mostra, em vez
@@ -581,21 +675,29 @@ public final class SizeFetcher {
                                 audioPart);
                     }
                     int mainIdx = maxIdx >= 0 ? maxIdx : levels - 1;
-                    selectorVideo = maxQuality > 0
-                            ? levelSelector[mainIdx] : "";
-                    selectorAudio = SizeProbe.formatId(bestM4aFormat != null
-                            ? bestM4aFormat : bestAudioFormat);
-                    selectorMaxQuality = maxQuality;
+                    final int topQuality = maxQuality;
                     java.util.Map<Integer, String> byQuality =
                             new java.util.HashMap<>();
                     for (int i = 0; i < qualityIdx.size(); i++) {
                         byQuality.put(allQualities[i],
                                 levelSelector[qualityIdx.get(i)]);
                     }
-                    selectorByQuality = byQuality;
-                    selectorAt = System.currentTimeMillis();
-                    // Por ultimo: quem le ve selectores deste link.
-                    selectorKey = key;
+                    final long chosenAt = System.currentTimeMillis();
+                    publishSelectors = () -> {
+                        selectorVideo = topQuality > 0
+                                ? levelSelector[mainIdx] : "";
+                        selectorAudio = SizeProbe.formatId(
+                                bestM4aFormat != null
+                                        ? bestM4aFormat
+                                        : bestAudioFormat);
+                        selectorMaxQuality = topQuality;
+                        selectorByQuality = byQuality;
+                        selectorAt = chosenAt;
+                        // Por ultimo: quem le ve selectores deste
+                        // link.
+                        selectorKey = key;
+                    };
+                    if (isLatest(key)) publishSelectors.run();
                 }
                 // 2) Tamanhos em paralelo, um a um conforme sao
                 // descobertos: conhecidos do JSON ja, cada sonda
@@ -634,7 +736,7 @@ public final class SizeFetcher {
                             aP += thumbBytesBox[0] + 1024L;
                         }
                     }
-                    notifySizes(callback, fQualities, vs, aP, mp3P,
+                    notifySizes(key, callback, fQualities, vs, aP, mp3P,
                             false);
                 };
                 notifyProgressive.run();
@@ -750,16 +852,29 @@ public final class SizeFetcher {
                 if (audio > 0 && thumbBytesBox[0] > 0) {
                     audio += thumbBytesBox[0] + 1024L;
                 }
-                cachedVideoBytes = video;
-                cachedQualities = allQualities;
-                cachedQualityBytes = allVideoBytes;
-                cachedMaxQuality = maxQuality;
-                cachedAudioBytes = audio;
-                cachedMp3Bytes = mp3;
-                cachedSizesAt = System.currentTimeMillis();
-                // Por ultimo: quem le do cache ve tamanhos deste link,
-                // nunca os do video anterior.
-                cachedUrl = key;
+                if (isLatest(key)) {
+                    // O dialogo pode ter pegado nesta obtencao ja a
+                    // meio: publicar tambem o que ficou para tras.
+                    if (key != null && !key.equals(cachedInfoKey)) {
+                        writeInfoCache(context, key, out);
+                    }
+                    publishDetails.run();
+                    publishSelectors.run();
+                    cachedVideoBytes = video;
+                    cachedQualities = allQualities;
+                    cachedQualityBytes = allVideoBytes;
+                    cachedMaxQuality = maxQuality;
+                    cachedAudioBytes = audio;
+                    cachedMp3Bytes = mp3;
+                    cachedSizesAt = System.currentTimeMillis();
+                    // Por ultimo: quem le do cache ve tamanhos deste
+                    // link, nunca os do video anterior.
+                    cachedUrl = key;
+                }
+                if (key != null && !liveNow && maxQuality > 0) {
+                    SHOWN.put(key, new Shown(allQualities,
+                            allVideoBytes, audio, mp3));
+                }
             } catch (Exception ignored) {
                 if (VideoLinks.saysNoVideo(ignored.getMessage())) {
                     noVideoKey = key;
@@ -768,16 +883,17 @@ public final class SizeFetcher {
             } finally {
                 // Cookies da sessao nao ficam no cache depois do uso.
                 if (sizesCookieFile != null) sizesCookieFile.delete();
+                // Outro pronto para o proximo link.
+                YtDlpWarm.prepare(context);
             }
             final int[] qs = allQualities;
             final long[] vs = allVideoBytes;
             final long a = audio;
             final long mp3Bytes = mp3;
             java.util.List<SizeCallback> waiters;
-            synchronized (sizesWaiters) {
-                waiters = new java.util.ArrayList<>(sizesWaiters);
-                sizesWaiters.clear();
-                sizesInFlightUrl = null;
+            synchronized (IN_FLIGHT) {
+                waiters = waiters(key);
+                IN_FLIGHT.remove(key);
             }
             new android.os.Handler(android.os.Looper.getMainLooper())
                     .post(() -> {

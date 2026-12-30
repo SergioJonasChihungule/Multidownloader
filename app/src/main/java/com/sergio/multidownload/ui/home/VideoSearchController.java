@@ -19,6 +19,7 @@ import android.widget.ListView;
 import android.widget.TextView;
 
 import com.sergio.multidownload.R;
+import com.sergio.multidownload.download.fetch.LinkPrefetch;
 
 import org.json.JSONObject;
 
@@ -53,6 +54,7 @@ public final class VideoSearchController {
     private TextView status;
     private ListView results;
     private long shownVersion;
+    private final Runnable prefetch = this::prefetchLink;
 
     public VideoSearchController(Activity activity, Handler handler,
                                  Host host) {
@@ -79,6 +81,7 @@ public final class VideoSearchController {
                     @Override public void onLink(String url,
                                                  boolean isNew) {
                         suggestions.setLink(url);
+                        if (isNew) LinkPrefetch.prepare(activity, url);
                         // Link novo: a sugestao abre logo, sem
                         // esperar por um toque no campo.
                         if (isNew && input.length() == 0) {
@@ -137,6 +140,9 @@ public final class VideoSearchController {
             @Override public void afterTextChanged(Editable s) {
                 refreshButtons();
                 suggestions.open(s);
+                // So quando param de escrever.
+                handler.removeCallbacks(prefetch);
+                handler.postDelayed(prefetch, 300);
             }
         });
         input.setOnEditorActionListener((v, actionId, event) -> {
@@ -150,6 +156,12 @@ public final class VideoSearchController {
     public boolean isOpen() {
         return resultsPanel != null
                 && resultsPanel.getVisibility() == View.VISIBLE;
+    }
+
+    private void prefetchLink() {
+        String link = LinkResolver.extractUrl(
+                input.getText().toString());
+        if (link != null) LinkPrefetch.prepare(activity, link);
     }
 
     /** Lupa para pesquisar, seta de descarregar para um link. */
@@ -235,6 +247,7 @@ public final class VideoSearchController {
         if (suggestions != null) suggestions.destroy();
         search.cancel();
         handler.removeCallbacks(downloadTick);
+        handler.removeCallbacks(prefetch);
     }
 
     // Estado dos downloads nos botoes; so le o registo quando

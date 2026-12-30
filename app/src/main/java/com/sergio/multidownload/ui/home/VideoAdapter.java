@@ -1,5 +1,7 @@
 package com.sergio.multidownload.ui.home;
 
+import com.sergio.multidownload.download.fetch.DurationFetcher;
+import com.sergio.multidownload.download.fetch.LinkPrefetch;
 import com.sergio.multidownload.ui.ThumbLoader;
 import com.sergio.multidownload.utils.FormatUtils;
 import com.sergio.multidownload.utils.VideoText;
@@ -152,6 +154,14 @@ final class VideoAdapter extends BaseAdapter {
         row.buttonIcon = view.findViewById(R.id.video_download_icon);
         row.buttonText = view.findViewById(R.id.video_download_text);
         row.open.setOnClickListener(v -> host.openVideo(row.url));
+        // Mal o dedo pousa: ganha o tempo do toque.
+        row.button.setOnTouchListener((v, event) -> {
+            if (event.getActionMasked()
+                    == android.view.MotionEvent.ACTION_DOWN) {
+                LinkPrefetch.prepare(activity, row.url);
+            }
+            return false;
+        });
         row.button.setOnClickListener(v -> {
             JSONObject item = downloads.get(row.url);
             if (item != null && !VideoText.isFinished(
@@ -175,6 +185,8 @@ final class VideoAdapter extends BaseAdapter {
                 video.optString("live_status"));
         long duration = video.optLong("duration", 0);
         row.url = "https://www.youtube.com/watch?v=" + id;
+        // Ja se sabe pela pesquisa: o dialogo mostra-a logo.
+        if (!live) DurationFetcher.remember("yt:" + id, duration);
         row.title.setText(title);
         row.open.setContentDescription(
                 activity.getString(R.string.video_open, title));

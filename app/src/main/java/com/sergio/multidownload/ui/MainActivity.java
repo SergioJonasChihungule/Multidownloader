@@ -374,6 +374,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        // Depois do primeiro ecra, para nao lhe disputar o CPU.
+        frame.postDelayed(() -> com.sergio.multidownload.services
+                .YtDlpWarm.prepare(this), 1500);
         music.onStart();
         gallery.onStart();
         opened.onStart();
