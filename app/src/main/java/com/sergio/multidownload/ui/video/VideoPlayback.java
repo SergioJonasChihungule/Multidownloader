@@ -181,6 +181,7 @@ final class VideoPlayback {
         player.addListener(events);
         player.setVideoSurfaceView(surface);
         player.setPlaybackSpeed(speed);
+        applyBoost();
     }
 
     private void load(MediaItem item, File subtitle, long positionMs) {
@@ -213,10 +214,9 @@ final class VideoPlayback {
         player.clearMediaItems();
     }
 
+    /** A velocidade e o volume extra ficam para o proximo video. */
     void release() {
         clearLoop();
-        speed = 1f;
-        boost = 0;
         releaseEnhancer();
         focus.release();
         if (player == null) return;

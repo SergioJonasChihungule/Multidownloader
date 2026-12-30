@@ -10,7 +10,8 @@ import android.view.WindowManager;
  *  sair; "lembrado" = valores escolhidos no leitor,
  *  reaplicados entre videos/imagens sem sair do Cofre e
  *  esquecidos ao sair/trancar o Cofre. Extraido de
- *  VaultPlayerController sem mudar comportamento. */
+ *  VaultPlayerController sem mudar comportamento. O leitor da
+ *  aba Video usa-o da mesma forma, ate se sair da aba. */
 public final class PlayerLevels {
     private final Activity activity;
     private float normalBrightness = -1f;

@@ -192,6 +192,7 @@ public final class VideosController {
     public void hidePanel() {
         selection.exit();
         player.close();
+        player.forgetSettings();
         panel.setVisibility(View.GONE);
     }
 
@@ -367,6 +368,9 @@ public final class VideosController {
 
     /** O leitor pode ter passado a videos que nao estavam a vista. */
     private void onPlayerClosed() {
+        // Aberto fora desta aba (Recentes, notificacao, outra app):
+        // nao ha lista a que voltar, os ajustes acabam aqui.
+        if (!isVisible()) player.forgetSettings();
         render();
         int last = lastPosition();
         if (last >= 0 && !grid.shows(last)) {

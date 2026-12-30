@@ -209,7 +209,7 @@ final class VideoTouch implements View.OnTouchListener {
         if (mode == BRIGHTNESS) {
             float value = Math.max(0.01f,
                     Math.min(1f, startBrightness + rise));
-            levels.setBrightness(value);
+            levels.rememberBrightness(value);
             feedback.show(R.drawable.ic_player_brightness,
                     activity.getString(R.string.vault_player_brightness,
                             Math.round(value * 100)), true);
@@ -224,8 +224,10 @@ final class VideoTouch implements View.OnTouchListener {
 
     private void setVolume(float value) {
         int max = maxVolume();
-        levels.audioManager().setStreamVolume(AudioManager.STREAM_MUSIC,
-                Math.round(Math.min(1f, value) * max), 0);
+        int level = Math.round(Math.min(1f, value) * max);
+        levels.audioManager().setStreamVolume(
+                AudioManager.STREAM_MUSIC, level, 0);
+        levels.noteVolumeApplied(level);
         host.setBoost(Math.max(0f, value - 1f));
         feedback.show(R.drawable.ic_player_volume,
                 activity.getString(R.string.vault_player_volume,

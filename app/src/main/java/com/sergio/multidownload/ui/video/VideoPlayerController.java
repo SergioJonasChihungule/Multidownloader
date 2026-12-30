@@ -3,6 +3,7 @@ package com.sergio.multidownload.ui.video;
 import android.content.pm.ActivityInfo;
 import android.graphics.Bitmap;
 import android.graphics.Insets;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -338,6 +339,10 @@ final class VideoPlayerController {
         activity.music.closePlayer();
         fromOutside = false;
         videos = new ArrayList<>(list);
+        if (!isVisible()) {
+            levels.captureNormal();
+            levels.applyRemembered(false);
+        }
         darkBars(true);
         panel.setVisibility(View.VISIBLE);
         surface.setVisibility(View.VISIBLE);
@@ -401,26 +406,36 @@ final class VideoPlayerController {
         playback.release();
         handler.removeCallbacksAndMessages(null);
         preview.setVideo(null);
-        frame.setMode(VideoFrame.FIT);
+        frame.resetZoom();
         frame.setAspect(0);
         sheet.close();
         feedback.hide();
         controls.resetForHide();
         dragging = false;
-        repeatMode = REPEAT_OFF;
-        updateRepeat();
-        updateSpeed();
         panel.setKeepScreenOn(false);
         surface.setVisibility(View.GONE);
         panel.setVisibility(View.GONE);
         floating.release();
         floating.update();
-        levels.setBrightness(-1f);
+        levels.syncRemembered(false);
+        levels.restoreNormal();
         darkBars(false);
         activity.setRequestedOrientation(
                 ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         controls.showSystemBars();
         onClosed.run();
+    }
+
+    /** Saiu da lista de videos: o proximo comeca sem os ajustes
+     *  destes. Ate la, passam de um video para o outro. */
+    void forgetSettings() {
+        levels.onVaultClosedOrLocked(false);
+        playback.setSpeed(1f);
+        playback.setBoost(0);
+        updateSpeed();
+        frame.setMode(VideoFrame.FIT);
+        repeatMode = REPEAT_OFF;
+        updateRepeat();
     }
 
     void onBack() {
@@ -637,7 +652,11 @@ final class VideoPlayerController {
         }
         int at = index;
         long position = playback.position();
+        // Fechar repoe o volume, mas o som continua: fica o escolhido.
+        int volume = levels.currentVolume();
         close();
+        levels.audioManager().setStreamVolume(
+                AudioManager.STREAM_MUSIC, volume, 0);
         activity.music.playFrom(tracks, at, position);
     }
 

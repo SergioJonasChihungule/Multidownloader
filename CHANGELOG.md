@@ -10,6 +10,10 @@
   baixo, sem fundo. Os vídeos têm uma etiqueta no canto e os estados já
   guardados mostram um visto. «Guardar todos» e «Atualizar» passam para
   baixo do título, com a forma dos separadores do Vídeo.
+- **Ajustes do leitor de vídeo lembrados**, como no Cofre: brilho, volume (até
+  200%), velocidade, formato da imagem e repetição passam de um vídeo para o
+  outro, mesmo voltando à lista. Ao sair da aba Vídeo voltam ao normal. Ao
+  fechar um vídeo, o telemóvel fica com o volume que tinha antes.
 - **Vídeo da música identificada mais rápido**: a app começa a procurar o
   vídeo assim que reconhece a música, antes de tocares em «Ouvir e baixar»,
   e pede-o diretamente ao YouTube em vez de arrancar o yt-dlp duas vezes. O
