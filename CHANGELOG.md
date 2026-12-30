@@ -21,6 +21,8 @@
   ficheiros. As altas descem e as baixas sobem, também na transição suave.
   Nas músicas online usa a medida do próprio YouTube. Vem ligado e
   desliga-se no menu do reprodutor ou nas Definições.
+- **Músicas que não começavam a tocar**: corrigido um erro do volume igual
+  que parava a reprodução logo no início.
 - **«Escutar neste telemóvel»** no diálogo Identificar música: reconhece o
   que o próprio telemóvel está a tocar, nesta ou noutra app, mesmo com
   auscultadores. O resultado aparece no diálogo ou, se entretanto saíres da

@@ -54,6 +54,10 @@ final class Booster extends BaseAudioProcessor {
 
     @Override
     public void queueInput(ByteBuffer input) {
+        // O Media3 tambem chama sem som, com o mesmo buffer vazio que
+        // aqui serviria de saida: copia-lo para si proprio e um erro
+        // que para a musica.
+        if (!input.hasRemaining()) return;
         ByteBuffer output = replaceOutputBuffer(input.remaining());
         float wanted = target;
         if (wanted == 1 && amount == 1 && limit > 0.999f) {
