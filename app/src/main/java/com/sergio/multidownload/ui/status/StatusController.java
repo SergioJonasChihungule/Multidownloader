@@ -40,8 +40,8 @@ public final class StatusController {
     private final List<File> items = new ArrayList<>();
     private BaseAdapter adapter;
     private boolean permissionAsked;
-    // Guardados (nome:tamanho) persistidos: o icone de download
-    // fica gone mesmo depois de fechar e reabrir a app.
+    // Guardados (nome:tamanho) persistidos: o visto de guardado
+    // fica mesmo depois de fechar e reabrir a app.
     private final Set<String> savedKeys = new HashSet<>();
     private final Set<String> savingKeys = new HashSet<>();
 
@@ -75,18 +75,22 @@ public final class StatusController {
                 ImageView thumb = cell.findViewById(R.id.status_thumb);
                 thumb.setImageBitmap(null);
                 if (video) {
-                    ThumbLoader.loadVideoFile(thumb, file.getAbsolutePath());
+                    ThumbLoader.loadVideoFile(thumb, file.getAbsolutePath(),
+                            thumbPx());
                 } else {
-                    ThumbLoader.loadFile(thumb, file.getAbsolutePath());
+                    ThumbLoader.loadFile(thumb, file.getAbsolutePath(),
+                            thumbPx());
                 }
                 cell.findViewById(R.id.status_play).setVisibility(
                         video ? View.VISIBLE : View.GONE);
                 cell.setOnClickListener(v -> preview(file));
                 View download = cell.findViewById(
                         R.id.status_download_button);
-                // Ja guardado: icone de download gone, fica a partilha.
-                download.setVisibility(savedKeys.contains(StatusFiles.keyOf(file))
-                        ? View.GONE : View.VISIBLE);
+                // Ja guardado: um visto no lugar do botao de guardar.
+                boolean saved = savedKeys.contains(StatusFiles.keyOf(file));
+                download.setVisibility(saved ? View.GONE : View.VISIBLE);
+                cell.findViewById(R.id.status_saved_mark).setVisibility(
+                        saved ? View.VISIBLE : View.GONE);
                 download.setOnClickListener(v -> saveOne(file));
                 cell.findViewById(R.id.status_share_button)
                         .setOnClickListener(v -> share(file));
@@ -100,8 +104,15 @@ public final class StatusController {
                     permissionAsked = false;
                     refresh(true);
                 });
-        activity.findViewById(R.id.status_save_all_button)
-                .setOnClickListener(v -> saveAll());
+        View saveAll = activity.findViewById(R.id.status_save_all_button);
+        saveAll.setSelected(true); // amarelo, como o separador ativo
+        saveAll.setOnClickListener(v -> saveAll());
+    }
+
+    /** Largura de uma coluna: a celula nova ainda nao tem medidas
+     *  e a capa vinha em 64dp, desfocada. */
+    private int thumbPx() {
+        return activity.getResources().getDisplayMetrics().widthPixels / 3;
     }
 
     public void showStatus() {
@@ -228,7 +239,7 @@ public final class StatusController {
                 new HashSet<>(savedKeys)).apply();
     }
 
-    /** Marca guardado (UI thread): persiste e esconde o download. */
+    /** Marca guardado (UI thread): persiste e mostra o visto. */
     private void markSaved(File file) {
         if (savedKeys.add(StatusFiles.keyOf(file))) persistSaved();
         adapter.notifyDataSetChanged();

@@ -111,6 +111,12 @@ public final class ThumbLoader {
         loadFile(view, path, targetPx(view), "file:");
     }
 
+    /** Capa local com o lado menor pretendido, em px. */
+    public static void loadFile(ImageView view, String path,
+                                int target) {
+        loadFile(view, path, target, "file:");
+    }
+
     /** Capa do leitor (ecra inteiro): descodifica em
      *  tamanho grande, com chave propria -- o bitmap do
      *  cartao de 64dp nao pode servir a capa desfocada
@@ -152,8 +158,10 @@ public final class ThumbLoader {
         });
     }
 
-    /** Miniatura de video local (estados do WhatsApp). */
-    public static void loadVideoFile(ImageView view, String path) {
+    /** Miniatura de video local (estados do WhatsApp).
+     *  target: largura pretendida, em px. */
+    public static void loadVideoFile(ImageView view, String path,
+                                     int target) {
         if (path == null || path.isEmpty()) return;
         File file = new File(path);
         if (!file.isFile()) return;
@@ -165,7 +173,6 @@ public final class ThumbLoader {
             return;
         }
         if (!await(key, view)) return;
-        final int target = targetPx(view);
         POOL.execute(() -> {
             Bitmap bitmap = null;
             android.media.MediaMetadataRetriever retriever =

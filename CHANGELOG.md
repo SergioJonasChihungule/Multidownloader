@@ -2,6 +2,11 @@
 
 ## 1.0.61
 
+- **Estados do WhatsApp com o aspeto da lista de vídeos**: miniaturas nítidas
+  de cantos redondos, sem a faixa escura; guardar e partilhar ficam por
+  baixo, sem fundo. Os vídeos têm uma etiqueta no canto e os estados já
+  guardados mostram um visto. «Guardar todos» e «Atualizar» passam para
+  baixo do título, com a forma dos separadores do Vídeo.
 - **Vídeo da música identificada mais rápido**: a app começa a procurar o
   vídeo assim que reconhece a música, antes de tocares em «Ouvir e baixar»,
   e pede-o diretamente ao YouTube em vez de arrancar o yt-dlp duas vezes. O

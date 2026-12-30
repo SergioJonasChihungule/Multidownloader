@@ -11,39 +11,33 @@
     android:paddingBottom="96dp"
     android:visibility="gone">
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityHeading="true"
+        android:text="@string/status_title"
+        android:textColor="@color/text_primary"
+        android:textSize="26sp"
+        android:textStyle="bold" />
+
+    <!-- Botoes com a forma dos separadores do ecra Video. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
+        android:layout_marginTop="12dp"
         android:orientation="horizontal">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/status_title"
-            android:textColor="@color/text_primary"
-            android:textSize="26sp"
-            android:textStyle="bold" />
-
-        <Button
-            android:id="@+id/status_refresh_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="10dp"
-            android:background="@drawable/bg_button_secondary"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:text="@string/status_refresh"
-            android:textAllCaps="false"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp" />
 
         <Button
             android:id="@+id/status_save_all_button"
+            style="?android:attr/borderlessButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_button_primary"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/music_tab"
+            android:foreground="?android:attr/selectableItemBackground"
+            android:clipToOutline="true"
+            android:minWidth="0dp"
+            android:minHeight="40dp"
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
             android:text="@string/status_save_all"
@@ -51,6 +45,24 @@
             android:textColor="@color/on_primary"
             android:textSize="15sp"
             android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/status_refresh_button"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/music_tab"
+            android:foreground="?android:attr/selectableItemBackground"
+            android:clipToOutline="true"
+            android:minWidth="0dp"
+            android:minHeight="40dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:text="@string/status_refresh"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="15sp"
+            android:textStyle="normal" />
     </LinearLayout>
 
     <TextView
@@ -72,5 +84,6 @@
         android:layout_weight="1"
         android:horizontalSpacing="8dp"
         android:numColumns="3"
-        android:verticalSpacing="8dp" />
+        android:scrollbars="none"
+        android:verticalSpacing="4dp" />
 </LinearLayout>
