@@ -39,4 +39,9 @@
     <string name="identify_device">Listen on this phone</string>
     <string name="identify_device_ask">Android will ask to share the screen. The app only uses the sound.</string>
     <string name="identify_device_detail">Play the music, even in another app. If you leave this screen, the result arrives as a notification.</string>
+    <string name="identify_history">Identified songs</string>
+    <string name="identify_history_empty">You haven\'t identified any songs yet. The ones you recognise are kept here.</string>
+    <string name="identify_history_clear">Clear</string>
+    <string name="identify_history_clear_title">Delete all identified songs?</string>
+    <string name="identify_history_remove">Remove %1$s</string>
 </resources>

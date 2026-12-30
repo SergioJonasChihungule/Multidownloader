@@ -37,6 +37,17 @@ public final class LyricsLoader {
         });
     }
 
+    /** Com outro titulo ou artista, a letra pode ser outra. */
+    public static void forget(Context context, String id) {
+        File dir = new File(context.getFilesDir(), "lyrics");
+        POOL.execute(() -> cached(dir, id).delete());
+    }
+
+    private static File cached(File dir, String id) {
+        return new File(dir, UUID.nameUUIDFromBytes(id.getBytes(
+                StandardCharsets.UTF_8)) + ".lrc");
+    }
+
     private static Lyrics find(File dir, Track track,
                                long durationMs) {
         if (!track.isOnline()) {
@@ -46,8 +57,7 @@ public final class LyricsLoader {
             Lyrics beside = read(new File(base + ".lrc"));
             if (beside != null) return beside;
         }
-        File cached = new File(dir, UUID.nameUUIDFromBytes(track.id
-                .getBytes(StandardCharsets.UTF_8)) + ".lrc");
+        File cached = cached(dir, track.id);
         Lyrics known = read(cached);
         if (known != null) return known;
         long seconds = durationMs / 1000;

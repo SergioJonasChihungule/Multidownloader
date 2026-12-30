@@ -130,4 +130,15 @@
     <string name="music_same_volume">Same volume for every song</string>
     <string name="music_same_volume_detail">Quiet songs play louder and loud ones softer. The files don\'t change.</string>
     <string name="music_stop">Stop and close</string>
+    <string name="music_edit">Edit title, artist and cover</string>
+    <string name="music_edit_title">Title</string>
+    <string name="music_edit_artist">Artist</string>
+    <string name="music_edit_cover">Choose cover</string>
+    <string name="music_edit_no_title">Type the title of the song.</string>
+    <string name="music_edit_saving">Saving…</string>
+    <string name="music_edit_done">Song updated.</string>
+    <string name="music_edit_failed">Couldn\'t save. The song is unchanged.</string>
+    <string name="music_edit_unsupported">I can\'t change this file without losing some of its data. The song is unchanged.</string>
+    <string name="music_edit_formats">Only MP3 and M4A songs can be edited.</string>
+    <string name="music_edit_cover_failed">Couldn\'t open this image.</string>
 </resources>

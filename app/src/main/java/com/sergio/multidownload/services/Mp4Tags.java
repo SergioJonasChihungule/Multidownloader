@@ -69,15 +69,19 @@ public final class Mp4Tags {
         return null;
     }
 
+    /** keep: sem imagem nova fica a antiga, e o artista do album so
+     *  muda se era o mesmo. */
     private static byte[] buildIlst(byte[] oldIlst, byte[] image,
-                                    String title, String artist)
-            throws Exception {
+                                    String title, String artist,
+                                    boolean keep) throws Exception {
+        boolean albumArtist = !keep || text(oldIlst, "aART")
+                .equals(text(oldIlst, TagBytes.ART));
         ByteArrayOutputStream body = new ByteArrayOutputStream();
         if (oldIlst != null) {
             for (Mp4Box child : Mp4Boxes.children(oldIlst, 8, oldIlst.length)) {
                 if (TagBytes.NAM.equals(child.type) || TagBytes.ART.equals(child.type)
-                        || "aART".equals(child.type)
-                        || "covr".equals(child.type)) {
+                        || "aART".equals(child.type) && albumArtist
+                        || "covr".equals(child.type) && image != null) {
                     continue;
                 }
                 body.write(Mp4Boxes.slice(oldIlst, child));
@@ -88,10 +92,24 @@ public final class Mp4Tags {
         }
         if (!artist.isEmpty()) {
             body.write(ilstItem(TagBytes.ART, 1, artist.getBytes(TagBytes.UTF8)));
-            body.write(ilstItem("aART", 1, artist.getBytes(TagBytes.UTF8)));
+            if (albumArtist) {
+                body.write(ilstItem("aART", 1,
+                        artist.getBytes(TagBytes.UTF8)));
+            }
         }
-        body.write(ilstItem("covr", TagBytes.imageType(image), image));
+        if (image != null) {
+            body.write(ilstItem("covr", TagBytes.imageType(image),
+                    image));
+        }
         return Mp4Boxes.box("ilst", body.toByteArray());
+    }
+
+    private static String text(byte[] ilst, String type) {
+        if (ilst == null) return "";
+        Mp4Box item = Mp4Boxes.find(Mp4Boxes.children(ilst, 8,
+                ilst.length), type);
+        byte[] data = item == null ? null : dataPayload(ilst, item);
+        return data == null ? "" : new String(data, TagBytes.UTF8);
     }
 
     /**
@@ -248,24 +266,81 @@ public final class Mp4Tags {
     public static boolean writeM4a(File audio, File tmp,
                                     byte[] image, String title,
                                     String artist) throws Exception {
+        return write(audio, tmp, image, title, artist, false);
+    }
+
+    /** Muda so o titulo, o artista e, se image nao for null, a capa.
+     *  false, sem escrever, se o ficheiro tiver alguma coisa que nao
+     *  se saiba manter. */
+    static boolean edit(File audio, File tmp, byte[] image,
+                        String title, String artist) throws Exception {
+        byte[] moov = Mp4Boxes.readMoov(audio);
+        return moov != null && isClear(moov)
+                && write(audio, tmp, image, title, artist, true);
+    }
+
+    /** As caixas por onde passa a mudanca leem-se ate ao fim. */
+    private static boolean isClear(byte[] moov) {
+        if (!isWhole(moov, 8, moov.length)) return false;
+        List<Mp4Box> top = Mp4Boxes.children(moov, 8, moov.length);
+        Mp4Box udta = Mp4Boxes.find(top, "udta");
+        Mp4Box meta = null;
+        if (udta != null) {
+            int from = udta.start + udta.header;
+            int to = udta.start + udta.size;
+            if (!isWhole(moov, from, to)) return false;
+            meta = Mp4Boxes.find(Mp4Boxes.children(moov, from, to),
+                    "meta");
+        }
+        if (meta == null) meta = Mp4Boxes.find(top, "meta");
+        if (meta == null) return true;
+        int from = meta.start + meta.header + 4;
+        int to = meta.start + meta.size;
+        if (!isWhole(moov, from, to)) return false;
+        Mp4Box ilst = Mp4Boxes.find(Mp4Boxes.children(moov, from, to),
+                "ilst");
+        return ilst == null || isWhole(moov, ilst.start + ilst.header,
+                ilst.start + ilst.size);
+    }
+
+    private static boolean isWhole(byte[] data, int from, int to) {
+        int end = from;
+        for (Mp4Box box : Mp4Boxes.children(data, from, to)) {
+            end = box.start + box.size;
+        }
+        // Um udta pode acabar com quatro zeros.
+        for (int i = end; i < to; i++) {
+            if (data[i] != 0) return false;
+        }
+        return to - end <= 4;
+    }
+
+    private static boolean write(File audio, File tmp, byte[] image,
+                                 String title, String artist,
+                                 boolean keep) throws Exception {
         List<Mp4TopBox> boxes = Mp4Boxes.topBoxes(audio);
         if (boxes == null) return false;
         Mp4TopBox moovBox = null;
         long mdatOffset = -1;
+        int mdats = 0;
         for (Mp4TopBox box : boxes) {
             if ("moof".equals(box.type)) return false; // fragmentado
             if ("moov".equals(box.type)) moovBox = box;
+            if ("mdat".equals(box.type)) mdats++;
             if ("mdat".equals(box.type) && mdatOffset < 0) {
                 mdatOffset = box.offset;
             }
         }
+        // Com som antes e depois do moov, os enderecos nao mudavam
+        // todos o mesmo.
+        if (keep && mdats != 1) return false;
         if (moovBox == null || moovBox.size > 128 * 1024 * 1024) {
             return false;
         }
         byte[] moov = Mp4Boxes.readMoov(audio);
         if (moov == null) return false;
         byte[] newIlst = buildIlst(findIlst(moov), image, title,
-                artist);
+                artist, keep);
         byte[] newMoov = rebuildMoov(moov, newIlst);
         long delta = newMoov.length - moov.length;
         if (delta != 0 && mdatOffset >= 0

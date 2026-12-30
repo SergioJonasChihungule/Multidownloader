@@ -90,4 +90,14 @@
         <item>MP3 audio</item>
         <item>M4A audio</item>
     </string-array>
+    <string name="settings_search">Search</string>
+    <string name="settings_suggestions">YouTube suggestions</string>
+    <string name="settings_suggestions_detail">As you type on Home, the text is sent to YouTube, which returns the suggestions.</string>
+    <string name="settings_searches">Delete recent searches</string>
+    <string name="settings_searches_none">There are no saved searches.</string>
+    <plurals name="settings_searches_count">
+        <item quantity="one">%1$d search saved on this phone.</item>
+        <item quantity="other">%1$d searches saved on this phone.</item>
+    </plurals>
+    <string name="search_recent_remove">Remove the search %1$s</string>
 </resources>

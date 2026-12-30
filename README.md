@@ -22,8 +22,10 @@ navegador interno para usar a sessão do utilizador.
   também o som das outras apps e responde numa notificação. Usa o
   serviço do Shazam sem chave (não é uma API pública, pode deixar de responder); só recebe a
   impressão digital do som, nunca a gravação.
+  As reconhecidas ficam guardadas no telemóvel (botão do relógio).
 - O mesmo campo aceita um link; um link de vídeo copiado aparece como sugestão
-  (autocomplete) por baixo do campo.
+  (autocomplete) por baixo do campo, com as pesquisas recentes e as sugestões
+  do YouTube (desligam-se nas Definições).
 - Cola um link ou partilha um link a partir de outra app (Facebook, Instagram,
   TikTok, X, navegador, etc.) para o MultiDownloader. Ao partilhar, a app
   não abre: aparece só o diálogo Baixar vídeo / Baixar áudio e o download
@@ -128,6 +130,7 @@ navegador interno para usar a sessão do utilizador.
   sincronizada, fila reordenável, aleatório, repetir, equalizador,
   temporizador, velocidade e transição suave (as duas músicas
   sobrepõem-se durante o tempo escolhido). Favoritas,
+  edição do título, artista e capa (MP3 e M4A, `services/TagEditor`),
   listas próprias, mais tocadas e tocadas há pouco. Toque longo para
   escolher várias. Ao reabrir a app, a
   fila volta ao mesmo sítio.

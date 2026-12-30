@@ -3,6 +3,7 @@ package com.sergio.multidownload.ui.music;
 import android.app.AlertDialog;
 import android.content.ContentUris;
 import android.database.Cursor;
+import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.provider.MediaStore;
 import android.text.InputType;
@@ -19,6 +20,7 @@ import com.sergio.multidownload.R;
 import com.sergio.multidownload.download.engine.StoragePaths;
 import com.sergio.multidownload.music.MusicStore;
 import com.sergio.multidownload.music.Track;
+import com.sergio.multidownload.services.TagEditor;
 import com.sergio.multidownload.ui.DeviceFiles;
 import com.sergio.multidownload.ui.MainActivity;
 import com.sergio.multidownload.ui.status.StatusFileProvider;
@@ -44,18 +46,21 @@ public final class MusicActions {
     private static final int DETAILS = 7;
     private static final int DELETE = 8;
     private static final int SELECT = 9;
+    private static final int EDIT = 10;
 
     private final MainActivity activity;
     private final MusicPlayback playback;
     private final MusicStore store;
-    private final Runnable onDeleted;
+    private final Runnable onChanged;
+    private final EditTagsDialog editor;
 
     public MusicActions(MainActivity activity, MusicPlayback playback,
-                        MusicStore store, Runnable onDeleted) {
+                        MusicStore store, Runnable onChanged) {
         this.activity = activity;
         this.playback = playback;
         this.store = store;
-        this.onDeleted = onDeleted;
+        this.onChanged = onChanged;
+        editor = new EditTagsDialog(activity, this::onEdited);
     }
 
     /** list: lista do utilizador onde a musica esta, ou null. */
@@ -103,6 +108,7 @@ public final class MusicActions {
         menu.add(0, SHARE, 1, R.string.menu_share);
         menu.add(0, DETAILS, 1, R.string.music_details);
         if (track.isOnline()) return;
+        menu.add(0, EDIT, 1, R.string.music_edit);
         SpannableString red = new SpannableString(
                 activity.getString(R.string.music_delete));
         red.setSpan(new ForegroundColorSpan(
@@ -121,6 +127,13 @@ public final class MusicActions {
             share(Collections.singletonList(track));
         } else if (id == DETAILS) {
             showDetails(track);
+        } else if (id == EDIT) {
+            if (TagEditor.supports(track.id)) {
+                editor.open(track);
+            } else {
+                activity.toast(activity.getString(
+                        R.string.music_edit_formats));
+            }
         } else if (id == DELETE) {
             confirmDelete(Collections.singletonList(track), () -> { });
         } else {
@@ -283,6 +296,21 @@ public final class MusicActions {
                 .show();
     }
 
+    /** A imagem escolhida para a capa. */
+    void onCoverPicked(Uri image) { editor.onCoverPicked(image); }
+
+    void release() { editor.close(); }
+
+    private void onEdited(Track track) {
+        playback.replace(track);
+        // So depois de o Android reler o ficheiro.
+        MediaScannerConnection.scanFile(activity,
+                new String[]{track.id}, null, (path, uri) ->
+                        activity.runOnUiThread(() -> {
+                            if (!activity.isDestroyed()) onChanged.run();
+                        }));
+    }
+
     /** As da internet nao tem ficheiro e ficam de fora. */
     void confirmDelete(List<Track> chosen, Runnable done) {
         Map<String, Track> files = new LinkedHashMap<>();
@@ -304,7 +332,7 @@ public final class MusicActions {
                             .getQuantityString(R.plurals.music_deleted,
                                     files.size(), files.size()));
                     done.run();
-                    onDeleted.run();
+                    onChanged.run();
                 });
     }
 

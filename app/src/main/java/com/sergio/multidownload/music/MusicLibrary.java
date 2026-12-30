@@ -1,6 +1,7 @@
 package com.sergio.multidownload.music;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
@@ -85,6 +86,7 @@ public final class MusicLibrary {
                     MediaStore.Audio.Media.DURATION,
                     MediaStore.Audio.Media.DATE_ADDED};
             List<Track> found = new ArrayList<>();
+            SharedPreferences edited = AddedDates.load(context);
             try (Cursor cursor = context.getContentResolver().query(
                     MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                     columns, MediaStore.Audio.Media.IS_MUSIC + "!=0",
@@ -97,7 +99,8 @@ public final class MusicLibrary {
                             titleOf(cursor.getString(1), path),
                             FormatUtils.cleanMeta(cursor.getString(2)),
                             FormatUtils.cleanMeta(cursor.getString(3)),
-                            cursor.getLong(4), cursor.getLong(5)));
+                            cursor.getLong(4), AddedDates.of(edited,
+                                    path, cursor.getLong(5))));
                 }
             } catch (Exception noAccess) {
                 Quiet.note(noAccess);

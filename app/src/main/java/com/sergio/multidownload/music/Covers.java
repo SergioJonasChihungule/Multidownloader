@@ -21,7 +21,9 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
@@ -44,7 +46,26 @@ public final class Covers {
     private static final Handler MAIN =
             new Handler(Looper.getMainLooper());
 
+    /** Quantas vezes a capa de cada musica mudou nesta sessao. */
+    private static final Map<String, Integer> CHANGES =
+            new ConcurrentHashMap<>();
+
     private Covers() { }
+
+    /** O ficheiro mudou: a capa volta a ler-se. */
+    public static void forget(String id) {
+        CHANGES.merge(id, 1, Integer::sum);
+        NONE.remove(id);
+        for (String key : CACHE.snapshot().keySet()) {
+            if (key.endsWith(":" + id)) CACHE.remove(key);
+        }
+    }
+
+    /** Muda quando os dados desta musica foram editados. */
+    public static String stamp(String id) {
+        Integer changes = CHANGES.get(id);
+        return changes == null ? id : id + "#" + changes;
+    }
 
     /** Capa pequena numa lista, com nota musical a espera. */
     public static void into(ImageView view, Track track, int px) {

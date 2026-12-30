@@ -335,6 +335,26 @@ public final class MusicPlayback {
         with(c -> c.removeMediaItem(index));
     }
 
+    /** O ficheiro foi reescrito com outro titulo, artista ou capa. */
+    public void replace(Track track) {
+        if (controller == null) return;
+        List<MediaItem> items = items();
+        for (int i = 0; i < items.size(); i++) {
+            if (!items.get(i).mediaId.equals(track.id)) continue;
+            controller.replaceMediaItem(i,
+                    track.toItem(Track.ordOf(items.get(i))));
+        }
+        // A que esta a tocar tem de abrir o ficheiro novo: o som
+        // mudou de sitio e um salto cairia no lugar errado.
+        if (isCurrent(track) && controller.getPlaybackState()
+                != Player.STATE_IDLE) {
+            long position = controller.getCurrentPosition();
+            controller.stop();
+            controller.seekTo(position);
+            controller.prepare();
+        }
+    }
+
     /** Ficheiro eliminado: sai da fila onde estiver. */
     public void removeAll(Collection<Track> tracks) {
         if (controller == null) return;

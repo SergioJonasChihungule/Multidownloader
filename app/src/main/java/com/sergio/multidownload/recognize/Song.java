@@ -18,7 +18,7 @@ public final class Song {
     /** A correspondencia bate certo no tempo e no tom. */
     final boolean sure;
 
-    private Song(String title, String artist, String album, String cover,
+    Song(String title, String artist, String album, String cover,
                  boolean sure) {
         this.title = title;
         this.artist = artist;

@@ -2,6 +2,7 @@ package com.sergio.multidownload.ui;
 
 import com.sergio.multidownload.ui.status.StatusController;
 
+import com.sergio.multidownload.ui.music.EditTagsDialog;
 import com.sergio.multidownload.ui.music.MusicController;
 
 import com.sergio.multidownload.ui.video.VideosController;
@@ -49,6 +50,7 @@ import com.sergio.multidownload.ui.home.HomeController;
 import com.sergio.multidownload.ui.home.VideoSearchController;
 import com.sergio.multidownload.ui.identify.IdentifyController;
 import com.sergio.multidownload.ui.identify.IdentifyService;
+import com.sergio.multidownload.ui.identify.SongHistoryDialog;
 import com.sergio.multidownload.ui.nav.BottomNavController;
 import com.sergio.multidownload.video.Video;
 import com.sergio.multidownload.video.VideoLibrary;
@@ -103,6 +105,7 @@ public class MainActivity extends Activity {
                 }
             });
     private SongVideoDialog songVideo;
+    private android.app.Dialog songHistory;
 
     private final BottomNavController nav =
             new BottomNavController(this, this::onNavClicked);
@@ -466,12 +469,22 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == IdentifyController.CAPTURE_REQUEST) {
             identify.onCaptureResult(resultCode, data);
+        } else if (requestCode == EditTagsDialog.COVER_REQUEST) {
+            music.onCoverPicked(resultCode == RESULT_OK && data != null
+                    ? data.getData() : null);
         }
+    }
+
+    private void showSongHistory() {
+        if (songHistory != null) songHistory.dismiss();
+        songHistory = SongHistoryDialog.show(this, song ->
+                showSongVideo(song.title, song.artist));
     }
 
     @Override
     protected void onDestroy() {
         identify.close();
+        if (songHistory != null) songHistory.dismiss();
         if (songVideo != null) songVideo.close();
         cofre.lock();
         // O lock nao fecha o leitor dos Recentes (sair/
@@ -617,6 +630,10 @@ public class MainActivity extends Activity {
                 v -> identify.open());
         findViewById(R.id.identify_music).setOnClickListener(
                 v -> identify.open());
+        findViewById(R.id.identify_history_home).setOnClickListener(
+                v -> showSongHistory());
+        findViewById(R.id.identify_history_music).setOnClickListener(
+                v -> showSongHistory());
         // FAB só no navegador, quando há vídeo detetado.
         fab.setOnClickListener(v -> browser.downloadDetected());
         findViewById(R.id.settings_button).setOnClickListener(v ->

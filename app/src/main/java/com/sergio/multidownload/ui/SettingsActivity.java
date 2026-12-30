@@ -19,6 +19,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.sergio.multidownload.ui.home.SearchHistory;
 import com.sergio.multidownload.ui.identify.IdentifyTile;
 import com.sergio.multidownload.R;
 import com.sergio.multidownload.crash.CrashLog;
@@ -108,6 +109,21 @@ public final class SettingsActivity extends Activity {
         toggle(R.string.settings_lyrics,
                 R.string.settings_lyrics_detail,
                 settings.lyrics(), settings::setLyrics);
+
+        section(R.string.settings_search);
+        toggle(R.string.settings_suggestions,
+                R.string.settings_suggestions_detail,
+                settings.suggestions(), settings::setSuggestions);
+        int searches = SearchHistory.all(this).size();
+        row(R.string.settings_searches, searches == 0
+                        ? getString(R.string.settings_searches_none)
+                        : getResources().getQuantityString(
+                                R.plurals.settings_searches_count,
+                                searches, searches),
+                searches == 0 ? null : v -> {
+                    SearchHistory.clear(this);
+                    show();
+                });
 
         MusicSettings music = new MusicSettings(this);
         section(R.string.nav_music);

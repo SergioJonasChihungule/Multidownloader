@@ -44,7 +44,7 @@ public final class VideoSearchController {
     private final VideoLister search;
     private final VideoAdapter adapter;
     private final ClipboardLink clipboard;
-    private LinkSuggestions suggestions;
+    private HomeSuggestions suggestions;
     private AutoCompleteTextView input;
     private View closeButton;
     private ImageButton submitButton;
@@ -83,7 +83,7 @@ public final class VideoSearchController {
                         // esperar por um toque no campo.
                         if (isNew && input.length() == 0) {
                             input.requestFocus();
-                            suggestLink();
+                            suggest();
                         }
                     }
                 });
@@ -103,13 +103,19 @@ public final class VideoSearchController {
         input = activity.findViewById(R.id.video_search_input);
         // So aqui: antes do onCreate a Activity ainda nao tem
         // LayoutInflater.
-        suggestions = new LinkSuggestions(activity);
+        suggestions = new HomeSuggestions(activity);
         input.setAdapter(suggestions);
-        input.setOnClickListener(v -> suggestLink());
+        input.setOnClickListener(v -> suggest());
         input.setOnFocusChangeListener((v, focused) -> {
-            if (focused) suggestLink();
+            if (focused) suggest();
         });
         input.setOnItemClickListener((parent, view, position, id) -> {
+            HomeSuggestions.Row row = suggestions.chosen();
+            if (row != null && row.kind != HomeSuggestions.Kind.LINK) {
+                submit();
+                return;
+            }
+            suggestions.close();
             clipboard.markUsed();
             suggestions.setLink(null);
             host.onPaste(input.getText().toString());
@@ -130,6 +136,7 @@ public final class VideoSearchController {
                     int start, int before, int count) { }
             @Override public void afterTextChanged(Editable s) {
                 refreshButtons();
+                suggestions.open(s);
             }
         });
         input.setOnEditorActionListener((v, actionId, event) -> {
@@ -157,10 +164,10 @@ public final class VideoSearchController {
                 ? View.VISIBLE : View.GONE);
     }
 
-    /** Com o campo vazio; ao escrever, o autocomplete trata. */
-    private void suggestLink() {
-        if (input.length() == 0 && input.isAttachedToWindow()
-                && host.isHomeVisible() && suggestions.showLink()) {
+    /** Ao tocar no campo; ao escrever, o autocomplete trata. */
+    private void suggest() {
+        if (input.isAttachedToWindow() && host.isHomeVisible()
+                && suggestions.open(input.getText())) {
             input.showDropDown();
         }
     }
@@ -168,6 +175,7 @@ public final class VideoSearchController {
     public void checkClipboard() { clipboard.check(); }
 
     private void submit() {
+        suggestions.close();
         input.dismissDropDown();
         String query = input.getText().toString().trim();
         if (query.isEmpty()) {
@@ -180,6 +188,7 @@ public final class VideoSearchController {
             host.onLink();
             return;
         }
+        suggestions.addRecent(query);
         status.setVisibility(View.GONE);
         homeContent.setVisibility(View.GONE);
         resultsPanel.setVisibility(View.VISIBLE);
@@ -205,6 +214,7 @@ public final class VideoSearchController {
     public void close() {
         if (input == null) return;
         input.setText("");
+        suggestions.close();
         closeResults();
     }
 
@@ -222,6 +232,7 @@ public final class VideoSearchController {
 
     public void destroy() {
         clipboard.destroy();
+        if (suggestions != null) suggestions.destroy();
         search.cancel();
         handler.removeCallbacks(downloadTick);
     }

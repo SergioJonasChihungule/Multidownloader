@@ -90,4 +90,14 @@
         <item>Áudio MP3</item>
         <item>Áudio M4A</item>
     </string-array>
+    <string name="settings_search">Pesquisa</string>
+    <string name="settings_suggestions">Sugestões do YouTube</string>
+    <string name="settings_suggestions_detail">Enquanto escreves no Início, o texto segue para o YouTube, que devolve as sugestões.</string>
+    <string name="settings_searches">Apagar pesquisas recentes</string>
+    <string name="settings_searches_none">Não há pesquisas guardadas.</string>
+    <plurals name="settings_searches_count">
+        <item quantity="one">%1$d pesquisa guardada neste telemóvel.</item>
+        <item quantity="other">%1$d pesquisas guardadas neste telemóvel.</item>
+    </plurals>
+    <string name="search_recent_remove">Retirar a pesquisa %1$s</string>
 </resources>

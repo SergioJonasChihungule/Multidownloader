@@ -255,7 +255,7 @@ final class NowPlayingController {
             close();
             return;
         }
-        if (!track.id.equals(shownId)) showTrack(track);
+        if (!Covers.stamp(track.id).equals(shownId)) showTrack(track);
         String name = playback.artist();
         artist.setText(name.isEmpty() ? activity.getString(
                 R.string.music_unknown_artist) : name);
@@ -292,10 +292,11 @@ final class NowPlayingController {
     }
 
     private void showTrack(Track track) {
-        shownId = track.id;
+        String id = Covers.stamp(track.id);
+        shownId = id;
         title.setText(track.title);
         Covers.get(track, 900, bitmap -> {
-            if (!track.id.equals(shownId)) return;
+            if (!id.equals(shownId)) return;
             cover.setBitmap(bitmap);
             int base = activity.getColor(R.color.bg);
             int accent = bitmap == null ? base : Covers.accent(bitmap);
@@ -367,8 +368,9 @@ final class NowPlayingController {
 
     private void loadLyrics() {
         Track track = playback.current();
-        if (track == null || track.id.equals(lyricsId)) return;
-        lyricsId = track.id;
+        String id = track == null ? "" : Covers.stamp(track.id);
+        if (track == null || id.equals(lyricsId)) return;
+        lyricsId = id;
         lyrics.showMessage(R.string.music_lyrics_loading);
         Track named = track.artist.isEmpty()
                 ? new Track(track.id, track.title, playback.artist(),
@@ -376,7 +378,7 @@ final class NowPlayingController {
                 : track;
         LyricsLoader.load(activity, named, playback.duration(),
                 found -> {
-                    if (!track.id.equals(lyricsId)) return;
+                    if (!id.equals(lyricsId)) return;
                     if (found == null) {
                         lyrics.showMessage(R.string.music_lyrics_none);
                     } else {

@@ -39,4 +39,9 @@
     <string name="identify_device">Escutar neste telemóvel</string>
     <string name="identify_device_ask">O Android vai pedir para partilhar o ecrã. A app só usa o som.</string>
     <string name="identify_device_detail">Põe a música a tocar, mesmo noutra app. Se saíres deste ecrã, o resultado chega numa notificação.</string>
+    <string name="identify_history">Músicas identificadas</string>
+    <string name="identify_history_empty">Ainda não identificaste nenhuma música. As que reconheceres ficam guardadas aqui.</string>
+    <string name="identify_history_clear">Limpar</string>
+    <string name="identify_history_clear_title">Apagar todas as músicas identificadas?</string>
+    <string name="identify_history_remove">Retirar %1$s</string>
 </resources>

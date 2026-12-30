@@ -9,6 +9,17 @@
 - **Letras e legendas na língua original**: ao baixar, a app guarda sempre
   primeiro a letra na língua da música e as legendas na língua do vídeo. Uma
   tradução só entra quando não há original.
+- **Músicas identificadas**: cada música reconhecida fica guardada com a capa,
+  o artista e a data, também as do mosaico. Abrem-se no botão do relógio, ao
+  lado de «Identificar música»; tocar numa abre «Ouvir e baixar». Ficam as
+  200 mais recentes e podem apagar-se uma a uma ou todas.
+- **Pesquisas recentes e sugestões no Início**: tocar no campo mostra as
+  últimas pesquisas, cada uma com um botão para a retirar, e ao escrever
+  aparecem também as sugestões do YouTube. Em Definições desligam-se as
+  sugestões (o texto escrito segue para o YouTube) e apagam-se as pesquisas.
+- **Editar título, artista e capa** das músicas MP3 e M4A do telemóvel, no
+  menu ⋮. A mudança fica no próprio ficheiro e vê-se também nas outras apps.
+  O som não é alterado e, se algo falhar, a música fica como estava.
 - **Erros guardados quando a app fecha sozinha.** Cada erro fica num ficheiro
   em `MultiDownloader/log/error`, com a data e a hora, o ecrã aberto, a versão,
   o telemóvel, a memória, a rede e o erro técnico completo. Vale também para

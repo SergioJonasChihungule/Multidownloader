@@ -34,6 +34,7 @@ public final class MusicController {
     private MusicStore store;
     private MusicPlayback playback;
     private LibraryController library;
+    private MusicActions actions;
     private MusicTabs tabs;
     private MiniPlayer mini;
     private NowPlayingController nowPlaying;
@@ -166,8 +167,11 @@ public final class MusicController {
                         }
                     }
                 });
-        MusicActions actions = new MusicActions(activity, playback,
-                store, () -> library.refresh());
+        actions = new MusicActions(activity, playback, store, () -> {
+            library.refresh();
+            // So a capa mudou: a lista e a mesma.
+            library.onPlaybackChanged();
+        });
         library = new LibraryController(activity, playback, store,
                 settings, actions, this::openPlayer);
         library.bind();
@@ -347,8 +351,14 @@ public final class MusicController {
         if (!playback.isPlaying()) playback.toggle();
     }
 
+    /** Imagem escolhida para a capa; null se desistiram. */
+    public void onCoverPicked(android.net.Uri image) {
+        if (image != null) actions.onCoverPicked(image);
+    }
+
     /** A Activity acabou; a musica continua no servico. */
     public void release() {
+        actions.release();
         library.release();
         store.removeListener(favouriteChanged);
         playback.release();

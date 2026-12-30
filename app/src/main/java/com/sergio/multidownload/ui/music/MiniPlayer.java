@@ -62,8 +62,9 @@ final class MiniPlayer {
 
     void update(Track track) {
         if (track == null) return;
-        if (!track.id.equals(shownId)) {
-            shownId = track.id;
+        String id = Covers.stamp(track.id);
+        if (!id.equals(shownId)) {
+            shownId = id;
             Covers.into(cover, track, height());
             title.setText(track.title);
         }

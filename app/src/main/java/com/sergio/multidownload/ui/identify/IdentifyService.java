@@ -2,6 +2,7 @@ package com.sergio.multidownload.ui.identify;
 
 import com.sergio.multidownload.R;
 import com.sergio.multidownload.recognize.Song;
+import com.sergio.multidownload.recognize.SongHistory;
 import com.sergio.multidownload.recognize.SongListener;
 import com.sergio.multidownload.ui.MainActivity;
 import com.sergio.multidownload.ui.clip.SongVideoDialog;
@@ -155,6 +156,7 @@ public final class IdentifyService extends Service {
             }
 
             @Override public void onFound(Song song) {
+                SongHistory.add(IdentifyService.this, song);
                 Viewer dialog = takeViewer();
                 if (dialog == null) {
                     showSong(song);

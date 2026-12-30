@@ -49,6 +49,12 @@ public final class AppSettings {
     public boolean lyrics() { return prefs.getBoolean("lyrics", true); }
     public void setLyrics(boolean on) { put("lyrics", on); }
 
+    /** Sugestoes do YouTube enquanto se escreve uma pesquisa. */
+    public boolean suggestions() {
+        return prefs.getBoolean("suggestions", true);
+    }
+    public void setSuggestions(boolean on) { put("suggestions", on); }
+
     /** «So por Wi-Fi» ligado e o telemovel nos dados moveis. */
     public boolean blocks(NetworkCapabilities network) {
         return wifiOnly() && network != null && network.hasTransport(

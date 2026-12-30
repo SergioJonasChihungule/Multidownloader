@@ -114,7 +114,10 @@ public final class Track {
                 .setAlbumTitle(album.isEmpty() ? null : album)
                 .setDurationMs(durationMs > 0 ? durationMs : null)
                 .setArtworkUri(new Uri.Builder().scheme(COVER_SCHEME)
-                        .authority("c").appendPath(id).build())
+                        .authority("c").appendPath(id)
+                        // Outro endereco quando a capa muda: quem a
+                        // guardou volta a pedi-la.
+                        .fragment(Covers.stamp(id)).build())
                 .setIsPlayable(true)
                 .setIsBrowsable(false)
                 .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)

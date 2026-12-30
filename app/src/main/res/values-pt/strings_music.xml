@@ -130,4 +130,15 @@
     <string name="music_same_volume">Volume igual entre músicas</string>
     <string name="music_same_volume_detail">As músicas baixas sobem e as altas descem. Os ficheiros não mudam.</string>
     <string name="music_stop">Parar e fechar</string>
+    <string name="music_edit">Editar título, artista e capa</string>
+    <string name="music_edit_title">Título</string>
+    <string name="music_edit_artist">Artista</string>
+    <string name="music_edit_cover">Escolher capa</string>
+    <string name="music_edit_no_title">Escreve o título da música.</string>
+    <string name="music_edit_saving">A guardar…</string>
+    <string name="music_edit_done">Música atualizada.</string>
+    <string name="music_edit_failed">Não consegui guardar. A música ficou como estava.</string>
+    <string name="music_edit_unsupported">Não consigo mudar este ficheiro sem perder dados dele. A música ficou como estava.</string>
+    <string name="music_edit_formats">Só dá para editar músicas MP3 e M4A.</string>
+    <string name="music_edit_cover_failed">Não consegui abrir esta imagem.</string>
 </resources>

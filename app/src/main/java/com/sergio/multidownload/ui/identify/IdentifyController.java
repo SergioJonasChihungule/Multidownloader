@@ -2,6 +2,7 @@ package com.sergio.multidownload.ui.identify;
 
 import com.sergio.multidownload.R;
 import com.sergio.multidownload.recognize.Song;
+import com.sergio.multidownload.recognize.SongHistory;
 import com.sergio.multidownload.recognize.SongListener;
 import com.sergio.multidownload.ui.ThumbLoader;
 import com.sergio.multidownload.ui.clip.SongVideoDialog;
@@ -180,6 +181,7 @@ public final class IdentifyController {
             }
             @Override public void onFound(Song song) {
                 listener = null;
+                SongHistory.add(activity, song);
                 showSong(song);
             }
             @Override public void onFailed(SongListener.Failure failure) {
