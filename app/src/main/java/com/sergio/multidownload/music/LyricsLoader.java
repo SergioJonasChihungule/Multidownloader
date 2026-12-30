@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 /** Letra: o .lrc ao lado do audio, a que ja foi encontrada
@@ -25,13 +26,19 @@ public final class LyricsLoader {
     private static final Handler MAIN =
             new Handler(Looper.getMainLooper());
 
+    private static final AtomicInteger LATEST = new AtomicInteger();
+
     private LyricsLoader() { }
 
-    /** done corre na thread principal, com null se nao houver. */
+    /** done corre na thread principal, com null se nao houver. So
+     *  conta o ultimo pedido: ao saltar musicas, os que ainda
+     *  esperavam sao abandonados sem chamar done. */
     public static void load(Context context, Track track,
                             long durationMs, Consumer<Lyrics> done) {
         File dir = new File(context.getFilesDir(), "lyrics");
+        int turn = LATEST.incrementAndGet();
         POOL.execute(() -> {
+            if (turn != LATEST.get()) return;
             Lyrics lyrics = find(dir, track, durationMs);
             MAIN.post(() -> done.accept(lyrics));
         });

@@ -74,6 +74,7 @@ final class NowPlayingController {
     private boolean fromOutside;
     private String shownId = "";
     private String lyricsId = "";
+    private boolean lyricsMissing;
     private boolean seeking;
 
     NowPlayingController(MainActivity activity, MusicPlayback playback,
@@ -241,7 +242,12 @@ final class NowPlayingController {
         queueBox.setVisibility(mode == QUEUE ? View.VISIBLE : View.GONE);
         tint(showLyrics, mode == LYRICS);
         tint(showQueue, mode == QUEUE);
-        if (mode == LYRICS) loadLyrics();
+        if (mode == LYRICS) {
+            // Sem rede ha pouco? Abrir a letra volta a tentar.
+            if (lyricsMissing) lyricsId = "";
+            loadLyrics();
+            lyrics.setPosition(playback.position());
+        }
         if (mode == QUEUE) {
             updateQueue();
             queueList.setSelection(Math.max(0, playback.index() - 1));
@@ -295,6 +301,12 @@ final class NowPlayingController {
         String id = Covers.stamp(track.id);
         shownId = id;
         title.setText(track.title);
+        if (!id.equals(lyricsId)) {
+            // A resposta da musica anterior ja nao conta.
+            lyricsId = "";
+            lyricsMissing = false;
+            cover.setLabel(null);
+        }
         Covers.get(track, 900, bitmap -> {
             if (!id.equals(shownId)) return;
             cover.setBitmap(bitmap);
@@ -347,7 +359,13 @@ final class NowPlayingController {
         seek.setSecondaryProgress(total <= 0 ? 0
                 : (int) (playback.buffered() * 1000 / total));
         write(duration, time(total));
-        if (mode == LYRICS) lyrics.setPosition(now);
+        if (mode == LYRICS) {
+            lyrics.setPosition(now);
+        } else if (total > 0 && !playback.isLoading()) {
+            // Para a etiqueta da capa. So com a duracao e o artista
+            // ja lidos: sem eles podia vir a letra de outra musica.
+            loadLyrics();
+        }
         float rate = playback.speed();
         write(speed, rate == 1f
                 ? activity.getString(R.string.music_speed)
@@ -371,6 +389,7 @@ final class NowPlayingController {
         String id = track == null ? "" : Covers.stamp(track.id);
         if (track == null || id.equals(lyricsId)) return;
         lyricsId = id;
+        lyricsMissing = false;
         lyrics.showMessage(R.string.music_lyrics_loading);
         Track named = track.artist.isEmpty()
                 ? new Track(track.id, track.title, playback.artist(),
@@ -379,6 +398,11 @@ final class NowPlayingController {
         LyricsLoader.load(activity, named, playback.duration(),
                 found -> {
                     if (!id.equals(lyricsId)) return;
+                    lyricsMissing = found == null;
+                    cover.setLabel(found != null && found.synced
+                            ? activity.getString(
+                                    R.string.music_lyrics_synced)
+                            : null);
                     if (found == null) {
                         lyrics.showMessage(R.string.music_lyrics_none);
                     } else {

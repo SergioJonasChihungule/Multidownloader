@@ -25,6 +25,8 @@ public final class LyricsView extends ScrollView {
     private Lyrics lyrics;
     private LongConsumer onSeek;
     private int current = -1;
+    /** A linha atual so pode ir ao meio depois de medida. */
+    private boolean centreLater;
     private long touchedAt = -HANDS_OFF_MS;
 
     public LyricsView(Context context, AttributeSet attrs) {
@@ -45,7 +47,18 @@ public final class LyricsView extends ScrollView {
         super.onSizeChanged(w, h, oldW, oldH);
         // Primeira e ultima linhas tambem chegam ao meio.
         int edge = lyrics != null && lyrics.synced ? h * 2 / 5 : dp(12);
-        post(() -> column.setPadding(dp(24), edge, dp(24), edge));
+        post(() -> {
+            centreLater = true;
+            column.setPadding(dp(24), edge, dp(24), edge);
+        });
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        super.onLayout(changed, l, t, r, b);
+        if (!centreLater) return;
+        centreLater = false;
+        if (lyrics != null && lyrics.synced) scrollTo(0, middle());
     }
 
     public void showMessage(int text) {
@@ -100,10 +113,19 @@ public final class LyricsView extends ScrollView {
         current = index;
         // Quem esta a ler mais a frente nao e puxado de volta.
         if (SystemClock.uptimeMillis() - touchedAt < HANDS_OFF_MS) return;
-        TextView view = index < 0 ? null
-                : (TextView) column.getChildAt(index);
-        smoothScrollTo(0, view == null ? 0
-                : view.getTop() - (getHeight() - view.getHeight()) / 2);
+        // Letra carregada com a capa a vista: ainda sem medidas.
+        if (isLayoutRequested()) {
+            centreLater = true;
+        } else {
+            smoothScrollTo(0, middle());
+        }
+    }
+
+    private int middle() {
+        TextView view = current < 0 ? null
+                : (TextView) column.getChildAt(current);
+        return view == null ? 0
+                : view.getTop() - (getHeight() - view.getHeight()) / 2;
     }
 
     private void paint(int index, boolean on) {

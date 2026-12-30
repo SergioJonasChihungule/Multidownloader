@@ -87,6 +87,7 @@
     <string name="music_lyrics">Lyrics</string>
     <string name="music_lyrics_loading">Looking for the lyrics…</string>
     <string name="music_lyrics_none">I couldn\'t find the lyrics for this song.</string>
+    <string name="music_lyrics_synced">Synced lyrics</string>
     <string name="music_queue">Queue</string>
     <string name="music_queue_save">Save as playlist</string>
     <string name="music_queue_remove">Remove from the queue</string>

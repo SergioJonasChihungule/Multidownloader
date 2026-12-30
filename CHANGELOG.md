@@ -2,6 +2,10 @@
 
 ## 1.0.61
 
+- **«Letra sincronizada» na capa**: no ecrã «A tocar», as músicas com letra
+  sincronizada mostram essa etiqueta no canto inferior esquerdo da capa. A
+  letra passa a ser procurada ao abrir o ecrã, e já está pronta ao tocar na
+  capa. Sem letra, ou com letra sem tempos, não aparece nada.
 - **Transição suave ligada de origem, com 10 segundos.** Quem já tinha
   escolhido outro valor, ou a desligou, fica com o que escolheu. Muda-se no
   menu do reprodutor.

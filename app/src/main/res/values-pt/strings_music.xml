@@ -87,6 +87,7 @@
     <string name="music_lyrics">Letra</string>
     <string name="music_lyrics_loading">A procurar a letra…</string>
     <string name="music_lyrics_none">Não encontrei a letra desta música.</string>
+    <string name="music_lyrics_synced">Letra sincronizada</string>
     <string name="music_queue">Fila</string>
     <string name="music_queue_save">Guardar como lista</string>
     <string name="music_queue_remove">Retirar da fila</string>

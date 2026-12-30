@@ -4,18 +4,23 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
+import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 
 import com.sergio.multidownload.R;
+
+import java.util.Objects;
 
 /** Capa grande, inteira e de cantos redondos. Arrastar para os
  *  lados muda de musica, para baixo fecha e tocar mostra a letra. */
@@ -34,7 +39,10 @@ public final class CoverView extends View {
     private final Drawable note;
     private final float density;
     private final int slop;
+    private final Paint labelText = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint labelBack = new Paint(Paint.ANTI_ALIAS_FLAG);
     private Bitmap bitmap;
+    private String label;
     private Listener listener;
     private VelocityTracker velocity;
     private float downX;
@@ -50,6 +58,12 @@ public final class CoverView extends View {
         empty.setColor(context.getColor(R.color.surface_dark));
         note = context.getDrawable(R.drawable.music_note_hint)
                 .mutate();
+        labelText.setColor(Color.WHITE);
+        labelText.setTypeface(Typeface.DEFAULT_BOLD);
+        labelText.setTextSize(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP, 12,
+                getResources().getDisplayMetrics()));
+        labelBack.setColor(0xCC000000); // como em bg_video_badge
         setClickable(true);
     }
 
@@ -60,6 +74,14 @@ public final class CoverView extends View {
         paint.setShader(bitmap == null ? null : new BitmapShader(bitmap,
                 Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
         place();
+        invalidate();
+    }
+
+    /** Etiqueta no canto inferior esquerdo; null para nenhuma. */
+    public void setLabel(String label) {
+        if (Objects.equals(this.label, label)) return;
+        this.label = label;
+        setStateDescription(label);
         invalidate();
     }
 
@@ -101,6 +123,21 @@ public final class CoverView extends View {
             note.setBounds(x - half, y - half, x + half, y + half);
             note.draw(canvas);
         }
+        if (label != null) drawLabel(canvas);
+    }
+
+    private void drawLabel(Canvas canvas) {
+        float gap = 12 * density;
+        float padX = 8 * density;
+        float padY = 4 * density;
+        float corner = 6 * density;
+        float left = box.left + gap;
+        float bottom = box.bottom - gap;
+        float baseline = bottom - padY - labelText.descent();
+        canvas.drawRoundRect(left, baseline + labelText.ascent() - padY,
+                left + labelText.measureText(label) + padX * 2, bottom,
+                corner, corner, labelBack);
+        canvas.drawText(label, left + padX, baseline, labelText);
     }
 
     @Override
