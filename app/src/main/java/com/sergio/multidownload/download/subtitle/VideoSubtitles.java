@@ -160,9 +160,8 @@ public final class VideoSubtitles {
         YoutubeDLRequest request = request(info);
         request.addOption("--write-subs");
         request.addOption("--write-auto-subs");
-        // O nome da faixa e lido como expressao regular.
-        request.addOption("--sub-langs", track.replaceAll(
-                "([^A-Za-z0-9_-])", "\\\\$1"));
+        request.addOption("--sub-langs",
+                SubtitlePicker.pattern(track));
         request.addOption("--sub-format", "vtt/srt/best");
         request.addOption("--convert-subs", "srt");
         YoutubeDL.getInstance().execute(request, processId(), null);

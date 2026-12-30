@@ -57,7 +57,7 @@
     <string name="settings_wifi_only">Download over Wi-Fi only</string>
     <string name="settings_wifi_only_detail">On mobile data, downloads wait for Wi-Fi.</string>
     <string name="settings_subtitles">Subtitles in videos</string>
-    <string name="settings_subtitles_detail">In English if available, otherwise in the original language.</string>
+    <string name="settings_subtitles_detail">In the original language or, if missing, in English.</string>
     <string name="settings_lyrics">Song lyrics</string>
     <string name="settings_lyrics_detail">Saves the lyrics (.lrc) next to each song.</string>
     <string name="settings_permissions">Permissions</string>

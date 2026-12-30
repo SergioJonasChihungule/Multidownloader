@@ -57,7 +57,7 @@
     <string name="settings_wifi_only">Descarregar só por Wi-Fi</string>
     <string name="settings_wifi_only_detail">Com dados móveis, os downloads esperam pelo Wi-Fi.</string>
     <string name="settings_subtitles">Legendas nos vídeos</string>
-    <string name="settings_subtitles_detail">Em português se houver, senão na língua original.</string>
+    <string name="settings_subtitles_detail">Na língua original ou, se não houver, em português.</string>
     <string name="settings_lyrics">Letras das músicas</string>
     <string name="settings_lyrics_detail">Guarda a letra (.lrc) ao lado de cada música.</string>
     <string name="settings_permissions">Permissões</string>

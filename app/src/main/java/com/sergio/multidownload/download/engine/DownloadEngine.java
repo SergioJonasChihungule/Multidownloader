@@ -1406,6 +1406,9 @@ public final class DownloadEngine {
         if (!job.isClip()
                 && !YtDlpService.cancelledTokens.contains(job.token)
                 && (s.lyrics().hasSubtitleFiles(dir, "lyrics-temp")
+                || s.lyrics().hasSubtitleFiles(dir,
+                        com.sergio.multidownload.lyrics.LyricsManager
+                                .OTHER)
                 || new File(dir, "lyrics-lrclib.lrc").exists())) {
             lyricsFolder = s.lyrics().saveLyrics(dir, sourceName,
                     savedName);

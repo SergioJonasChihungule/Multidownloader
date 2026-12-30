@@ -10,10 +10,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/** Que legendas do site acompanham o video: na lingua da app se
- *  as houver, senao as da lingua original. Nunca as que o YouTube
- *  traduz na hora: recusa-as quase sempre com HTTP 429. */
-final class SubtitlePicker {
+/** Que legendas do site acompanham o video: sempre as da lingua
+ *  original; so na falta delas (ou se o site nao disser qual e) as
+ *  da lingua da app. Nunca as que o YouTube traduz na hora:
+ *  recusa-as quase sempre com HTTP 429. */
+public final class SubtitlePicker {
     private SubtitlePicker() { }
 
     /** Uma pagina com o video la dentro vem como lista de um so. */
@@ -36,32 +37,66 @@ final class SubtitlePicker {
         List<String> auto = keys(
                 info.optJSONObject("automatic_captions"));
         Set<String> found = new LinkedHashSet<>();
-        for (String exact : wanted.equals("en")
-                ? new String[]{"en", "en-gb", "en-us"}
-                : new String[]{"pt", "pt-pt", "pt-br"}) {
-            for (String key : manual) {
-                if (key.replace('_', '-').equalsIgnoreCase(exact)) {
-                    found.add(key);
-                }
-            }
-        }
-        addLanguage(found, manual, wanted);
-        addLanguage(found, auto, wanted);
-        String original = info.isNull("language") ? ""
-                : info.optString("language", "");
-        for (String key : auto) {
-            if (original.isEmpty() && key.endsWith("-orig")) {
-                original = key;
-            }
-        }
+        String original = originalOf(info, auto);
         if (!original.isEmpty()) {
+            addExact(found, manual, original);
             addLanguage(found, manual, original);
             addLanguage(found, auto, original);
         }
+        for (String exact : wanted.equals("en")
+                ? new String[]{"en", "en-gb", "en-us"}
+                : new String[]{"pt", "pt-pt", "pt-br"}) {
+            addExact(found, manual, exact);
+        }
+        addLanguage(found, manual, wanted);
+        addLanguage(found, auto, wanted);
         addLanguage(found, manual, "en");
         found.addAll(manual);
         found.addAll(auto);
         return new ArrayList<>(found);
+    }
+
+    /** Legendas feitas a mao na lingua original, para a letra das
+     *  musicas; null se nao houver ou se o site nao disser que
+     *  lingua e. */
+    public static String originalManual(JSONObject page) {
+        JSONObject info = videoOf(page);
+        String original = originalOf(info,
+                keys(info.optJSONObject("automatic_captions")));
+        if (original.isEmpty()) return null;
+        List<String> manual = keys(info.optJSONObject("subtitles"));
+        Set<String> found = new LinkedHashSet<>();
+        addExact(found, manual, original);
+        addLanguage(found, manual, original);
+        return found.isEmpty() ? null : found.iterator().next();
+    }
+
+    /** O nome da faixa para o yt-dlp, que o le como expressao
+     *  regular. */
+    public static String pattern(String track) {
+        return track.replaceAll("([^A-Za-z0-9_-])", "\\\\$1");
+    }
+
+    private static String originalOf(JSONObject info,
+            List<String> auto) {
+        if (!info.isNull("language")
+                && !info.optString("language").isEmpty()) {
+            return info.optString("language");
+        }
+        for (String key : auto) {
+            if (key.endsWith("-orig")) return key;
+        }
+        return "";
+    }
+
+    private static void addExact(Set<String> found,
+            List<String> keys, String name) {
+        for (String key : keys) {
+            if (key.replace('_', '-').equalsIgnoreCase(
+                    name.replace('_', '-'))) {
+                found.add(key);
+            }
+        }
     }
 
     /** Lingua em duas letras quando se conhece («por-PT» -> «pt»). */

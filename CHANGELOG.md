@@ -2,6 +2,9 @@
 
 ## 1.0.61
 
+- **Letras e legendas na língua original**: ao baixar, a app guarda sempre
+  primeiro a letra na língua da música e as legendas na língua do vídeo. Uma
+  tradução só entra quando não há original.
 - **Erros guardados quando a app fecha sozinha.** Cada erro fica num ficheiro
   em `MultiDownloader/log/error`, com a data e a hora, o ecrã aberto, a versão,
   o telemóvel, a memória, a rede e o erro técnico completo. Vale também para

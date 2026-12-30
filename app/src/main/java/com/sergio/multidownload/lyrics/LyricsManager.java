@@ -1,6 +1,7 @@
 package com.sergio.multidownload.lyrics;
 
 import com.sergio.multidownload.data.AppSettings;
+import com.sergio.multidownload.download.subtitle.SubtitlePicker;
 import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.download.engine.StoragePaths;
 
@@ -14,6 +15,9 @@ import java.io.File;
 
 /** Letra .lrc: legendas originais do YouTube e LRCLIB como segunda fonte. */
 public final class LyricsManager {
+    /** Nome das legendas que podem nao ser as originais. */
+    public static final String OTHER = "lyrics-other";
+
     private final Context context;
 
     public LyricsManager(Context context) {
@@ -62,13 +66,18 @@ public final class LyricsManager {
                                     String processSuffix, File infoFile) {
         String base = sourceName.replaceAll("\\.[^.]+$", "");
         // Letra original primeiro: automática na língua da música,
-        // depois legendas manuais (também originais).
+        // depois as legendas manuais nessa língua. As restantes ficam
+        // à parte (OTHER): podem ser traduções e só servem se nem o
+        // LRCLIB tiver a letra.
+        String manual = originalManual(infoFile);
         String[][] attempts = {
-                {"--write-auto-subs", ".*-orig"},
-                {"--write-subs", "all,-live_chat"},
+                {"--write-auto-subs", ".*-orig", base},
+                {"--write-subs", manual, base},
+                {"--write-subs", "all,-live_chat", OTHER},
         };
         for (String[] attempt : attempts) {
             if (hasSubtitleFiles(dir, base)) return true;
+            if (attempt[1] == null) continue;
             try {
                 YoutubeDLRequest request = infoFile != null
                         ? new YoutubeDLRequest(
@@ -105,7 +114,7 @@ public final class LyricsManager {
                 // "%" no título seria lido como campo do modelo de
                 // saída e o ficheiro nascia com outro nome.
                 request.addOption("-o", new File(dir,
-                        base.replace("%", "%%")
+                        attempt[2].replace("%", "%%")
                                 + ".%(ext)s").getAbsolutePath());
                 YoutubeDL.getInstance().execute(request, "vd-lrc-" + processSuffix, null);
             } catch (Exception ignored) {
@@ -114,7 +123,24 @@ public final class LyricsManager {
                 Quiet.note(ignored);
             }
         }
-        return hasSubtitleFiles(dir, base);
+        return hasSubtitleFiles(dir, base)
+                || hasSubtitleFiles(dir, OTHER);
+    }
+
+    private static String originalManual(File infoFile) {
+        if (infoFile == null) return null;
+        try {
+            String track = SubtitlePicker.originalManual(
+                    new org.json.JSONObject(new String(
+                            java.nio.file.Files.readAllBytes(
+                                    infoFile.toPath()),
+                            java.nio.charset.StandardCharsets.UTF_8)));
+            return track == null ? null
+                    : SubtitlePicker.pattern(track);
+        } catch (Exception unreadable) {
+            Quiet.note(unreadable);
+            return null;
+        }
     }
 
     public boolean hasSubtitleFiles(File dir, String base) {
@@ -145,6 +171,7 @@ public final class LyricsManager {
         for (File f : files) {
             String name = f.getName().toLowerCase(java.util.Locale.ROOT);
             if (name.startsWith("lyrics-temp.")
+                    || name.startsWith(OTHER + ".")
                     || name.startsWith("lyrics-lrclib.")) {
                 f.delete();
             }
@@ -166,6 +193,7 @@ public final class LyricsManager {
                 String lower = name.toLowerCase(java.util.Locale.ROOT);
                 if ((name.startsWith(sourceBase + ".")
                         || name.startsWith("lyrics-temp.")
+                        || name.startsWith(OTHER + ".")
                         || name.equals("lyrics-lrclib.lrc"))
                         && (lower.endsWith(".lrc")
                         || lower.endsWith(".vtt")
@@ -175,11 +203,11 @@ public final class LyricsManager {
             }
         }
         if (matches.isEmpty()) return null;
-        // Preferencia: letra ORIGINAL primeiro (automatica "-orig", na
-        // lingua da musica, como o Sergio pediu); manuais pt/en so se
-        // nao houver original. Traduzidas ficam para ultimo.
+        // Preferencia: letra ORIGINAL primeiro (automatica "-orig" ou
+        // manual na lingua da musica, como o Sergio pediu), depois o
+        // LRCLIB. As outras, talvez traduzidas, ficam para ultimo.
         File chosen = null;
-        String[] preference = {"-orig.", "lyrics-lrclib", ".pt.",
+        String[] preference = {"lyrics-temp.", "lyrics-lrclib", ".pt.",
                 ".pt-br.", ".pt-pt.", ".en.", ".en-us.", ".en-gb."};
         for (String lang : preference) {
             for (File f : matches) {

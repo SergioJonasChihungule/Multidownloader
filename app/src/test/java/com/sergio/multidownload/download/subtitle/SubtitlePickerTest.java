@@ -1,6 +1,7 @@
 package com.sergio.multidownload.download.subtitle;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.json.JSONObject;
@@ -16,14 +17,35 @@ public class SubtitlePickerTest {
         return SubtitlePicker.rank(new JSONObject(json)).get(0);
     }
 
-    @Test public void prefersPortuguese() throws Exception {
-        assertEquals("pt-BR", first("{'language':'en','subtitles':{"
+    @Test public void originalLanguageAlwaysFirst() throws Exception {
+        assertEquals("en", first("{'language':'en','subtitles':{"
                 + "'en':" + TRACK + ",'pt-BR':" + TRACK + "}}"));
-        assertEquals("por-PT", first("{'subtitles':{'eng-US':" + TRACK
-                + ",'por-PT':" + TRACK + "}}"));
+        assertEquals("en-orig", first("{'language':'en','subtitles':{"
+                + "'pt':" + TRACK + "},'automatic_captions':{"
+                + "'en-orig':" + TRACK + "}}"));
         assertEquals("pt-orig", first("{'subtitles':{'en':" + TRACK
                 + "},'automatic_captions':{'pt-orig':" + TRACK
                 + "}}"));
+    }
+
+    @Test public void appLanguageWithoutTheOriginal()
+            throws Exception {
+        assertEquals("pt-BR", first("{'language':'ja','subtitles':{"
+                + "'en':" + TRACK + ",'pt-BR':" + TRACK + "}}"));
+        assertEquals("por-PT", first("{'subtitles':{'eng-US':" + TRACK
+                + ",'por-PT':" + TRACK + "}}"));
+    }
+
+    @Test public void lyricsOnlyInTheOriginal() throws Exception {
+        assertEquals("en-GB", SubtitlePicker.originalManual(
+                new JSONObject("{'language':'en','subtitles':{'pt':"
+                        + TRACK + ",'en-GB':" + TRACK + "}}")));
+        assertNull(SubtitlePicker.originalManual(new JSONObject(
+                "{'language':'en','subtitles':{'pt':" + TRACK
+                        + "}}")));
+        assertNull(SubtitlePicker.originalManual(new JSONObject(
+                "{'subtitles':{'pt':" + TRACK + "}}")));
+        assertEquals("en-a\\.b", SubtitlePicker.pattern("en-a.b"));
     }
 
     @Test public void ignoresTranslatedAndChat() throws Exception {
