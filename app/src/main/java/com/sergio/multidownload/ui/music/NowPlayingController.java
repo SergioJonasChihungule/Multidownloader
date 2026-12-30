@@ -2,7 +2,6 @@ package com.sergio.multidownload.ui.music;
 
 import android.app.AlertDialog;
 import android.content.res.ColorStateList;
-import android.graphics.drawable.GradientDrawable;
 import android.view.Menu;
 import android.view.View;
 import android.widget.ImageButton;
@@ -49,6 +48,7 @@ final class NowPlayingController {
     private final MusicActions actions;
     private final Runnable onVisibility;
     private final View panel;
+    private final FlowingBackground flow;
     private final TextView state;
     private final TextView title;
     private final TextView artist;
@@ -87,6 +87,8 @@ final class NowPlayingController {
         this.actions = actions;
         this.onVisibility = onVisibility;
         panel = activity.findViewById(R.id.np_panel);
+        flow = new FlowingBackground(activity.getColor(R.color.bg));
+        panel.setBackground(flow);
         state = activity.findViewById(R.id.np_state);
         title = activity.findViewById(R.id.np_title);
         artist = activity.findViewById(R.id.np_artist);
@@ -311,13 +313,16 @@ final class NowPlayingController {
             if (!id.equals(shownId)) return;
             cover.setBitmap(bitmap);
             int base = activity.getColor(R.color.bg);
-            int accent = bitmap == null ? base : Covers.accent(bitmap);
-            // Continua a ser o fundo do tema: so um tom da capa, em
-            // cima, para o texto manter o contraste.
-            panel.setBackground(new GradientDrawable(
-                    GradientDrawable.Orientation.TOP_BOTTOM, new int[]{
-                    CoverColor.blend(base, accent, 0.34f),
-                    CoverColor.blend(base, accent, 0.12f), base}));
+            int text = activity.getColor(R.color.text_secondary);
+            int[] colors = bitmap == null
+                    ? new int[]{activity.getColor(R.color.nav_selected)}
+                    : Covers.palette(bitmap, 3);
+            // Tao fortes quanto o texto do tema deixar.
+            for (int i = 0; i < colors.length; i++) {
+                colors[i] = CoverColor.readable(
+                        base, colors[i], text, 4.5);
+            }
+            flow.setColors(colors);
         });
     }
 

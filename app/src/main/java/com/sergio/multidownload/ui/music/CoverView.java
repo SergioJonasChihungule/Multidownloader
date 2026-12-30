@@ -7,9 +7,9 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.util.TypedValue;
@@ -31,6 +31,8 @@ public final class CoverView extends View {
         void onPullDown();
     }
 
+    private static final int RADIUS = 18;
+
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG
             | Paint.FILTER_BITMAP_FLAG);
     private final Paint empty = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -41,6 +43,9 @@ public final class CoverView extends View {
     private final int slop;
     private final Paint labelText = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint labelBack = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF labelBox = new RectF();
+    private final Path labelShape = new Path();
+    private final Path coverShape = new Path();
     private Bitmap bitmap;
     private String label;
     private Listener listener;
@@ -59,11 +64,10 @@ public final class CoverView extends View {
         note = context.getDrawable(R.drawable.music_note_hint)
                 .mutate();
         labelText.setColor(Color.WHITE);
-        labelText.setTypeface(Typeface.DEFAULT_BOLD);
         labelText.setTextSize(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_SP, 12,
                 getResources().getDisplayMetrics()));
-        labelBack.setColor(0xCC000000); // como em bg_video_badge
+        labelBack.setColor(0xB3484848);
         setClickable(true);
     }
 
@@ -113,7 +117,7 @@ public final class CoverView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         canvas.translate(drag, 0);
-        float radius = 18 * density;
+        float radius = RADIUS * density;
         canvas.drawRoundRect(box, radius, radius,
                 bitmap == null ? empty : paint);
         if (bitmap == null) {
@@ -126,18 +130,25 @@ public final class CoverView extends View {
         if (label != null) drawLabel(canvas);
     }
 
+    /** Encostada ao canto da capa, a acompanhar a curva dele. */
     private void drawLabel(Canvas canvas) {
-        float gap = 12 * density;
-        float padX = 8 * density;
         float padY = 4 * density;
-        float corner = 6 * density;
-        float left = box.left + gap;
-        float bottom = box.bottom - gap;
-        float baseline = bottom - padY - labelText.descent();
-        canvas.drawRoundRect(left, baseline + labelText.ascent() - padY,
-                left + labelText.measureText(label) + padX * 2, bottom,
-                corner, corner, labelBack);
-        canvas.drawText(label, left + padX, baseline, labelText);
+        float inner = 10 * density;
+        float baseline = box.bottom - padY - labelText.descent();
+        float textLeft = box.left + 13 * density;
+        labelBox.set(box.left, baseline + labelText.ascent() - padY,
+                textLeft + labelText.measureText(label) + 8 * density,
+                box.bottom);
+        labelShape.rewind();
+        labelShape.addRoundRect(labelBox, new float[]{0, 0, inner, inner,
+                0, 0, 0, 0}, Path.Direction.CW);
+        // A curva da capa pode ser mais alta do que a etiqueta.
+        coverShape.rewind();
+        coverShape.addRoundRect(box, RADIUS * density,
+                RADIUS * density, Path.Direction.CW);
+        labelShape.op(coverShape, Path.Op.INTERSECT);
+        canvas.drawPath(labelShape, labelBack);
+        canvas.drawText(label, textLeft, baseline, labelText);
     }
 
     @Override

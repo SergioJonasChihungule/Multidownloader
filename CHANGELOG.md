@@ -2,8 +2,12 @@
 
 ## 1.0.61
 
-- **«Letra sincronizada» na capa**: no ecrã «A tocar», as músicas com letra
-  sincronizada mostram essa etiqueta no canto inferior esquerdo da capa. A
+- **Fundo animado no ecrã «A tocar»**: manchas suaves com as cores da capa,
+  sempre a deslizar devagar. As cores mudam com a música e ficam tão fortes
+  quanto o texto deixa ler. Para quando o ecrã não está à vista ou se o
+  telemóvel tiver as animações desligadas.
+- **«Letras sincronizadas» na capa**: no ecrã «A tocar», as músicas com letra
+  sincronizada mostram essa etiqueta encostada ao canto inferior esquerdo. A
   letra passa a ser procurada ao abrir o ecrã, e já está pronta ao tocar na
   capa. Sem letra, ou com letra sem tempos, não aparece nada.
 - **Tamanho e duração ainda mais depressa.** Ao copiar ou escrever um link no

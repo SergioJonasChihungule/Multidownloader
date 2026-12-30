@@ -75,4 +75,36 @@ public class PlaybackMathTest {
         assertEquals(0xFF123456, CoverColor.blend(0xFF123456,
                 0xFFFFFFFF, 0f));
     }
+
+    @Test
+    public void paletaSeparaOsTonsDaCapa() {
+        int[] pixels = new int[100];
+        java.util.Arrays.fill(pixels, 0, 40, 0xFF101010);
+        java.util.Arrays.fill(pixels, 40, 80, 0xFFFF9020);
+        java.util.Arrays.fill(pixels, 80, 100, 0xFF2040E0);
+        int[] colors = CoverColor.palette(pixels, 3);
+        assertEquals(0xFFFF9020, colors[0]);
+        // Azul escuro na capa, o mesmo azul com a luz cheia.
+        assertEquals(0xFF2449FF, colors[1]);
+        assertEquals(CoverColor.blend(0xFFFF9020, 0xFFFFFFFF, 0.35f),
+                colors[2]);
+        // Capa a preto e branco: continua cinzenta.
+        java.util.Arrays.fill(pixels, 0xFF808080);
+        assertEquals(0xFF808080, CoverColor.palette(pixels, 3)[0]);
+    }
+
+    @Test
+    public void fundoNuncaApagaOTexto() {
+        int[][] themes = {{0xFF0B1026, 0xFFAAB6D7},
+                {0xFFF4F6FC, 0xFF4A5578}};
+        int[] covers = {0xFFFFFFFF, 0xFF000000, 0xFFFF9020, 0xFF2040E0,
+                0xFFFFFF00};
+        for (int[] theme : themes) {
+            for (int cover : covers) {
+                int color = CoverColor.readable(
+                        theme[0], cover, theme[1], 4.5);
+                assertTrue(CoverColor.contrast(color, theme[1]) >= 4.5);
+            }
+        }
+    }
 }

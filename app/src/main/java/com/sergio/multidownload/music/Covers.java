@@ -181,12 +181,12 @@ public final class Covers {
         }
     }
 
-    /** Cor mais marcante da capa, para tingir o ecra. */
-    public static int accent(Bitmap bitmap) {
+    /** Cores mais marcantes da capa, para o fundo do ecra. */
+    public static int[] palette(Bitmap bitmap, int count) {
         Bitmap small = Bitmap.createScaledBitmap(bitmap, 24, 24, true);
         int[] pixels = new int[24 * 24];
         small.getPixels(pixels, 0, 24, 0, 0, 24, 24);
-        return CoverColor.accent(pixels);
+        return CoverColor.palette(pixels, count);
     }
 
 }
