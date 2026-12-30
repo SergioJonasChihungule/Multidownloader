@@ -86,6 +86,7 @@
 - **Mosaico «Identificar música»** nas definições rápidas do telemóvel:
   reconhece a música que está a tocar noutra app, mesmo com auscultadores,
   ou à tua volta, sem abrir a app; o resultado chega numa notificação.
+  Tocar nela abre só o diálogo do vídeo, por cima do que estiver no ecrã.
   Adiciona-se em Definições. O Android pede de cada vez para partilhar o
   ecrã (é assim que deixa ouvir as outras apps), mas a app só usa o som.
   Algumas apps não deixam ouvir o seu som.

@@ -37,6 +37,7 @@ public final class SongVideoDialog {
     public interface Host {
         /** afterStart: o download comecou mesmo. */
         void download(String url, String cookies, Runnable afterStart);
+        default void onClosed(SongVideoDialog dialog) { }
     }
 
     private static final long TICK_MS = 500;
@@ -198,6 +199,7 @@ public final class SongVideoDialog {
         lister.cancel();
         closePlayer();
         focus.abandon();
+        host.onClosed(this);
     }
 
     // ------------------------------------------------------- video

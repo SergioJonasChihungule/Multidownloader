@@ -4,7 +4,6 @@ import com.sergio.multidownload.R;
 import com.sergio.multidownload.recognize.Song;
 import com.sergio.multidownload.recognize.SongHistory;
 import com.sergio.multidownload.recognize.SongListener;
-import com.sergio.multidownload.ui.MainActivity;
 import com.sergio.multidownload.ui.clip.SongVideoDialog;
 import com.sergio.multidownload.utils.Lang;
 import com.sergio.multidownload.utils.Quiet;
@@ -36,8 +35,6 @@ import java.net.URL;
  *  notificacao. Do «ecra partilhado» que o
  *  Android autoriza usa so o som. */
 public final class IdentifyService extends Service {
-    public static final String EXTRA_TITLE = "identified_title";
-    public static final String EXTRA_ARTIST = "identified_artist";
 
     private static final String EXTRA_RESULT = "result";
     private static final String EXTRA_DATA = "data";
@@ -236,11 +233,7 @@ public final class IdentifyService extends Service {
     private void showSong(Song song) {
         SongVideoDialog.prepare(song.title, song.artist);
         PendingIntent open = PendingIntent.getActivity(this, 46,
-                new Intent(this, MainActivity.class)
-                        .putExtra(EXTRA_TITLE, song.title)
-                        .putExtra(EXTRA_ARTIST, song.artist)
-                        .setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP
-                                | Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                SongActivity.intent(this, song.title, song.artist),
                 PendingIntent.FLAG_UPDATE_CURRENT
                         | PendingIntent.FLAG_IMMUTABLE);
         String detail = song.album.isEmpty() ? song.artist
