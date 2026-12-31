@@ -78,7 +78,7 @@
     <string name="settings_errors_clear_title">Apagar todos os erros guardados?</string>
     <string name="settings_about">Sobre</string>
     <string name="settings_version">Versão</string>
-    <string name="settings_source">Código-fonte</string>
+    <string name="settings_author">Autor</string>
     <string name="settings_open_failed">Não consegui abrir este ecrã.</string>
     <string-array name="settings_themes">
         <item>Igual ao telemóvel</item>

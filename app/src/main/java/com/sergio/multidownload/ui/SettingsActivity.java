@@ -33,8 +33,7 @@ import java.util.function.IntConsumer;
 
 /** Definicoes: idioma, tema, downloads, permissoes e versao. */
 public final class SettingsActivity extends Activity {
-    private static final String SOURCE =
-            "https://github.com/SergioJonasChihungule/Multidownloader";
+    private static final String AUTHOR = "Sérgio Jonas Chihungule";
     /** "" = o do telemovel; pela ordem em que aparecem. */
     private static final String[] LANGUAGES = {"", "pt", "en"};
 
@@ -174,9 +173,7 @@ public final class SettingsActivity extends Activity {
 
         section(R.string.settings_about);
         row(R.string.settings_version, version(), null);
-        row(R.string.settings_source, SOURCE.substring(8),
-                v -> open(new Intent(Intent.ACTION_VIEW,
-                        Uri.parse(SOURCE))));
+        row(R.string.settings_author, AUTHOR, null);
         TextView notice = new TextView(this);
         notice.setText(R.string.notice);
         notice.setTextColor(getColor(R.color.text_hint));
