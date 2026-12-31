@@ -25,14 +25,6 @@ public final class YouTubeSearch {
 
     private YouTubeSearch() { }
 
-    /** Procura ja, e deixa o video pronto a abrir. */
-    public static void prepare(String query) {
-        new Thread(() -> {
-            String id = first(query);
-            if (id != null) YouTubeQuick.get(url(id));
-        }, "song-video").start();
-    }
-
     public static String url(String id) {
         return "https://www.youtube.com/watch?v=" + id;
     }

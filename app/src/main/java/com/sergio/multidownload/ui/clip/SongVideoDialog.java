@@ -9,6 +9,7 @@ import com.sergio.multidownload.utils.FormatUtils;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Handler;
@@ -159,8 +160,25 @@ public final class SongVideoDialog {
     }
 
     /** Musica reconhecida: o video fica pronto antes de o pedirem. */
-    public static void prepare(String title, String artist) {
-        YouTubeSearch.prepare(query(title, artist));
+    public static void prepare(Context context, String title,
+                               String artist) {
+        Context app = context.getApplicationContext();
+        new Thread(() -> {
+            String id = YouTubeSearch.first(query(title, artist));
+            if (id == null) return;
+            String url = YouTubeSearch.url(id);
+            if (streamOf(YouTubeQuick.get(url)) != null) return;
+            // Pedido direto recusado: o yt-dlp adianta trabalho, e
+            // o dialogo aproveita-o.
+            ClipPreviewFetcher.fetchClipPreview(app, url,
+                    CookieManager.getInstance().getCookie(url),
+                    (name, length, stream, second, sent, offset) -> { });
+        }, "song-video").start();
+    }
+
+    private static String streamOf(YouTubeQuick video) {
+        return video == null ? null
+                : video.stream != null ? video.stream : video.hls;
     }
 
     private static String query(String title, String artist) {
@@ -244,8 +262,7 @@ public final class SongVideoDialog {
     }
 
     private void openQuick(YouTubeQuick video) {
-        String stream = video == null ? null
-                : video.stream != null ? video.stream : video.hls;
+        String stream = streamOf(video);
         if (stream == null) {
             openSlow();
             return;

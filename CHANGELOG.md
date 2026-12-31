@@ -32,6 +32,8 @@
   vídeo assim que reconhece a música, antes de tocares em «Ouvir e baixar»,
   e pede-o diretamente ao YouTube em vez de arrancar o yt-dlp duas vezes. O
   yt-dlp fica como reserva.
+  O vídeo e o som são pedidos aos blocos, porque o YouTube trava os pedidos
+  do ficheiro inteiro e o vídeo levava segundos a começar.
 - **Letras e legendas na língua original**: ao baixar, a app guarda sempre
   primeiro a letra na língua da música e as legendas na língua do vídeo. Uma
   tradução só entra quando não há original.

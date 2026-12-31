@@ -231,7 +231,7 @@ public final class IdentifyService extends Service {
     }
 
     private void showSong(Song song) {
-        SongVideoDialog.prepare(song.title, song.artist);
+        SongVideoDialog.prepare(this, song.title, song.artist);
         PendingIntent open = PendingIntent.getActivity(this, 46,
                 SongActivity.intent(this, song.title, song.artist),
                 PendingIntent.FLAG_UPDATE_CURRENT

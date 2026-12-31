@@ -18,12 +18,14 @@ import androidx.media3.common.VideoSize;
 import androidx.media3.datasource.DataSource;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.dash.DashMediaSource;
 import androidx.media3.exoplayer.hls.HlsMediaSource;
 import androidx.media3.exoplayer.source.MediaSource;
 import androidx.media3.exoplayer.source.MergingMediaSource;
 import androidx.media3.exoplayer.source.ProgressiveMediaSource;
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
 
 import java.util.HashMap;
 import java.util.Locale;
@@ -113,7 +115,8 @@ final class ClipExoPreview implements ClipPreviewPlayer {
             http.setUserAgent(userAgent);
         }
         DataSource.Factory dataSource =
-                new DefaultDataSource.Factory(activity, http);
+                ChunkedDataSource.factory(
+                        new DefaultDataSource.Factory(activity, http));
         String videoUrl = PreviewPair.video(streamUrl);
         String audioUrl = PreviewPair.audio(streamUrl);
         MediaItem item = MediaItem.fromUri(Uri.parse(videoUrl));
@@ -205,7 +208,21 @@ final class ClipExoPreview implements ClipPreviewPlayer {
     private static MediaSource progressive(
             DataSource.Factory dataSource, String url) {
         return new ProgressiveMediaSource.Factory(dataSource)
+                .setLoadErrorHandlingPolicy(new RefusedPolicy())
                 .createMediaSource(MediaItem.fromUri(Uri.parse(url)));
+    }
+
+    /** Endereco recusado: insistir nele so atrasava a reserva. */
+    private static final class RefusedPolicy
+            extends DefaultLoadErrorHandlingPolicy {
+        @Override
+        public long getRetryDelayMsFor(LoadErrorInfo info) {
+            return info.exception instanceof
+                    HttpDataSource.InvalidResponseCodeException
+                    && ((HttpDataSource.InvalidResponseCodeException)
+                            info.exception).responseCode == 403
+                    ? C.TIME_UNSET : super.getRetryDelayMsFor(info);
+        }
     }
 
     private void fail() {

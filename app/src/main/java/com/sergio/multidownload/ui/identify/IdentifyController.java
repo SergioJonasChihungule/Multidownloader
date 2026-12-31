@@ -283,7 +283,7 @@ public final class IdentifyController {
     }
 
     private void showSong(Song song) {
-        SongVideoDialog.prepare(song.title, song.artist);
+        SongVideoDialog.prepare(activity, song.title, song.artist);
         pulse.setVisibility(View.INVISIBLE);
         cover.setImageDrawable(null);
         if (!song.cover.isEmpty()) {
