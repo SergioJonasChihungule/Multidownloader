@@ -274,11 +274,6 @@ public final class LyricsManager {
         LrclibClient.fetchLrclib(dir, title, artist, track, duration);
     }
 
-    public String searchLrclib(String query, long duration)
-            throws Exception {
-        return LrclibClient.searchLrclib(query, duration);
-    }
-
     public String cleanSongTitle(String title) {
         return LrclibClient.cleanSongTitle(title);
     }

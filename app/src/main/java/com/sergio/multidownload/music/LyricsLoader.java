@@ -26,6 +26,10 @@ public final class LyricsLoader {
     private static final Handler MAIN =
             new Handler(Looper.getMainLooper());
 
+    /** A pasta "lyrics" de antes podia ter letras de outro artista. */
+    private static final String OLD_DIR = "lyrics";
+    private static final String DIR = "lyrics2";
+
     private static final AtomicInteger LATEST = new AtomicInteger();
 
     private LyricsLoader() { }
@@ -35,10 +39,11 @@ public final class LyricsLoader {
      *  esperavam sao abandonados sem chamar done. */
     public static void load(Context context, Track track,
                             long durationMs, Consumer<Lyrics> done) {
-        File dir = new File(context.getFilesDir(), "lyrics");
+        File dir = new File(context.getFilesDir(), DIR);
         int turn = LATEST.incrementAndGet();
         POOL.execute(() -> {
             if (turn != LATEST.get()) return;
+            dropOld(new File(context.getFilesDir(), OLD_DIR));
             Lyrics lyrics = find(dir, track, durationMs);
             MAIN.post(() -> done.accept(lyrics));
         });
@@ -46,8 +51,23 @@ public final class LyricsLoader {
 
     /** Com outro titulo ou artista, a letra pode ser outra. */
     public static void forget(Context context, String id) {
-        File dir = new File(context.getFilesDir(), "lyrics");
-        POOL.execute(() -> cached(dir, id).delete());
+        File dir = new File(context.getFilesDir(), DIR);
+        POOL.execute(() -> {
+            cached(dir, id).delete();
+            checked(dir, id).delete();
+        });
+    }
+
+    private static void dropOld(File dir) {
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        for (File file : files) file.delete();
+        dir.delete();
+    }
+
+    /** Guarda se o .lrc ao lado do audio ja foi confirmado. */
+    private static File checked(File dir, String id) {
+        return new File(dir, cached(dir, id).getName() + ".check");
     }
 
     private static File cached(File dir, String id) {
@@ -61,16 +81,24 @@ public final class LyricsLoader {
             int dot = track.id.lastIndexOf('.');
             String base = dot > track.id.lastIndexOf('/')
                     ? track.id.substring(0, dot) : track.id;
-            Lyrics beside = read(new File(base + ".lrc"));
-            if (beside != null) return beside;
+            File file = new File(base + ".lrc");
+            Lyrics beside = read(file);
+            if (beside != null && !isForeign(dir, track, file)) {
+                return beside;
+            }
         }
         File cached = cached(dir, track.id);
         Lyrics known = read(cached);
         if (known != null) return known;
+        if (!LrclibClient.canCheck(track.title, track.artist)) {
+            return null;
+        }
         long seconds = durationMs / 1000;
         for (String query : queries(track)) {
             try {
-                String text = LrclibClient.searchLrclib(query, seconds);
+                String text = LrclibClient.pick(
+                        LrclibClient.search(query),
+                        track.title, track.artist, seconds);
                 Lyrics lyrics = Lyrics.parse(text);
                 if (lyrics == null) continue;
                 if (dir.isDirectory() || dir.mkdirs()) {
@@ -83,6 +111,42 @@ public final class LyricsLoader {
             }
         }
         return null;
+    }
+
+    /** As versoes anteriores guardaram ao lado do audio letras de
+     *  outras musicas com o mesmo nome. Confirma cada .lrc uma vez;
+     *  o ficheiro nao se apaga, so deixa de ser mostrado. */
+    private static boolean isForeign(File dir, Track track, File file) {
+        if (!LrclibClient.canCheck(track.title, track.artist)) {
+            return false;
+        }
+        File mark = checked(dir, track.id);
+        String stamp = file.lastModified() + " " + file.length() + " ";
+        try {
+            if (mark.isFile()) {
+                String known = new String(Files.readAllBytes(
+                        mark.toPath()), StandardCharsets.UTF_8);
+                if (known.startsWith(stamp)) return known.endsWith("bad");
+            }
+            String text = new String(Files.readAllBytes(file.toPath()),
+                    StandardCharsets.UTF_8);
+            boolean foreign = false;
+            for (String query : queries(track)) {
+                foreign |= LrclibClient.isForeign(
+                        LrclibClient.search(query), text,
+                        track.title, track.artist);
+            }
+            if (dir.isDirectory() || dir.mkdirs()) {
+                Files.write(mark.toPath(), (stamp
+                        + (foreign ? "bad" : "ok")).getBytes(
+                        StandardCharsets.UTF_8));
+            }
+            return foreign;
+        } catch (Exception offline) {
+            // Sem rede mostra-se a que ha; confirma-se depois.
+            Quiet.note(offline);
+            return false;
+        }
     }
 
     static Set<String> queries(Track track) {

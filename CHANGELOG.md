@@ -2,6 +2,11 @@
 
 ## 1.0.61
 
+- **Letras da música certa**: a letra só é guardada se o título e o artista
+  forem os da música. Antes bastava o título e uma duração parecida, e
+  aparecia a letra de outra música com o mesmo nome. Sem a letra certa, não
+  aparece nenhuma. As letras erradas que já estavam guardadas deixam de ser
+  mostradas.
 - **Fundo animado no ecrã «A tocar»**: manchas suaves com as cores da capa,
   sempre a deslizar devagar. As cores mudam com a música e ficam tão fortes
   quanto o texto deixa ler. Para quando o ecrã não está à vista ou se o
