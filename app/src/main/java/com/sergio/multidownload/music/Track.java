@@ -1,5 +1,7 @@
 package com.sergio.multidownload.music;
 
+import com.sergio.multidownload.utils.PlainText;
+
 import android.net.Uri;
 import android.os.Bundle;
 
@@ -32,9 +34,9 @@ public final class Track {
     public Track(String id, String title, String artist,
                  String album, long durationMs, long added) {
         this.id = id == null ? "" : id;
-        this.title = title == null ? "" : title;
-        this.artist = artist == null ? "" : artist;
-        this.album = album == null ? "" : album;
+        this.title = title == null ? "" : PlainText.of(title);
+        this.artist = artist == null ? "" : PlainText.of(artist);
+        this.album = album == null ? "" : PlainText.of(album);
         this.durationMs = Math.max(0, durationMs);
         this.added = added;
     }

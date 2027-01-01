@@ -2,6 +2,7 @@ package com.sergio.multidownload.download.fetch;
 
 import com.sergio.multidownload.services.CookieHelper;
 import com.sergio.multidownload.services.YtDlpRuntime;
+import com.sergio.multidownload.utils.PlainText;
 import com.sergio.multidownload.utils.Quiet;
 
 import android.content.Context;
@@ -186,6 +187,7 @@ public final class VideoLister {
                             video.optString("live_status"))) {
                 return null;
             }
+            PlainText.fix(video);
             return video;
         } catch (org.json.JSONException ignored) {
             return null;

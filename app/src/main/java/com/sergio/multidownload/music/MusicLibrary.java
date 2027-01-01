@@ -8,6 +8,7 @@ import android.net.Uri;
 import android.provider.MediaStore;
 
 import com.sergio.multidownload.data.DeviceList;
+import com.sergio.multidownload.download.engine.AudioTagger;
 import com.sergio.multidownload.download.engine.StoragePaths;
 import com.sergio.multidownload.utils.FormatUtils;
 import com.sergio.multidownload.utils.Quiet;
@@ -25,6 +26,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 /** Musicas do telemovel: as do indice do Android mais as da
@@ -36,6 +38,11 @@ public final class MusicLibrary {
     public static final int SORT_DURATION = 3;
 
     private static final DeviceList<Track> LIST = new Tracks();
+
+    /** Titulo e artista ja lidos dos ficheiros, para nao os abrir
+     *  outra vez sempre que a lista se atualiza. */
+    private static final Map<String, String[]> REPAIRED =
+            new ConcurrentHashMap<>();
 
     private MusicLibrary() { }
 
@@ -95,12 +102,12 @@ public final class MusicLibrary {
                 while (cursor.moveToNext()) {
                     String path = cursor.getString(0);
                     if (path == null) continue;
-                    found.add(new Track(path,
+                    found.add(repaired(new Track(path,
                             titleOf(cursor.getString(1), path),
                             FormatUtils.cleanMeta(cursor.getString(2)),
                             FormatUtils.cleanMeta(cursor.getString(3)),
                             cursor.getLong(4), AddedDates.of(edited,
-                                    path, cursor.getLong(5))));
+                                    path, cursor.getLong(5)))));
                 }
             } catch (Exception noAccess) {
                 Quiet.note(noAccess);
@@ -138,8 +145,9 @@ public final class MusicLibrary {
 
         @Override protected Track read(DataInputStream in)
                 throws IOException {
-            return new Track(in.readUTF(), in.readUTF(), in.readUTF(),
-                    in.readUTF(), in.readLong(), in.readLong());
+            return repaired(new Track(in.readUTF(), in.readUTF(),
+                    in.readUTF(), in.readUTF(), in.readLong(),
+                    in.readLong()));
         }
     }
 
@@ -175,11 +183,43 @@ public final class MusicLibrary {
                 Quiet.note(ignored);
             }
         }
-        return new Track(file.getPath(),
+        return repaired(new Track(file.getPath(),
                 titleOf(title, file.getPath()),
                 FormatUtils.cleanMeta(artist),
                 FormatUtils.cleanMeta(album), duration,
-                file.lastModified() / 1000);
+                file.lastModified() / 1000));
+    }
+
+    /** O leitor de tags do Android troca por «?» cada byte dos
+     *  caracteres que nao conhece: uma letra com estilo ou um emoji
+     *  dao «????». */
+    static boolean isGarbled(String text) {
+        return text.contains("????") || text.contains("\uFFFD");
+    }
+
+    public static boolean isGarbled(Track track) {
+        return isGarbled(track.title) || isGarbled(track.artist);
+    }
+
+    /** Com o titulo e o artista lidos diretamente do ficheiro, se os
+     *  do Android vierem estragados. Bloqueia: fora da UI. */
+    public static Track repaired(Track track) {
+        if (track.isOnline() || !isGarbled(track)) return track;
+        File file = new File(track.id);
+        String name = track.id.toLowerCase(Locale.ROOT);
+        boolean mp3 = name.endsWith(".mp3");
+        if (!mp3 && !name.endsWith(".m4a")) return track;
+        String[] tags = REPAIRED.computeIfAbsent(
+                track.id + "|" + file.lastModified(), key ->
+                        new String[]{AudioTagger.existingText(file,
+                                mp3, true), AudioTagger.existingText(
+                                file, mp3, false)});
+        return new Track(track.id,
+                isGarbled(track.title) && !tags[0].isEmpty()
+                        ? tags[0] : track.title,
+                isGarbled(track.artist) && !tags[1].isEmpty()
+                        ? tags[1] : track.artist,
+                track.album, track.durationMs, track.added);
     }
 
     /** Caminho do ficheiro de um URI file:, da propria app ou do

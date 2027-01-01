@@ -1,5 +1,7 @@
 package com.sergio.multidownload.download.engine;
 
+import com.sergio.multidownload.utils.PlainText;
+
 import android.content.Context;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
@@ -125,7 +127,8 @@ public final class StoragePaths {
      * mais), preservando a extensao.
      */
     public static String safeFileName(String displayName) {
-        String name = displayName == null ? "" : displayName;
+        String name = displayName == null ? ""
+                : PlainText.of(displayName);
         // Nunca aceitar caminho: so o ultimo componente interessa,
         // mas o separador vira "_" para nao perder o titulo.
         StringBuilder cleaned = new StringBuilder(name.length());

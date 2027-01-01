@@ -1,5 +1,6 @@
 package com.sergio.multidownload.download.fetch;
 
+import com.sergio.multidownload.utils.PlainText;
 import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.utils.UrlUtils;
 import java.io.ByteArrayOutputStream;
@@ -294,7 +295,8 @@ public final class YouTubeQuick {
         addFormats(formats, streaming.optJSONArray("formats"));
         addFormats(formats, streaming.optJSONArray("adaptiveFormats"));
         if (formats.length() == 0) return null;
-        return new YouTubeQuick(details.optString("title", ""),
+        return new YouTubeQuick(
+                PlainText.of(details.optString("title", "")),
                 duration, loudness(json),
                 new FormatLevels(new JSONObject(), formats),
                 playable(streaming.optJSONArray("adaptiveFormats")),

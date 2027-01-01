@@ -1,5 +1,7 @@
 package com.sergio.multidownload.video;
 
+import com.sergio.multidownload.utils.PlainText;
+
 import android.net.Uri;
 
 import java.io.File;
@@ -20,7 +22,7 @@ public final class Video {
     public Video(String path, String title, long durationMs, long size,
                  long added, int width, int height, long mediaId) {
         this.path = path;
-        this.title = title;
+        this.title = PlainText.of(title);
         this.durationMs = Math.max(0, durationMs);
         this.size = size;
         this.added = added;

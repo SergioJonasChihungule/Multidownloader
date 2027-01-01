@@ -116,7 +116,7 @@ public final class FileUtils {
      *  duplicado em LinkResolver/DownloadReceiver). maxLength
      *  <= 0 nao trunca. */
     public static String sanitizeVideoName(String name, int maxLength) {
-        String cleaned = name.replaceAll("[^A-Za-z0-9À-ÿ _-]", " ")
+        String cleaned = PlainText.of(name).replaceAll("[^A-Za-z0-9À-ÿ _-]", " ")
                 .replaceAll("\\s+", "-").replaceAll("^-+|-+$", "");
         if (maxLength > 0 && cleaned.length() > maxLength) {
             cleaned = cleaned.substring(0, maxLength);

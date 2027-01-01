@@ -15,6 +15,7 @@ import com.sergio.multidownload.models.DownloadJob;
 import com.sergio.multidownload.services.CookieHelper;
 import com.sergio.multidownload.utils.FileUtils;
 import com.sergio.multidownload.utils.FormatUtils;
+import com.sergio.multidownload.utils.PlainText;
 import com.sergio.multidownload.utils.ThumbnailUtils;
 import com.sergio.multidownload.utils.UrlUtils;
 import com.sergio.multidownload.utils.Watchdog;
@@ -289,6 +290,9 @@ public final class MetadataFetcher {
                     Quiet.note(ignored);
                 }
             }
+            org.json.JSONObject json = new org.json.JSONObject(out);
+            // O nome do ficheiro e o artista saem daqui.
+            if (PlainText.fix(json)) out = json.toString();
             // Guardar a extraccao para o download a reutilizar.
             try {
                 File tmp = new File(dir, "info.json.tmp");
@@ -303,7 +307,6 @@ public final class MetadataFetcher {
             } catch (Exception ignored) {
                 Quiet.note(ignored);
             }
-            org.json.JSONObject json = new org.json.JSONObject(out);
             com.sergio.multidownload.download.clip
                     .LiveStreamCache.remember(
                             UrlUtils.canonicalSizesKey(url), json);

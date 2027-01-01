@@ -5,6 +5,7 @@ import com.sergio.multidownload.data.models.Mp4Box;
 import com.sergio.multidownload.services.Id3Tags;
 import com.sergio.multidownload.services.Mp4Boxes;
 import com.sergio.multidownload.services.Mp4Tags;
+import com.sergio.multidownload.utils.PlainText;
 import com.sergio.multidownload.utils.TagBytes;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -73,8 +74,8 @@ public final class AudioTagger {
             }
             if (image == null) image = extractCover(audio, mp3);
             if (image == null || TagBytes.imageType(image) == 0) return false;
-            String t = title == null ? "" : title.trim();
-            String a = artist == null ? "" : artist.trim();
+            String t = title == null ? "" : PlainText.of(title).trim();
+            String a = artist == null ? "" : PlainText.of(artist).trim();
             if (t.isEmpty()) t = existingText(audio, mp3, true);
             if (a.isEmpty()) a = existingText(audio, mp3, false);
             File tmp = new File(audio.getParentFile(),

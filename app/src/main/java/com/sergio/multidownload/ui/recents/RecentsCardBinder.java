@@ -11,6 +11,7 @@ import android.widget.TextView;
 import com.sergio.multidownload.R;
 import com.sergio.multidownload.data.DownloadStore;
 import com.sergio.multidownload.ui.ThumbLoader;
+import com.sergio.multidownload.utils.PlainText;
 
 /** Cartao de um item dos Recentes (capa, titulo, estado,
  *  detalhe, selecao, cliques). Extraido de RecentsController
@@ -107,7 +108,7 @@ public final class RecentsCardBinder {
     }
     rawTitle = rawTitle.replaceAll("-[A-Za-z0-9_-]{11}$", "")
             .replaceAll("^Facebook-[0-9]+$", "Facebook");
-    titleView.setText(rawTitle);
+    titleView.setText(PlainText.of(rawTitle));
     titleView.setSelected(true);
     titleView.post(() -> titleView.setSelected(true));
     boolean failed = status.startsWith("Falhou");

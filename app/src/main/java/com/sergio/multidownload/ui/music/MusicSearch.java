@@ -3,6 +3,7 @@ package com.sergio.multidownload.ui.music;
 import com.sergio.multidownload.R;
 import com.sergio.multidownload.utils.Quiet;
 import com.sergio.multidownload.services.YtDlpRuntime;
+import com.sergio.multidownload.utils.PlainText;
 
 import android.app.Activity;
 import android.os.Handler;
@@ -302,6 +303,7 @@ public final class MusicSearch {
                     || entry.optString("title", "").isEmpty()) {
                 return null;
             }
+            PlainText.fix(entry);
             return entry;
         } catch (Exception ignored) {
             return null;

@@ -52,6 +52,7 @@ import com.sergio.multidownload.video.IndexedExtractors;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -150,6 +151,7 @@ public final class MusicService extends MediaSessionService {
                     queue.size() - 1);
             player.setMediaItems(queue, Math.max(0, index),
                     settings.queuePosition());
+            repairQueue(queue);
         }
         player.setRepeatMode(settings.repeatMode());
         player.addListener(events);
@@ -173,6 +175,34 @@ public final class MusicService extends MediaSessionService {
         instance = this;
         applySettings();
         updateButtons();
+    }
+
+    /** A fila guardada pode trazer nomes «????» de uma versao
+     *  anterior. Os ficheiros leem-se fora da thread principal. */
+    private void repairQueue(List<MediaItem> queue) {
+        List<Track> garbled = new ArrayList<>();
+        for (MediaItem item : queue) {
+            Track track = Track.fromItem(item);
+            if (MusicLibrary.isGarbled(track)) garbled.add(track);
+        }
+        if (garbled.isEmpty()) return;
+        new Thread(() -> {
+            Map<String, Track> fixed = new HashMap<>();
+            for (Track track : garbled) {
+                fixed.put(track.id, MusicLibrary.repaired(track));
+            }
+            handler.post(() -> {
+                if (instance != this) return;
+                for (int i = 0; i < player.getMediaItemCount(); i++) {
+                    MediaItem item = player.getMediaItemAt(i);
+                    Track track = fixed.get(item.mediaId);
+                    if (track != null) {
+                        player.replaceMediaItem(i, track.toItem(
+                                Track.ordOf(item)));
+                    }
+                }
+            });
+        }).start();
     }
 
     /** Sem pedir o foco do audio: so o pede quem estiver a ser

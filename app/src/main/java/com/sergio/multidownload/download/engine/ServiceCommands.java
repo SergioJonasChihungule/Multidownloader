@@ -16,6 +16,7 @@ import com.sergio.multidownload.services.CookieHelper;
 import com.sergio.multidownload.services.YtDlpRuntime;
 import com.sergio.multidownload.utils.FormatUtils;
 import com.sergio.multidownload.utils.LiveInfo;
+import com.sergio.multidownload.utils.PlainText;
 import com.sergio.multidownload.utils.UrlUtils;
 import android.app.Notification;
 import android.content.Intent;
@@ -659,6 +660,7 @@ public final class ServiceCommands {
                 knownDuration = SizeFetcher.cachedDuration;
             }
         }
+        knownTitle = PlainText.of(knownTitle);
         if (knownDuration <= 0 && clipEndMs > clipStartMs) {
             // Trecho sem duracao no intent (Repetir antigo):
             // o decorrido conhecido do dialogo ancora a

@@ -2,6 +2,11 @@
 
 ## 1.0.61
 
+- **Nomes com letras estilizadas**: nomes como «𝐂𝐨𝐢𝐬𝐚𝐬 𝐃𝐞 𝐀𝐦𝐨𝐫» passam a
+  letras normais («Coisas De Amor») no artista, no título, no nome do ficheiro
+  e na pesquisa. Antes o reprodutor mostrava «????». As músicas já
+  descarregadas com esse problema corrigem-se sozinhas, e os emojis nos nomes
+  também aparecem.
 - **Letras da música certa**: a letra só é guardada se o título e o artista
   forem os da música. Antes bastava o título e uma duração parecida, e
   aparecia a letra de outra música com o mesmo nome. Sem a letra certa, não

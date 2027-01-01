@@ -3,9 +3,12 @@ package com.sergio.multidownload.services;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import com.sergio.multidownload.download.engine.AudioTagger;
+import com.sergio.multidownload.music.MusicLibrary;
+import com.sergio.multidownload.music.Track;
 import com.sergio.multidownload.utils.TagBytes;
 
 import org.junit.Rule;
@@ -271,5 +274,19 @@ public class TagEditorTest {
         assertTrue(TagEditor.supports("/a/B.MP3"));
         assertTrue(TagEditor.supports("/a/b.m4a"));
         assertFalse(TagEditor.supports("/a/b.flac"));
+    }
+
+    /** Musica ja descarregada que o Android mostra com «????». */
+    @Test public void nomeEstragadoVemDoFicheiro() throws Exception {
+        File file = file("e.mp3", SOUND);
+        TagEditor.edit(file, "Dos dois 🙏", "𝐂𝐨𝐢𝐬𝐚𝐬 𝐃𝐞 𝐀𝐦𝐨𝐫", null);
+        Track track = MusicLibrary.repaired(new Track(file.getPath(),
+                "Dos dois ????", "???????????????????????? ????????",
+                "", 1000, 5));
+        assertEquals("Dos dois 🙏", track.title);
+        assertEquals("Coisas De Amor", track.artist);
+        Track fine = new Track(file.getPath(), "Porquê??", "Ana", "",
+                1000, 5);
+        assertSame(fine, MusicLibrary.repaired(fine));
     }
 }

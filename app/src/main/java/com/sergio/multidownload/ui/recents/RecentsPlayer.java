@@ -7,6 +7,7 @@ import com.sergio.multidownload.R;
 import com.sergio.multidownload.data.DownloadStore;
 import com.sergio.multidownload.music.MusicLibrary;
 import com.sergio.multidownload.music.Track;
+import com.sergio.multidownload.utils.PlainText;
 import com.sergio.multidownload.video.Video;
 import com.sergio.multidownload.video.VideoLibrary;
 
@@ -292,7 +293,8 @@ public final class RecentsPlayer {
                 title = title.substring(0, dot);
             }
         }
-        return title.replaceAll("-[A-Za-z0-9_-]{11}$", "")
+        return PlainText.of(title)
+                .replaceAll("-[A-Za-z0-9_-]{11}$", "")
                 .replaceAll("^Facebook-[0-9]+$", "Facebook");
     }
 }
