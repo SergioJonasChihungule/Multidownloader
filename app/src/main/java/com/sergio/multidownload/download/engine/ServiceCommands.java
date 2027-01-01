@@ -596,6 +596,8 @@ public final class ServiceCommands {
                 // Metadados falharam/sem titulo na extraccao:
                 // LRCLIB pelo titulo conhecido na mesma.
                 if (audioOnly && !job.isClip()
+                        && com.sergio.multidownload.lyrics.LyricsSource
+                                .mayHaveLyrics(job.url)
                         && job.lrclibThread == null
                         && job.knownTitle != null
                         && !job.knownTitle.isEmpty()

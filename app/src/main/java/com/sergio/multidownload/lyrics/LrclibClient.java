@@ -116,21 +116,6 @@ public final class LrclibClient {
         return best;
     }
 
-    /** true se esta letra veio do LRCLIB mas e de outra musica ou de
-     *  outro artista. So acusa com o texto exatamente igual. */
-    public static boolean isForeign(org.json.JSONArray results,
-            String text, String title, String artist) {
-        boolean foreign = false;
-        for (int i = 0; i < results.length(); i++) {
-            org.json.JSONObject item = results.optJSONObject(i);
-            if (item == null || !text.trim().equals(
-                    item.optString("syncedLyrics", "").trim())) continue;
-            if (sameSong(item, title, artist)) return false;
-            foreign = true;
-        }
-        return foreign;
-    }
-
     private static boolean sameSong(org.json.JSONObject item,
                                     String title, String artist) {
         return LyricsMatch.matches(title, artist,

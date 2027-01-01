@@ -32,22 +32,6 @@ public final class MetadataFetcher {
         this.s = s;
     }
 
-    public static boolean infoHasSubtitles(File infoFile) {
-        try {
-            String text = new String(java.nio.file.Files
-                    .readAllBytes(infoFile.toPath()),
-                    java.nio.charset.StandardCharsets.UTF_8);
-            org.json.JSONObject info = new org.json.JSONObject(text);
-            org.json.JSONObject subs = info.optJSONObject("subtitles");
-            org.json.JSONObject auto =
-                    info.optJSONObject("automatic_captions");
-            return (subs != null && subs.length() > 0)
-                    || (auto != null && auto.length() > 0);
-        } catch (Exception e) {
-            return true;
-        }
-    }
-
     public File usableInfo(DownloadJob job) {
         File f = job.infoFile;
         if (f != null && f.isFile() && f.length() > 0
@@ -331,6 +315,8 @@ public final class MetadataFetcher {
                                 : duration);
             }
             if (current && audioOnly && !job.isClip() && !title.isEmpty()
+                    && com.sergio.multidownload.lyrics.LyricsSource
+                            .mayHaveLyrics(job.url)
                     && job.lrclibThread == null) {
                 // Letra sincronizada do LRCLIB em paralelo com o
                 // download: se o YouTube recusar as legendas (429),

@@ -224,22 +224,25 @@ public final class DownloadEngine {
                 subtitles.start();
                 synchronized (lyricsStarted) {
                     if (!audioOnly || job.isClip()
+                            || !com.sergio.multidownload.lyrics
+                                    .LyricsSource.mayHaveLyrics(url)
                             || lyricsStarted[0]) return;
                     lyricsStarted[0] = true;
                 }
-                File info = s.metadata.usableInfo(job);
-                if (info != null && !MetadataFetcher.infoHasSubtitles(info)) {
-                    // A extraccao diz que nao ha legendas: nao
-                    // lancar processos nem prender o «A guardar»
-                    // 15 s a espera do que nao existe. O LRCLIB
-                    // em paralelo continua a ser a fonte.
-                    return;
-                }
-                Thread t = new Thread(() ->
-                        s.lyrics().fetchLyrics(url, dir, "lyrics-temp",
-                                job.cookieFile,
-                                downloadId + "-" + job.seq,
-                                info));
+                Thread t = new Thread(() -> {
+                    // Os metadados dizem se ha legendas originais;
+                    // sem eles fica so o LRCLIB.
+                    try {
+                        job.metadataDone.await(8,
+                                java.util.concurrent.TimeUnit.SECONDS);
+                    } catch (InterruptedException stopped) {
+                        return;
+                    }
+                    s.lyrics().fetchLyrics(url, dir, "lyrics-temp",
+                            job.cookieFile,
+                            downloadId + "-" + job.seq,
+                            s.metadata.usableInfo(job));
+                });
                 lyricsBox[0] = t;
                 t.start();
             };
@@ -1355,6 +1358,18 @@ public final class DownloadEngine {
             String sourceName, String savedName, long lyricsDeadline)
             throws Exception {
         String lyricsFolder = null;
+        if (!com.sergio.multidownload.lyrics.LyricsSource
+                .mayHaveLyrics(job.url)) {
+            // O reprodutor tambem nao a vai procurar.
+            com.sergio.multidownload.music.LyricsLoader.never(s,
+                    job.savedPath);
+            return null;
+        }
+        // Um ficheiro novo com o nome de um antigo comeca do zero.
+        if (job.savedPath != null) {
+            com.sergio.multidownload.music.LyricsLoader.forget(s,
+                    job.savedPath);
+        }
         // 1) Letra original do YouTube (buscada em paralelo).
         // 2) Se o YouTube recusou (429) ou nao tem, a letra
         // sincronizada do LRCLIB, tambem buscada em paralelo
@@ -1406,9 +1421,6 @@ public final class DownloadEngine {
         if (!job.isClip()
                 && !YtDlpService.cancelledTokens.contains(job.token)
                 && (s.lyrics().hasSubtitleFiles(dir, "lyrics-temp")
-                || s.lyrics().hasSubtitleFiles(dir,
-                        com.sergio.multidownload.lyrics.LyricsManager
-                                .OTHER)
                 || new File(dir, "lyrics-lrclib.lrc").exists())) {
             lyricsFolder = s.lyrics().saveLyrics(dir, sourceName,
                     savedName);

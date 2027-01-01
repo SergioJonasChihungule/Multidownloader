@@ -40,17 +40,20 @@ public class LrclibClientTest {
     }
 
     @Test
-    public void reconheceALetraErradaJaGuardada()
-            throws Exception {
-        JSONArray results = new JSONArray()
-                .put(item("Outra Banda", "Facebook", 138, "errada\n"));
-        assertTrue(LrclibClient.isForeign(results, "errada",
-                "Facebook", ARTIST));
-        assertFalse(LrclibClient.isForeign(results, "do YouTube",
-                "Facebook", ARTIST));
-        results.put(item(ARTIST, "Facebook", 138, "errada"));
-        assertFalse(LrclibClient.isForeign(results, "errada",
-                "Facebook", ARTIST));
+    public void redesSociaisNaoProcuramLetra() {
+        for (String url : new String[]{
+                "https://www.facebook.com/watch/?v=123",
+                "https://fb.watch/abc/",
+                "https://m.facebook.com/reel/123",
+                "https://vm.tiktok.com/abc/",
+                "https://www.instagram.com/reel/abc/"}) {
+            assertFalse(url, LyricsSource.mayHaveLyrics(url));
+        }
+        assertTrue(LyricsSource.mayHaveLyrics(
+                "https://music.youtube.com/watch?v=abcdefghijk"));
+        assertTrue(LyricsSource.mayHaveLyrics(
+                "https://soundcloud.com/a/b"));
+        assertTrue(LyricsSource.mayHaveLyrics(null));
     }
 
     private static boolean same(String title, String artist,

@@ -7,11 +7,13 @@
   e na pesquisa. Antes o reprodutor mostrava «????». As músicas já
   descarregadas com esse problema corrigem-se sozinhas, e os emojis nos nomes
   também aparecem.
-- **Letras da música certa**: a letra só é guardada se o título e o artista
-  forem os da música. Antes bastava o título e uma duração parecida, e
-  aparecia a letra de outra música com o mesmo nome. Sem a letra certa, não
-  aparece nenhuma. As letras erradas que já estavam guardadas deixam de ser
-  mostradas.
+- **Só letras sincronizadas originais**: a letra só é guardada se o título e o
+  artista forem os da música, e com tempos. Antes bastava o título e uma
+  duração parecida, e aparecia a letra de outra música. As legendas
+  automáticas e as traduções do YouTube deixam de servir de letra. Os áudios
+  de vídeos do Facebook, Instagram, TikTok e outras redes não procuram letra.
+  Sem a letra original, não aparece nenhuma, e as que versões anteriores
+  guardaram na pasta da app deixam de ser mostradas.
 - **Fundo animado no ecrã «A tocar»**: manchas suaves com as cores da capa,
   sempre a deslizar devagar. As cores mudam com a música e ficam tão fortes
   quanto o texto deixa ler. Para quando o ecrã não está à vista ou se o
@@ -44,9 +46,8 @@
   yt-dlp fica como reserva.
   O vídeo e o som são pedidos aos blocos, porque o YouTube trava os pedidos
   do ficheiro inteiro e o vídeo levava segundos a começar.
-- **Letras e legendas na língua original**: ao baixar, a app guarda sempre
-  primeiro a letra na língua da música e as legendas na língua do vídeo. Uma
-  tradução só entra quando não há original.
+- **Legendas na língua original**: ao baixar, a app guarda sempre primeiro as
+  legendas na língua do vídeo. Uma tradução só entra quando não há original.
 - **Músicas identificadas**: cada música reconhecida fica guardada com a capa,
   o artista e a data, também as do mosaico. Abrem-se no botão do relógio, ao
   lado de «Identificar música»; tocar numa abre «Ouvir e baixar». Ficam as

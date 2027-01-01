@@ -15,8 +15,9 @@ import java.io.File;
 
 /** Letra .lrc: legendas originais do YouTube e LRCLIB como segunda fonte. */
 public final class LyricsManager {
-    /** Nome das legendas que podem nao ser as originais. */
-    public static final String OTHER = "lyrics-other";
+    /** Primeira linha dos .lrc confirmados. Os que as versoes
+     *  anteriores deixaram na pasta da app nao a tem. */
+    public static final String MARK = "[re:MultiDownloader]";
 
     private final Context context;
 
@@ -29,102 +30,70 @@ public final class LyricsManager {
         return new AppSettings(context).lyrics();
     }
 
-    // Legendas para o .lrc, sem pedir faixas traduzidas: "pt.*,en.*"
-    // apanhava as automáticas traduzidas do YouTube (pt-en, en-de-DE,
-    // ...), que o YouTube recusa com HTTP 429 — foi o erro da captura
-    // do Sérgio — e uma falha deitava fora até a faixa boa já baixada.
-    // Agora: 1) legendas manuais pt/en; 2) automática ORIGINAL
-    // (".*-orig", a letra na língua da música). Nunca traduzidas.
-    // Cada tentativa é isolada e o que já tiver caído na pasta conta,
-    // mesmo que o pedido termine em erro.
-    public boolean fetchLyrics(String url, File dir, String sourceName,
-                                File cookieFile, String processSuffix) {
-        return fetchLyrics(url, dir, sourceName, cookieFile,
-                processSuffix, null);
-    }
-
-    // Com o JSON ja extraido pelo download/dialogo, as legendas
-    // saem dele sem nova extraccao; se os URLs tiverem caducado,
-    // repete pelo URL como antes.
+    // So as legendas feitas a mao na lingua original. As automaticas
+    // sao o que o YouTube julga ouvir, mesmo em audio sem letra, e as
+    // outras linguas sao traducoes: nenhuma delas e a letra.
+    // O JSON ja extraido diz que faixa e; se os enderecos dele tiverem
+    // caducado, repete pelo URL.
     public boolean fetchLyrics(String url, File dir, String sourceName,
                                 File cookieFile, String processSuffix,
                                 File infoFile) {
-        if (!enabled()) return false;
-        if (infoFile != null && infoFile.isFile()
-                && infoFile.length() > 0) {
-            if (fetchLyricsFrom(url, dir, sourceName, cookieFile,
-                    processSuffix, infoFile)) {
-                return true;
-            }
-        }
+        if (!enabled() || infoFile == null) return false;
+        String track = originalManual(infoFile);
+        if (track == null) return false;
         return fetchLyricsFrom(url, dir, sourceName, cookieFile,
-                processSuffix, null);
+                processSuffix, infoFile, track)
+                || fetchLyricsFrom(url, dir, sourceName, cookieFile,
+                processSuffix, null, track);
     }
 
     private boolean fetchLyricsFrom(String url, File dir,
                                     String sourceName, File cookieFile,
-                                    String processSuffix, File infoFile) {
+                                    String processSuffix, File infoFile,
+                                    String track) {
         String base = sourceName.replaceAll("\\.[^.]+$", "");
-        // Letra original primeiro: automática na língua da música,
-        // depois as legendas manuais nessa língua. As restantes ficam
-        // à parte (OTHER): podem ser traduções e só servem se nem o
-        // LRCLIB tiver a letra.
-        String manual = originalManual(infoFile);
-        String[][] attempts = {
-                {"--write-auto-subs", ".*-orig", base},
-                {"--write-subs", manual, base},
-                {"--write-subs", "all,-live_chat", OTHER},
-        };
-        for (String[] attempt : attempts) {
-            if (hasSubtitleFiles(dir, base)) return true;
-            if (attempt[1] == null) continue;
-            try {
-                YoutubeDLRequest request = infoFile != null
-                        ? new YoutubeDLRequest(
-                                java.util.Collections.<String>emptyList())
-                        : new YoutubeDLRequest(url);
-                if (infoFile != null) {
-                    request.addOption("--load-info-json",
-                            infoFile.getAbsolutePath());
-                }
-                request.addOption("--skip-download");
-                if (infoFile == null && url != null
-                        && (url.contains("youtube.com")
-                                || url.contains("youtu.be"))) {
-                    // Sem JSON reutilizavel, extrair pelo cliente
-                    // visionos: o por omissao pagava o desafio JS
-                    // (10-16 s) so para ir buscar legendas, a
-                    // competir com o download. Se nao houver
-                    // legendas neste cliente, o LRCLIB cobre.
-                    request.addOption("--extractor-args",
-                            "youtube:player_client=visionos");
-                }
-                request.addOption("--socket-timeout", "5");
-                request.addOption("--retries", "0");
-                request.addOption("--extractor-retries", "0");
-                request.addOption(attempt[0]);
-                request.addOption("--sub-langs", attempt[1]);
-                request.addOption("--sub-format", "vtt/srt/best");
-                request.addOption("--no-playlist");
-                request.addOption("--no-warnings");
-                if (cookieFile != null) {
-                    request.addOption("--cookies",
-                            cookieFile.getAbsolutePath());
-                }
-                // "%" no título seria lido como campo do modelo de
-                // saída e o ficheiro nascia com outro nome.
-                request.addOption("-o", new File(dir,
-                        attempt[2].replace("%", "%%")
-                                + ".%(ext)s").getAbsolutePath());
-                YoutubeDL.getInstance().execute(request, "vd-lrc-" + processSuffix, null);
-            } catch (Exception ignored) {
-                // Falha nesta tentativa (ex.: 429): tenta a seguinte;
-                // o MP3 já está guardado e não é afetado.
-                Quiet.note(ignored);
+        try {
+            YoutubeDLRequest request = infoFile != null
+                    ? new YoutubeDLRequest(
+                            java.util.Collections.<String>emptyList())
+                    : new YoutubeDLRequest(url);
+            if (infoFile != null) {
+                request.addOption("--load-info-json",
+                        infoFile.getAbsolutePath());
             }
+            request.addOption("--skip-download");
+            if (infoFile == null && url != null
+                    && (url.contains("youtube.com")
+                            || url.contains("youtu.be"))) {
+                // Extrair pelo cliente visionos: o por omissao pagava
+                // o desafio JS (10-16 s) so para ir buscar legendas.
+                request.addOption("--extractor-args",
+                        "youtube:player_client=visionos");
+            }
+            request.addOption("--socket-timeout", "5");
+            request.addOption("--retries", "0");
+            request.addOption("--extractor-retries", "0");
+            request.addOption("--write-subs");
+            request.addOption("--sub-langs", track);
+            request.addOption("--sub-format", "vtt/srt/best");
+            request.addOption("--no-playlist");
+            request.addOption("--no-warnings");
+            if (cookieFile != null) {
+                request.addOption("--cookies",
+                        cookieFile.getAbsolutePath());
+            }
+            // "%" no título seria lido como campo do modelo de
+            // saída e o ficheiro nascia com outro nome.
+            request.addOption("-o", new File(dir,
+                    base.replace("%", "%%")
+                            + ".%(ext)s").getAbsolutePath());
+            YoutubeDL.getInstance().execute(request,
+                    "vd-lrc-" + processSuffix, null);
+        } catch (Exception ignored) {
+            // Ex.: 429. O MP3 não é afetado.
+            Quiet.note(ignored);
         }
-        return hasSubtitleFiles(dir, base)
-                || hasSubtitleFiles(dir, OTHER);
+        return hasSubtitleFiles(dir, base);
     }
 
     private static String originalManual(File infoFile) {
@@ -171,7 +140,6 @@ public final class LyricsManager {
         for (File f : files) {
             String name = f.getName().toLowerCase(java.util.Locale.ROOT);
             if (name.startsWith("lyrics-temp.")
-                    || name.startsWith(OTHER + ".")
                     || name.startsWith("lyrics-lrclib.")) {
                 f.delete();
             }
@@ -193,7 +161,6 @@ public final class LyricsManager {
                 String lower = name.toLowerCase(java.util.Locale.ROOT);
                 if ((name.startsWith(sourceBase + ".")
                         || name.startsWith("lyrics-temp.")
-                        || name.startsWith(OTHER + ".")
                         || name.equals("lyrics-lrclib.lrc"))
                         && (lower.endsWith(".lrc")
                         || lower.endsWith(".vtt")
@@ -203,23 +170,14 @@ public final class LyricsManager {
             }
         }
         if (matches.isEmpty()) return null;
-        // Preferencia: letra ORIGINAL primeiro (automatica "-orig" ou
-        // manual na lingua da musica, como o Sergio pediu), depois o
-        // LRCLIB. As outras, talvez traduzidas, ficam para ultimo.
-        File chosen = null;
-        String[] preference = {"lyrics-temp.", "lyrics-lrclib", ".pt.",
-                ".pt-br.", ".pt-pt.", ".en.", ".en-us.", ".en-gb."};
-        for (String lang : preference) {
-            for (File f : matches) {
-                if (f.getName().toLowerCase(java.util.Locale.ROOT)
-                        .contains(lang)) {
-                    chosen = f;
-                    break;
-                }
+        // A letra que veio com o proprio video e, sem ela, o LRCLIB.
+        File chosen = matches.get(0);
+        for (File f : matches) {
+            if (!f.getName().equals("lyrics-lrclib.lrc")) {
+                chosen = f;
+                break;
             }
-            if (chosen != null) break;
         }
-        if (chosen == null) chosen = matches.get(0);
         Uri uri = null;
         try {
             String lrc = LrcConverter.toLrc(chosen);
@@ -229,7 +187,7 @@ public final class LyricsManager {
                 for (File f : matches) f.delete();
                 return null;
             }
-            byte[] bytes = lrc.getBytes(
+            byte[] bytes = (MARK + "\n" + lrc).getBytes(
                     java.nio.charset.StandardCharsets.UTF_8);
             // Raiz: MultiDownloader/audio, ao lado do audio.
             java.io.File folder = com.sergio.multidownload.download.engine
